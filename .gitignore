@@ -6,3 +6,8 @@ dist/
 tsconfig.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Frontend build output copied in by scripts/release.mjs right before mỗi lần
+# deploy — luôn được sinh lại mới, không commit để tránh diff rác mỗi release.
+backend/public/*
+!backend/public/.gitkeep

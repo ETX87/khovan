@@ -1,10 +1,25 @@
-name = "warehouse-backend"
+name = "khovan"
 main = "src/index.ts"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [observability]
 enabled = true
+
+# Worker này vừa serve giao diện web (React build, copy vào ./public bởi
+# scripts/release.mjs) vừa xử lý API — cùng 1 domain khovan.dichvu3t.workers.dev,
+# không dùng Cloudflare Pages riêng nữa.
+#
+# run_worker_first: CHỈ các path này mới chắc chắn chạy vào code Worker (Hono).
+# Mọi path khác (kể cả route phía client như /shipments/123) được Cloudflare tự
+# phục vụ file tĩnh khớp, hoặc rơi về index.html (not_found_handling) nếu không
+# khớp file nào — đúng cơ chế SPA. Nếu quên liệt kê 1 tiền tố API mới ở đây, path
+# đó sẽ vô tình bị trả về index.html thay vì vào Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
 
 # Tạo bằng: wrangler d1 create warehouse_db
 # Sau đó dán database_id trả về vào đây.
@@ -20,9 +35,12 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # Biến không bí mật (public config). Secrets (JWT_SECRET, GOOGLE_CLIENT_SECRET,
 # TOKEN_ENCRYPTION_KEY) phải set bằng `wrangler secret put <NAME>`, không để ở đây.
+#
+# FRONTEND_URL và APP_VERSION dưới đây là giá trị mặc định dùng khi chạy
+# `wrangler dev` cục bộ. Khi deploy thật, scripts/release.mjs tự truyền giá trị
+# đúng của môi trường production qua cờ `--var`, ghi đè các giá trị này — KHÔNG
+# cần tự sửa file này mỗi lần deploy.
 [vars]
-# Số phiên bản mặc định cho dev local — khi deploy thật, `npm run release` (ở gốc
-# repo) tự truyền giá trị mới nhất qua `--var APP_VERSION:x.xxx`, ghi đè giá trị này.
 APP_VERSION = "1.000"
 FRONTEND_URL = "http://localhost:5173"
 GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID"
