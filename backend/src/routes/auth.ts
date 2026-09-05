@@ -4,7 +4,7 @@ import { nanoid } from "nanoid";
 import type { AppEnv, RoleRow, UserRow } from "../types";
 import { buildLoginAuthUrl, exchangeLoginCode, fetchGoogleUserInfo } from "../lib/google";
 import { signSession, verifySession, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTS } from "../lib/jwt";
-import { requireAuth } from "../lib/auth-middleware";
+import { requireAuth, loadFreshUser } from "../lib/auth-middleware";
 
 const auth = new Hono<AppEnv>();
 
@@ -111,7 +111,16 @@ auth.get("/google/callback", async (c) => {
 auth.get("/me", async (c) => {
   const token = getCookie(c, SESSION_COOKIE_NAME);
   if (!token) return c.json({ user: null });
-  const user = await verifySession(token, c.env.JWT_SECRET);
+  const session = await verifySession(token, c.env.JWT_SECRET);
+  if (!session) return c.json({ user: null });
+
+  // Đọc lại role/status từ DB thay vì tin theo JWT cũ, để duyệt quyền hoặc khoá
+  // tài khoản có hiệu lực ngay từ lần F5 tiếp theo, không cần đăng nhập lại.
+  const user = await loadFreshUser(c.env.DB, session.id);
+  if (!user) {
+    deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });
+    return c.json({ user: null });
+  }
   return c.json({ user });
 });
 

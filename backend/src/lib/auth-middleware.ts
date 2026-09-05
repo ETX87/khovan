@@ -1,14 +1,55 @@
 import { createMiddleware } from "hono/factory";
 import { getCookie } from "hono/cookie";
-import type { AppEnv, DepartmentRow, ExternalSystemRow } from "../types";
+import type { AppEnv, DepartmentRow, ExternalSystemRow, SessionUser } from "../types";
 import { SESSION_COOKIE_NAME, verifySession } from "./jwt";
+
+// JWT chỉ dùng để xác định danh tính (user.id) đã đăng nhập hợp lệ — role/status/
+// permissions luôn đọc lại từ DB ở đây, KHÔNG lấy từ payload JWT. Lý do: JWT sống
+// 12h (xem jwt.ts), nếu tin theo permissions cũ trong token thì admin duyệt vai
+// trò hoặc khoá tài khoản sẽ không có hiệu lực ngay mà phải chờ tới khi token hết
+// hạn (tối đa 12h) — với việc khoá tài khoản đây còn là lỗ hổng bảo mật.
+export async function loadFreshUser(db: D1Database, id: string): Promise<SessionUser | null> {
+  const row = await db
+    .prepare(
+      `SELECT u.id, u.email, u.name, u.picture, u.role_id, u.status,
+              r.name AS role_name, r.permissions AS role_permissions
+       FROM users u LEFT JOIN roles r ON r.id = u.role_id
+       WHERE u.id = ?`
+    )
+    .bind(id)
+    .first<{
+      id: string;
+      email: string;
+      name: string | null;
+      picture: string | null;
+      role_id: string;
+      status: string;
+      role_name: string | null;
+      role_permissions: string | null;
+    }>();
+
+  if (!row || row.status === "disabled") return null;
+
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    picture: row.picture,
+    roleId: row.role_id,
+    roleName: row.role_name ?? "pending",
+    permissions: row.role_permissions ? JSON.parse(row.role_permissions) : [],
+  };
+}
 
 // Yêu cầu đăng nhập (session cookie hợp lệ). Gắn user vào context.
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE_NAME);
   if (!token) return c.json({ error: "Chưa đăng nhập" }, 401);
 
-  const user = await verifySession(token, c.env.JWT_SECRET);
+  const session = await verifySession(token, c.env.JWT_SECRET);
+  if (!session) return c.json({ error: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" }, 401);
+
+  const user = await loadFreshUser(c.env.DB, session.id);
   if (!user) return c.json({ error: "Phiên đăng nhập không hợp lệ hoặc đã hết hạn" }, 401);
   if (user.roleName === "pending") {
     return c.json({ error: "Tài khoản đang chờ quản trị viên duyệt quyền" }, 403);
