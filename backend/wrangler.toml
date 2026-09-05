@@ -1,0 +1,34 @@
+name = "warehouse-backend"
+main = "src/index.ts"
+compatibility_date = "2024-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+# Tạo bằng: wrangler d1 create warehouse_db
+# Sau đó dán database_id trả về vào đây.
+[[d1_databases]]
+binding = "DB"
+database_name = "warehouse_db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Tạo bằng: wrangler kv namespace create TOKEN_CACHE
+[[kv_namespaces]]
+binding = "TOKEN_CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Biến không bí mật (public config). Secrets (JWT_SECRET, GOOGLE_CLIENT_SECRET,
+# TOKEN_ENCRYPTION_KEY) phải set bằng `wrangler secret put <NAME>`, không để ở đây.
+[vars]
+# Số phiên bản mặc định cho dev local — khi deploy thật, `npm run release` (ở gốc
+# repo) tự truyền giá trị mới nhất qua `--var APP_VERSION:x.xxx`, ghi đè giá trị này.
+APP_VERSION = "1.000"
+FRONTEND_URL = "http://localhost:5173"
+GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID"
+# Danh sách domain email được phép tự đăng ký (tuỳ chọn), phân cách bằng dấu phẩy.
+# Để trống = admin phải tạo user thủ công trước khi họ đăng nhập được.
+ALLOWED_EMAIL_DOMAINS = ""
+
+[triggers]
+crons = ["*/5 * * * *"]

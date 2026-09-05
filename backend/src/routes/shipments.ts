@@ -1,0 +1,313 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import { nanoid } from "nanoid";
+import type { AppEnv, ShipmentRow, HandoverTicketRow } from "../types";
+import { requireAuth, requirePermission } from "../lib/auth-middleware";
+import { enqueueWebhooksForEvent, enqueueTicketWebhook } from "../lib/webhooks";
+import { uploadFileToDrive, ensureDriveFolder } from "../lib/google";
+
+const shipments = new Hono<AppEnv>();
+
+shipments.use("*", requireAuth);
+
+shipments.get("/", requirePermission("shipments:read"), async (c) => {
+  const status = c.req.query("status");
+  const search = c.req.query("q");
+  const limit = Math.min(Number(c.req.query("limit") ?? 50), 200);
+
+  const conditions: string[] = [];
+  const values: unknown[] = [];
+  if (status) { conditions.push("box_status = ?"); values.push(status); }
+  if (search) {
+    conditions.push("(order_code LIKE ? OR export_slip_code LIKE ? OR receiver_name LIKE ? OR tracking_code LIKE ?)");
+    values.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  values.push(limit);
+
+  const { results } = await c.env.DB.prepare(
+    `SELECT * FROM shipments ${where} ORDER BY created_at DESC LIMIT ?`
+  )
+    .bind(...values)
+    .all<ShipmentRow>();
+
+  return c.json({ shipments: results });
+});
+
+// Luồng 1: nhân viên kho tự nhập liệu khi nhận hàng tại bến xe / từ shipper.
+// Nhập xong là coi như đã nhận hàng ngay (không có bước "đã nhận" tách riêng).
+const manualReceiveSchema = z.object({
+  order_code: z.string().min(1),
+  sender_name: z.string().optional(),
+  partner_id: z.string().optional(),
+  brand_id: z.string().optional(),
+  goods_type: z.enum(["may", "linh_kien", "lan_lon", "khong_xac_dinh"]).optional(),
+  item_condition: z.enum(["cu", "moi", "xac", "khong_xac_dinh"]).optional(),
+  tracking_code: z.string().optional(),
+  po_eo_code: z.string().optional(),
+  request_code: z.string().optional(),
+  inquiry_code: z.string().optional(),
+  shipping_cost: z.number().optional(),
+  note: z.string().optional(),
+});
+
+shipments.post("/", requirePermission("shipments:receive"), async (c) => {
+  const user = c.get("user");
+  const body = manualReceiveSchema.parse(await c.req.json());
+  const id = nanoid();
+  const now = new Date().toISOString();
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipments (
+      id, order_code, source_type, sender_name, partner_id, brand_id, goods_type, item_condition,
+      tracking_code, po_eo_code, request_code, inquiry_code, shipping_cost, note,
+      info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at
+    ) VALUES (?, ?, 'manual_receiving', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?)`
+  )
+    .bind(
+      id,
+      body.order_code,
+      body.sender_name ?? null,
+      body.partner_id ?? null,
+      body.brand_id ?? null,
+      body.goods_type ?? null,
+      body.item_condition ?? null,
+      body.tracking_code ?? null,
+      body.po_eo_code ?? null,
+      body.request_code ?? null,
+      body.inquiry_code ?? null,
+      body.shipping_cost ?? null,
+      body.note ?? null,
+      now,
+      now,
+      user.id,
+      now,
+      now
+    )
+    .run();
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
+     VALUES (?, ?, 'received', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ note: "Nhận hàng tại bến xe / từ shipper" }), now)
+    .run();
+
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (shipment) await enqueueWebhooksForEvent(c.env, shipment, "received");
+
+  return c.json({ success: true, shipment }, 201);
+});
+
+shipments.get("/:id", requirePermission("shipments:read"), async (c) => {
+  const id = c.req.param("id");
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+
+  const [events, attachments, items, tickets] = await Promise.all([
+    c.env.DB.prepare("SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
+    c.env.DB.prepare("SELECT * FROM attachments WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
+    c.env.DB.prepare("SELECT * FROM shipment_items WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
+    c.env.DB.prepare(
+      `SELECT t.*, d.name as department_name FROM handover_tickets t
+       JOIN departments d ON d.id = t.department_id
+       WHERE t.shipment_id = ? ORDER BY t.created_at DESC`
+    ).bind(id).all(),
+  ]);
+
+  return c.json({
+    shipment,
+    events: events.results,
+    attachments: attachments.results,
+    items: items.results,
+    tickets: tickets.results,
+  });
+});
+
+// Kho xác nhận đã thực nhận hàng (chỉ áp dụng cho đơn tạo qua API từ hệ thống ngoài —
+// đơn nhập tay tại bến xe đã ở trạng thái "received" ngay khi tạo).
+shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+  const body = z.object({ note: z.string().optional() }).parse(await c.req.json().catch(() => ({})));
+
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+  if (shipment.box_status !== "pending") {
+    return c.json({ error: "Đơn này không ở trạng thái chờ nhận" }, 409);
+  }
+
+  const now = new Date().toISOString();
+  await c.env.DB.prepare(
+    `UPDATE shipments SET goods_received_at = ?, goods_received_by = ?, box_status = 'received', updated_at = ? WHERE id = ?`
+  )
+    .bind(now, user.id, now, id)
+    .run();
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
+     VALUES (?, ?, 'received', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ note: body.note ?? null }), now)
+    .run();
+
+  const updated = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (updated) await enqueueWebhooksForEvent(c.env, updated, "received");
+
+  return c.json({ success: true, shipment: updated });
+});
+
+// Luồng 3: tạo ticket bàn giao cho 1 phòng ban liên quan (Kế toán, Admin bảo hành,
+// KTV sửa chữa, Giao hàng...). Một đơn có thể có nhiều ticket theo thời gian.
+const createTicketSchema = z.object({
+  departmentId: z.string(),
+  deliveryMethod: z.enum(["xe", "ship", "ktv_truc_tiep", "khac"]),
+  trackingCode: z.string().optional(),
+  dispatchedAt: z.string().optional(), // mặc định = thời điểm tạo nếu bỏ trống
+  expectedDeliveryAt: z.string().optional(),
+});
+
+shipments.post("/:id/tickets", requirePermission("shipments:handover"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+  const body = createTicketSchema.parse(await c.req.json());
+
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+
+  const dept = await c.env.DB.prepare("SELECT id, name FROM departments WHERE id = ? AND active = 1")
+    .bind(body.departmentId)
+    .first<{ id: string; name: string }>();
+  if (!dept) return c.json({ error: "Phòng ban không tồn tại hoặc đã ngừng hoạt động" }, 400);
+
+  const ticketId = nanoid();
+  const now = new Date().toISOString();
+  const dispatchedAt = body.dispatchedAt ?? now;
+
+  await c.env.DB.prepare(
+    `INSERT INTO handover_tickets (
+      id, shipment_id, department_id, delivery_method, tracking_code, dispatched_at,
+      expected_delivery_at, response_status, created_by, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
+  )
+    .bind(
+      ticketId,
+      id,
+      dept.id,
+      body.deliveryMethod,
+      body.trackingCode ?? null,
+      dispatchedAt,
+      body.expectedDeliveryAt ?? null,
+      user.id,
+      now,
+      now
+    )
+    .run();
+
+  await c.env.DB.prepare("UPDATE shipments SET updated_at = ? WHERE id = ?").bind(now, id).run();
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
+     VALUES (?, ?, 'ticket_created', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ department: dept.name, delivery_method: body.deliveryMethod }), now)
+    .run();
+
+  const ticket = await c.env.DB.prepare("SELECT * FROM handover_tickets WHERE id = ?").bind(ticketId).first<HandoverTicketRow>();
+  const updatedShipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (ticket && updatedShipment) await enqueueTicketWebhook(c.env, updatedShipment, ticket, "ticket_created");
+
+  return c.json({ success: true, ticket }, 201);
+});
+
+// Ghi nhận phản hồi của phòng ban theo cách thủ công (vd nhận qua điện thoại),
+// song song với việc phòng ban có thể tự gọi API respond ở department-api.ts.
+const respondTicketSchema = z.object({
+  responseStatus: z.enum(["acknowledged", "rejected", "delivered"]),
+  responseNote: z.string().optional(),
+});
+
+shipments.post("/:id/tickets/:ticketId/respond", requirePermission("shipments:handover"), async (c) => {
+  const { id, ticketId } = c.req.param();
+  const user = c.get("user");
+  const body = respondTicketSchema.parse(await c.req.json());
+
+  const ticket = await c.env.DB.prepare("SELECT * FROM handover_tickets WHERE id = ? AND shipment_id = ?")
+    .bind(ticketId, id)
+    .first<HandoverTicketRow>();
+  if (!ticket) return c.json({ error: "Không tìm thấy ticket" }, 404);
+
+  const now = new Date().toISOString();
+  await c.env.DB.prepare(
+    `UPDATE handover_tickets SET response_status = ?, response_note = ?, responded_by = ?, responded_at = ?, updated_at = ? WHERE id = ?`
+  )
+    .bind(body.responseStatus, body.responseNote ?? null, user.name ?? user.email, now, now, ticketId)
+    .run();
+
+  if (body.responseStatus === "acknowledged" || body.responseStatus === "delivered") {
+    await c.env.DB.prepare("UPDATE shipments SET box_status = 'handed_over', updated_at = ? WHERE id = ?")
+      .bind(now, id)
+      .run();
+  }
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
+     VALUES (?, ?, 'ticket_response', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ ticket_id: ticketId, response_status: body.responseStatus }), now)
+    .run();
+
+  return c.json({ success: true });
+});
+
+// Upload ảnh thùng hàng lên Google Drive
+shipments.post("/:id/photos", requirePermission("shipments:photo"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+
+  const form = await c.req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) return c.json({ error: "Thiếu file ảnh" }, 400);
+  if (!file.type.startsWith("image/")) return c.json({ error: "Chỉ chấp nhận file ảnh" }, 400);
+
+  const rootFolder = await c.env.DB.prepare(
+    "SELECT root_folder_id FROM google_drive_auth WHERE id = 'default'"
+  ).first<{ root_folder_id: string | null }>();
+
+  const orderFolderId = await ensureDriveFolder(
+    c.env,
+    shipment.order_code,
+    rootFolder?.root_folder_id ?? undefined
+  );
+
+  const buffer = await file.arrayBuffer();
+  const uploaded = await uploadFileToDrive(c.env, {
+    fileName: `${Date.now()}_${file.name}`,
+    mimeType: file.type,
+    data: buffer,
+    folderId: orderFolderId,
+  });
+
+  const id2 = nanoid();
+  const now = new Date().toISOString();
+  await c.env.DB.prepare(
+    `INSERT INTO attachments (id, shipment_id, drive_file_id, drive_view_url, file_name, mime_type, size_bytes, uploaded_by, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(id2, id, uploaded.id, uploaded.webViewLink, file.name, file.type, file.size, user.id, now)
+    .run();
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
+     VALUES (?, ?, 'photo_uploaded', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ file_name: file.name }), now)
+    .run();
+
+  return c.json({ success: true, attachment: { id: id2, driveViewUrl: uploaded.webViewLink } });
+});
+
+export default shipments;

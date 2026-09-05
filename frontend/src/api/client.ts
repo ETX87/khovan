@@ -1,0 +1,281 @@
+const API_URL = import.meta.env.VITE_API_URL;
+
+export type SessionUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  picture: string | null;
+  roleId: string;
+  roleName: string;
+  permissions: string[];
+};
+
+export type GoodsType = "may" | "linh_kien" | "lan_lon" | "khong_xac_dinh";
+export type ItemCondition = "cu" | "moi" | "xac" | "khong_xac_dinh";
+export type DeliveryMethod = "xe" | "ship" | "ktv_truc_tiep" | "khac";
+export type TicketResponseStatus = "pending" | "acknowledged" | "rejected" | "delivered";
+
+export type Shipment = {
+  id: string;
+  order_code: string;
+  export_slip_code: string | null;
+  source_type: "external_system" | "manual_receiving";
+  sender_name: string | null;
+  receiver_name: string | null;
+  receiver_address: string | null;
+  receiver_phone: string | null;
+  partner_id: string | null;
+  brand_id: string | null;
+  goods_type: GoodsType | null;
+  item_condition: ItemCondition | null;
+  tracking_code: string | null;
+  po_eo_code: string | null;
+  request_code: string | null;
+  inquiry_code: string | null;
+  shipping_cost: number | null;
+  note: string | null;
+  carrier_name: string | null;
+  slip_created_at: string | null;
+  info_received_at: string;
+  goods_received_at: string | null;
+  box_status: "pending" | "received" | "damaged" | "handed_over" | "cancelled";
+  created_at: string;
+  updated_at: string;
+};
+
+export type ShipmentItem = {
+  id: string;
+  item_name: string;
+  quantity: number;
+  unit: string | null;
+  note: string | null;
+};
+
+export type HandoverTicket = {
+  id: string;
+  department_id: string;
+  department_name: string;
+  delivery_method: DeliveryMethod;
+  tracking_code: string | null;
+  dispatched_at: string | null;
+  expected_delivery_at: string | null;
+  response_status: TicketResponseStatus;
+  response_note: string | null;
+  responded_at: string | null;
+  responded_by: string | null;
+  created_at: string;
+};
+
+export type Partner = { id: string; name: string; active: number; created_at: string };
+export type Brand = { id: string; name: string; active: number; created_at: string };
+
+export type ShipmentEvent = {
+  id: string;
+  event_type: string;
+  actor_user_id: string | null;
+  actor_label: string | null;
+  data: string | null;
+  created_at: string;
+};
+
+export type Attachment = {
+  id: string;
+  drive_file_id: string | null;
+  drive_view_url: string | null;
+  file_name: string | null;
+  created_at: string;
+};
+
+export type Department = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  webhook_url: string | null;
+  subscribed_events: string;
+  api_key: string | null;
+  active: number;
+  created_at: string;
+};
+
+export type ExternalSystem = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  api_key: string;
+  lookup_url: string | null;
+  lookup_auth_header: string | null;
+  lookup_api_key_set: number;
+  active: number;
+  created_at: string;
+};
+
+export type LookupResult = {
+  system_id: string;
+  system_code: string;
+  system_name: string;
+  ok: boolean;
+  normalized?: Record<string, string>;
+  raw?: unknown;
+  error?: string;
+};
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  name: string | null;
+  picture: string | null;
+  status: "pending" | "active" | "disabled";
+  role_id: string;
+  role_name: string;
+  role_label: string;
+  created_at: string;
+};
+
+class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      ...(options.body && !(options.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...options.headers,
+    },
+  });
+
+  if (!res.ok) {
+    let message = `Lỗi ${res.status}`;
+    try {
+      const data = await res.json();
+      message = data.error ?? message;
+    } catch {
+      // ignore
+    }
+    throw new ApiError(message, res.status);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}
+
+export const api = {
+  auth: {
+    me: () => request<{ user: SessionUser | null }>("/api/auth/me"),
+    loginUrl: () => `${API_URL}/api/auth/google/login`,
+    logout: () => request<{ success: boolean }>("/api/auth/logout", { method: "POST" }),
+  },
+  shipments: {
+    list: (params: { status?: string; q?: string } = {}) => {
+      const qs = new URLSearchParams(params as Record<string, string>).toString();
+      return request<{ shipments: Shipment[] }>(`/api/shipments${qs ? `?${qs}` : ""}`);
+    },
+    get: (id: string) =>
+      request<{
+        shipment: Shipment;
+        events: ShipmentEvent[];
+        attachments: Attachment[];
+        items: ShipmentItem[];
+        tickets: HandoverTicket[];
+      }>(`/api/shipments/${id}`),
+    // Luồng 1: nhân viên kho nhập liệu khi nhận hàng tại bến xe / từ shipper.
+    createManual: (data: {
+      order_code: string;
+      sender_name?: string;
+      partner_id?: string;
+      brand_id?: string;
+      goods_type?: GoodsType;
+      item_condition?: ItemCondition;
+      tracking_code?: string;
+      po_eo_code?: string;
+      request_code?: string;
+      inquiry_code?: string;
+      shipping_cost?: number;
+      note?: string;
+    }) => request<{ success: boolean; shipment: Shipment }>("/api/shipments", { method: "POST", body: JSON.stringify(data) }),
+    receive: (id: string, note?: string) =>
+      request(`/api/shipments/${id}/receive`, { method: "POST", body: JSON.stringify({ note }) }),
+    // Luồng 3: tạo ticket bàn giao cho 1 phòng ban liên quan.
+    createTicket: (
+      id: string,
+      data: { departmentId: string; deliveryMethod: DeliveryMethod; trackingCode?: string; dispatchedAt?: string; expectedDeliveryAt?: string }
+    ) => request<{ success: boolean; ticket: HandoverTicket }>(`/api/shipments/${id}/tickets`, { method: "POST", body: JSON.stringify(data) }),
+    respondTicket: (id: string, ticketId: string, data: { responseStatus: TicketResponseStatus; responseNote?: string }) =>
+      request(`/api/shipments/${id}/tickets/${ticketId}/respond`, { method: "POST", body: JSON.stringify(data) }),
+    uploadPhoto: (id: string, file: File) => {
+      const form = new FormData();
+      form.append("file", file);
+      return request<{ success: boolean; attachment: { driveViewUrl: string } }>(
+        `/api/shipments/${id}/photos`,
+        { method: "POST", body: form }
+      );
+    },
+  },
+  departments: {
+    list: () => request<{ departments: Department[] }>("/api/departments"),
+    create: (data: { code: string; name: string; description?: string; webhookUrl?: string; subscribedEvents: string[] }) =>
+      request<{ department: Department & { apiKey: string; webhookSecret: string } }>("/api/departments", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (id: string, data: Partial<{ name: string; description: string; webhookUrl: string; subscribedEvents: string[]; active: boolean }>) =>
+      request(`/api/departments/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    rotateKey: (id: string) => request<{ apiKey: string }>(`/api/departments/${id}/rotate-key`, { method: "POST" }),
+    remove: (id: string) => request(`/api/departments/${id}`, { method: "DELETE" }),
+  },
+  externalSystems: {
+    list: () => request<{ externalSystems: ExternalSystem[] }>("/api/external-systems"),
+    create: (data: { code: string; name: string; description?: string; lookupUrl?: string; lookupAuthHeader?: string; lookupApiKey?: string }) =>
+      request<{ externalSystem: ExternalSystem & { apiKey: string } }>("/api/external-systems", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    update: (
+      id: string,
+      data: Partial<{ name: string; description: string; active: boolean; lookupUrl: string; lookupAuthHeader: string; lookupApiKey: string }>
+    ) => request(`/api/external-systems/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    rotateKey: (id: string) => request<{ apiKey: string }>(`/api/external-systems/${id}/rotate-key`, { method: "POST" }),
+    remove: (id: string) => request(`/api/external-systems/${id}`, { method: "DELETE" }),
+  },
+  lookup: {
+    order: (code: string) => request<{ results: LookupResult[] }>(`/api/lookup/order/${encodeURIComponent(code)}`),
+  },
+  partners: {
+    list: () => request<{ partners: Partner[] }>("/api/partners"),
+    create: (name: string) => request<{ partner: Partner }>("/api/partners", { method: "POST", body: JSON.stringify({ name }) }),
+    update: (id: string, data: Partial<{ name: string; active: boolean }>) =>
+      request(`/api/partners/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    remove: (id: string) => request(`/api/partners/${id}`, { method: "DELETE" }),
+  },
+  brands: {
+    list: () => request<{ brands: Brand[] }>("/api/brands"),
+    create: (name: string) => request<{ brand: Brand }>("/api/brands", { method: "POST", body: JSON.stringify({ name }) }),
+    update: (id: string, data: Partial<{ name: string; active: boolean }>) =>
+      request(`/api/brands/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    remove: (id: string) => request(`/api/brands/${id}`, { method: "DELETE" }),
+  },
+  users: {
+    list: () => request<{ users: AdminUser[] }>("/api/users"),
+    roles: () => request<{ roles: { id: string; name: string; label: string }[] }>("/api/users/roles"),
+    update: (id: string, data: Partial<{ roleId: string; status: string }>) =>
+      request(`/api/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  },
+  drive: {
+    status: () =>
+      request<{ connected: boolean; account_email: string | null; root_folder_id: string | null }>(
+        "/api/settings/drive/status"
+      ),
+    connect: () => request<{ url: string }>("/api/settings/drive/connect"),
+    disconnect: () => request("/api/settings/drive/disconnect", { method: "POST" }),
+  },
+};
+
+export { ApiError };

@@ -1,0 +1,87 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
+import { RequireAuth, RequireAdmin } from "./components/RequireAuth";
+import Layout from "./components/Layout";
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
+import ShipmentList from "./pages/Shipments/List";
+import ShipmentDetail from "./pages/Shipments/Detail";
+import ShipmentReceive from "./pages/Shipments/Receive";
+import DepartmentsSettings from "./pages/Settings/Departments";
+import ExternalSystemsSettings from "./pages/Settings/ExternalSystems";
+import PartnersSettings from "./pages/Settings/Partners";
+import BrandsSettings from "./pages/Settings/Brands";
+import UsersSettings from "./pages/Settings/Users";
+import DriveSettings from "./pages/Settings/DriveConnect";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route
+            element={
+              <RequireAuth>
+                <Layout />
+              </RequireAuth>
+            }
+          >
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/shipments" element={<ShipmentList />} />
+            <Route path="/shipments/receive" element={<ShipmentReceive />} />
+            <Route path="/shipments/:id" element={<ShipmentDetail />} />
+            <Route
+              path="/settings/departments"
+              element={
+                <RequireAdmin>
+                  <DepartmentsSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/external-systems"
+              element={
+                <RequireAdmin>
+                  <ExternalSystemsSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/partners"
+              element={
+                <RequireAdmin>
+                  <PartnersSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/brands"
+              element={
+                <RequireAdmin>
+                  <BrandsSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/users"
+              element={
+                <RequireAdmin>
+                  <UsersSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/drive"
+              element={
+                <RequireAdmin>
+                  <DriveSettings />
+                </RequireAdmin>
+              }
+            />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

@@ -1,0 +1,10 @@
+{
+  "name": "quan-ly-hang-ve-kho",
+  "private": true,
+  "version": "1.000",
+  "scripts": {
+    "release": "node scripts/release.mjs",
+    "release:backend": "node scripts/release.mjs --only=backend",
+    "release:frontend": "node scripts/release.mjs --only=frontend"
+  }
+}
