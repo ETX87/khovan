@@ -26,12 +26,12 @@ run_worker_first = ["/api/*", "/health"]
 [[d1_databases]]
 binding = "DB"
 database_name = "warehouse_db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "96a371c1-c541-45d8-8176-edbe7e33f53c"
 
 # Tạo bằng: wrangler kv namespace create TOKEN_CACHE
 [[kv_namespaces]]
 binding = "TOKEN_CACHE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "ac79871661064e5a99cb6152a8f8400a"
 
 # Biến không bí mật (public config). Secrets (JWT_SECRET, GOOGLE_CLIENT_SECRET,
 # TOKEN_ENCRYPTION_KEY) phải set bằng `wrangler secret put <NAME>`, không để ở đây.
@@ -43,7 +43,7 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 [vars]
 APP_VERSION = "1.000"
 FRONTEND_URL = "http://localhost:5173"
-GOOGLE_CLIENT_ID = "REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID"
+GOOGLE_CLIENT_ID = "934980898320-doufgjsg2tgifgpfju84im9srts5sood.apps.googleusercontent.com"
 # Danh sách domain email được phép tự đăng ký (tuỳ chọn), phân cách bằng dấu phẩy.
 # Để trống = admin phải tạo user thủ công trước khi họ đăng nhập được.
 ALLOWED_EMAIL_DOMAINS = ""
