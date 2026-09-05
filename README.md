@@ -21,6 +21,29 @@ frontend/  React + Vite SPA, deploy lên Cloudflare Pages
 - **Auth cho hệ thống ngoài / phòng ban**: API key riêng từng bên (`X-Api-Key` header), quản lý trong Settings.
 - **Google Drive**: OAuth "offline access" 1 lần với tài khoản cá nhân admin, refresh token mã hoá AES-GCM lưu trong D1, backend tự làm mới access token khi upload.
 
+## Quy trình release (bắt buộc — xem thêm [CLAUDE.md](CLAUDE.md))
+
+Toàn bộ quy tắc làm việc lâu dài cho dự án nằm ở [CLAUDE.md](CLAUDE.md). Riêng
+quy trình deploy, **luôn dùng script ở gốc repo**, không gọi `wrangler deploy`
+tay:
+
+```bash
+npm run release            # deploy cả backend + frontend
+npm run release:backend    # chỉ backend
+npm run release:frontend   # chỉ frontend
+```
+
+Script (`scripts/release.mjs`) sẽ:
+1. **Chặn nếu git chưa sạch** — phải `git commit` hết thay đổi trước.
+2. Tăng version dùng chung cho cả hệ thống trong file `VERSION` thêm `+0.001`
+   (vd `1.000` → `1.001`), tự tạo 1 commit riêng cho việc này.
+3. Deploy backend (kèm `APP_VERSION` mới qua `GET /health`) rồi frontend
+   (version được nhúng thẳng vào bundle lúc build, hiển thị ở cuối sidebar).
+4. Gắn git tag `vX.XXX`.
+
+Không tự ý sửa `VERSION` bằng tay hay deploy bằng lệnh `wrangler` trực tiếp —
+làm vậy sẽ phá vỡ quy tắc "mỗi deploy tăng version 1 lần".
+
 ---
 
 ## 1. Cài đặt Google OAuth Client
@@ -74,13 +97,14 @@ npx wrangler secret put TOKEN_ENCRYPTION_KEY  # base64 32 byte, vd: openssl rand
 npm run db:migrate:remote
 ```
 
-Deploy backend:
+Deploy backend — **từ thư mục gốc repo** (không phải trong `backend/`), dùng script release chuẩn của dự án (xem mục "Quy trình release" bên dưới):
 
 ```bash
-npm run deploy
+git add -A && git commit -m "..."   # commit trước, script sẽ chặn nếu quên
+npm run release:backend
 ```
 
-Sau khi deploy, bạn sẽ có URL dạng `https://warehouse-backend.<subdomain>.workers.dev` — cập nhật lại Authorized redirect URIs ở Google Cloud Console cho khớp domain thật, và cập nhật `FRONTEND_URL` trong `wrangler.toml` rồi deploy lại.
+Sau khi deploy, bạn sẽ có URL dạng `https://warehouse-backend.<subdomain>.workers.dev` — cập nhật lại Authorized redirect URIs ở Google Cloud Console cho khớp domain thật, và cập nhật `FRONTEND_URL` trong `wrangler.toml` rồi `npm run release:backend` lại.
 
 ---
 
@@ -114,7 +138,9 @@ cd frontend
 npm install
 cp .env.example .env
 # sửa VITE_API_URL = URL Worker backend ở bước 2
-npm run deploy
+cd ..
+git add -A && git commit -m "..."
+npm run release:frontend
 ```
 
 Lệnh trên build và deploy thẳng lên Cloudflare Pages qua `wrangler pages deploy`. Lần đầu, wrangler sẽ hỏi tạo Pages project mới — đặt tên rồi xác nhận.
