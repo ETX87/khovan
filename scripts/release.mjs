@@ -82,6 +82,10 @@ try {
   if (existsSync(BACKEND_PUBLIC)) rmSync(BACKEND_PUBLIC, { recursive: true, force: true });
   mkdirSync(BACKEND_PUBLIC, { recursive: true });
   cpSync(FRONTEND_DIST, BACKEND_PUBLIC, { recursive: true });
+  // .gitkeep bị .gitignore loại trừ khỏi wildcard backend/public/* (xem gốc
+  // .gitignore) để thư mục rỗng vẫn có mặt trong git — rmSync ở trên xoá luôn
+  // file này nên phải ghi lại, nếu không cây git sẽ "bẩn" sau mỗi lần deploy.
+  writeFileSync(path.join(BACKEND_PUBLIC, ".gitkeep"), "");
   console.log(`\nĐã copy frontend build vào ${path.relative(ROOT, BACKEND_PUBLIC)}/`);
 
   run(
