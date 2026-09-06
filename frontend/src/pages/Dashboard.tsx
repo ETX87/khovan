@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Shipment } from "../api/client";
+import { useAuth, hasPermission } from "../context/AuthContext";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Chờ nhận",
@@ -11,6 +12,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [shipments, setShipments] = useState<Shipment[] | null>(null);
 
   useEffect(() => {
@@ -25,6 +27,19 @@ export default function Dashboard() {
   return (
     <div>
       <h2>Tổng quan</h2>
+
+      {hasPermission(user, "shipments:receive") && (
+        <Link to="/shipments/receive?scan=1" className="quick-receive-card">
+          <span className="quick-receive-card-icon">📷</span>
+          <span>
+            <strong>Quét / nhập nhanh mã nhận hàng</strong>
+            <span className="muted" style={{ display: "block", fontSize: 12.5 }}>
+              Mở thẳng camera hoặc ô nhập mã — dùng khi vừa nhận kiện hàng mới
+            </span>
+          </span>
+        </Link>
+      )}
+
       <div className="card" style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
         {Object.entries(STATUS_LABEL).map(([key, label]) => (
           <div key={key} style={{ minWidth: 140 }}>

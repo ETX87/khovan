@@ -173,7 +173,43 @@ input, select, textarea {
 
 .sidebar-backdrop { display: none; }
 
+/* Nút nổi quét/nhập nhanh mã nhận hàng — chỉ hiện trên mobile (xem media query
+   bên dưới), vì đó là nơi thao tác quét hàng thực tế diễn ra nhiều nhất. */
+.quick-receive-fab {
+  display: none;
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 25;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  background: var(--primary);
+  box-shadow: 0 4px 14px rgba(47, 111, 235, 0.45);
+  align-items: center;
+  justify-content: center;
+}
+.quick-receive-fab:active { background: var(--primary-dark); }
+
+/* Thẻ truy cập nhanh đầu trang Tổng quan — vào thẳng chế độ quét/nhập mã. */
+.quick-receive-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--primary);
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.quick-receive-card:hover { background: var(--primary-dark); text-decoration: none; }
+.quick-receive-card strong { display: block; font-size: 15px; }
+.quick-receive-card .muted { color: rgba(255, 255, 255, 0.8); }
+.quick-receive-card-icon { font-size: 26px; line-height: 1; }
+
 @media (max-width: 880px) {
+  .quick-receive-fab { display: flex; }
   .hamburger { display: inline-flex; }
 
   .sidebar {

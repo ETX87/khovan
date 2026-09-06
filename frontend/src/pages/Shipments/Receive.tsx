@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, type Partner, type Brand, type GoodsType, type ItemCondition, type LookupResult } from "../../api/client";
 
 const NORMALIZED_FIELD_LABEL: Record<string, string> = {
@@ -89,6 +89,8 @@ function useBarcodeScanner(onDetect: (value: string) => void) {
 
 export default function ShipmentReceive() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const orderCodeRef = useRef<HTMLInputElement | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -105,6 +107,14 @@ export default function ShipmentReceive() {
   useEffect(() => {
     api.partners.list().then((r) => setPartners(r.partners.filter((p) => p.active)));
     api.brands.list().then((r) => setBrands(r.brands.filter((b) => b.active)));
+
+    // Vào qua nút quét nhanh (FAB/shortcut PWA, ?scan=1) — bật camera ngay nếu máy
+    // hỗ trợ, hoặc focus thẳng vào ô mã đơn để gõ ngay nếu không (vd iOS Safari).
+    if (searchParams.get("scan") === "1") {
+      if (scanner.supported) scanner.start();
+      else orderCodeRef.current?.focus();
+    }
+
     return () => scanner.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -188,6 +198,7 @@ export default function ShipmentReceive() {
           <label>Mã đơn hàng</label>
           <div className="flex-row">
             <input
+              ref={orderCodeRef}
               required
               autoFocus
               value={form.order_code}

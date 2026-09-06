@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth, hasPermission } from "../context/AuthContext";
 import InstallAppButton from "./InstallAppButton";
+import QuickReceiveFab from "./QuickReceiveFab";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -74,6 +75,7 @@ export default function Layout() {
         </div>
         <Outlet />
       </div>
+      <QuickReceiveFab />
     </div>
   );
 }
