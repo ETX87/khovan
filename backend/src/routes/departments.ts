@@ -10,7 +10,7 @@ const departments = new Hono<AppEnv>();
 
 departments.use("*", requireAuth);
 
-departments.get("/", async (c) => {
+departments.get("/", requirePermission("*"), async (c) => {
   const { results } = await c.env.DB.prepare(
     "SELECT id, code, name, description, webhook_url, subscribed_events, api_key, active, created_at FROM departments ORDER BY created_at DESC"
   ).all();

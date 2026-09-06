@@ -1,13 +1,21 @@
 import { createMiddleware } from "hono/factory";
-import { getCookie } from "hono/cookie";
+import type { Context } from "hono";
+import { getCookie, setCookie } from "hono/cookie";
 import type { AppEnv, DepartmentRow, ExternalSystemRow, SessionUser } from "../types";
-import { SESSION_COOKIE_NAME, verifySession } from "./jwt";
+import {
+  SESSION_COOKIE_NAME,
+  SESSION_COOKIE_OPTS,
+  SESSION_TTL_SECONDS,
+  type SessionPayload,
+  signSession,
+  verifySession,
+} from "./jwt";
 
 // JWT chỉ dùng để xác định danh tính (user.id) đã đăng nhập hợp lệ — role/status/
 // permissions luôn đọc lại từ DB ở đây, KHÔNG lấy từ payload JWT. Lý do: JWT sống
-// 12h (xem jwt.ts), nếu tin theo permissions cũ trong token thì admin duyệt vai
+// 72h (xem jwt.ts), nếu tin theo permissions cũ trong token thì admin duyệt vai
 // trò hoặc khoá tài khoản sẽ không có hiệu lực ngay mà phải chờ tới khi token hết
-// hạn (tối đa 12h) — với việc khoá tài khoản đây còn là lỗ hổng bảo mật.
+// hạn — với việc khoá tài khoản đây còn là lỗ hổng bảo mật.
 export async function loadFreshUser(db: D1Database, id: string): Promise<SessionUser | null> {
   const row = await db
     .prepare(
@@ -41,6 +49,17 @@ export async function loadFreshUser(db: D1Database, id: string): Promise<Session
   };
 }
 
+// Gia hạn session theo sliding window (học theo dvbh-suite — hệ đã vận hành ổn định):
+// còn dưới 50% thời gian sống thì ký lại cookie mới, tránh người đang làm việc liên
+// tục bị đăng xuất đột ngột giữa ca chỉ vì đủ 72h kể từ lúc đăng nhập.
+export async function renewSessionIfNeeded(c: Context<AppEnv>, session: SessionPayload) {
+  const now = Math.floor(Date.now() / 1000);
+  if (session.exp - now < SESSION_TTL_SECONDS / 2) {
+    const freshToken = await signSession({ id: session.id }, c.env.JWT_SECRET);
+    setCookie(c, SESSION_COOKIE_NAME, freshToken, SESSION_COOKIE_OPTS);
+  }
+}
+
 // Yêu cầu đăng nhập (session cookie hợp lệ). Gắn user vào context.
 export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, SESSION_COOKIE_NAME);
@@ -54,6 +73,8 @@ export const requireAuth = createMiddleware<AppEnv>(async (c, next) => {
   if (user.roleName === "pending") {
     return c.json({ error: "Tài khoản đang chờ quản trị viên duyệt quyền" }, 403);
   }
+
+  await renewSessionIfNeeded(c, session);
 
   c.set("user", user);
   await next();

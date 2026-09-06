@@ -11,7 +11,7 @@ const externalSystems = new Hono<AppEnv>();
 
 externalSystems.use("*", requireAuth);
 
-externalSystems.get("/", async (c) => {
+externalSystems.get("/", requirePermission("*"), async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT id, code, name, description, api_key, lookup_url, lookup_auth_header,
             (lookup_api_key IS NOT NULL AND lookup_api_key != '') as lookup_api_key_set,

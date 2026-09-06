@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { nanoid } from "nanoid";
-import type { AppEnv, RoleRow, UserRow } from "../types";
+import type { AppEnv, UserRow } from "../types";
 import { buildLoginAuthUrl, exchangeLoginCode, fetchGoogleUserInfo } from "../lib/google";
 import { signSession, verifySession, SESSION_COOKIE_NAME, SESSION_COOKIE_OPTS } from "../lib/jwt";
-import { requireAuth, loadFreshUser } from "../lib/auth-middleware";
+import { requireAuth, loadFreshUser, renewSessionIfNeeded } from "../lib/auth-middleware";
 
 const auth = new Hono<AppEnv>();
 
@@ -81,23 +81,9 @@ auth.get("/google/callback", async (c) => {
       return c.redirect(`${c.env.FRONTEND_URL}/login?error=disabled`);
     }
 
-    const role = await c.env.DB.prepare("SELECT * FROM roles WHERE id = ?")
-      .bind(user.role_id)
-      .first<RoleRow>();
-    const permissions: string[] = role ? JSON.parse(role.permissions || "[]") : [];
-
-    const sessionToken = await signSession(
-      {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        picture: user.picture,
-        roleId: user.role_id,
-        roleName: role?.name ?? "pending",
-        permissions,
-      },
-      c.env.JWT_SECRET
-    );
+    // JWT chỉ mang id — role/permissions luôn đọc tươi từ DB mỗi request (loadFreshUser),
+    // nên không cần tra role ở đây nữa.
+    const sessionToken = await signSession({ id: user.id }, c.env.JWT_SECRET);
 
     setCookie(c, SESSION_COOKIE_NAME, sessionToken, SESSION_COOKIE_OPTS);
 
@@ -121,6 +107,9 @@ auth.get("/me", async (c) => {
     deleteCookie(c, SESSION_COOKIE_NAME, { path: "/" });
     return c.json({ user: null });
   }
+
+  await renewSessionIfNeeded(c, session);
+
   return c.json({ user });
 });
 

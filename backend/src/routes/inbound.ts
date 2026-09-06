@@ -47,33 +47,57 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
   const id = nanoid();
   const now = new Date().toISOString();
 
-  await c.env.DB.prepare(
-    `INSERT INTO shipments (
-      id, order_code, export_slip_code, source_type, external_system_id,
-      sender_name, sender_info, receiver_name, receiver_address, receiver_phone,
-      carrier_name, carrier_info, slip_created_at, info_received_at,
-      box_status, raw_payload, created_at, updated_at
-    ) VALUES (?, ?, ?, 'external_system', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
-  )
-    .bind(
-      id,
-      body.order_code,
-      body.export_slip_code ?? null,
-      system.id,
-      body.sender_name ?? null,
-      body.sender_info ? JSON.stringify(body.sender_info) : null,
-      body.receiver_name ?? null,
-      body.receiver_address ?? null,
-      body.receiver_phone ?? null,
-      body.carrier_name ?? null,
-      body.carrier_info ? JSON.stringify(body.carrier_info) : null,
-      body.slip_created_at ?? null,
-      now,
-      JSON.stringify(json),
-      now,
-      now
+  try {
+    await c.env.DB.prepare(
+      `INSERT INTO shipments (
+        id, order_code, export_slip_code, source_type, external_system_id,
+        sender_name, sender_info, receiver_name, receiver_address, receiver_phone,
+        carrier_name, carrier_info, slip_created_at, info_received_at,
+        box_status, raw_payload, created_at, updated_at
+      ) VALUES (?, ?, ?, 'external_system', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
     )
-    .run();
+      .bind(
+        id,
+        body.order_code,
+        body.export_slip_code ?? null,
+        system.id,
+        body.sender_name ?? null,
+        body.sender_info ? JSON.stringify(body.sender_info) : null,
+        body.receiver_name ?? null,
+        body.receiver_address ?? null,
+        body.receiver_phone ?? null,
+        body.carrier_name ?? null,
+        body.carrier_info ? JSON.stringify(body.carrier_info) : null,
+        body.slip_created_at ?? null,
+        now,
+        JSON.stringify(json),
+        now,
+        now
+      )
+      .run();
+  } catch (err: any) {
+    // order_code phải unique theo từng hệ thống ngoài (xem UNIQUE index trong schema.sql) -
+    // nếu hệ thống gửi retry cùng 1 đơn (vd timeout mạng), trả lại đúng đơn đã lưu trước đó
+    // thay vì tạo trùng hoặc báo lỗi.
+    if (!String(err?.message ?? err).includes("UNIQUE constraint failed")) throw err;
+
+    const existing = await c.env.DB.prepare(
+      "SELECT * FROM shipments WHERE external_system_id = ? AND order_code = ?"
+    )
+      .bind(system.id, body.order_code)
+      .first<ShipmentRow>();
+    if (!existing) throw err;
+
+    return c.json({
+      success: true,
+      shipment_id: existing.id,
+      order_code: existing.order_code,
+      info_received_at: existing.info_received_at,
+      info_received_by: "Hệ thống Kho/Điều vận",
+      box_status: existing.box_status,
+      duplicate: true,
+    });
+  }
 
   if (body.items?.length) {
     const stmts = body.items.map((item) =>

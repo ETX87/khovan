@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, type AdminUser } from "../../api/client";
+import { useAuth } from "../../context/AuthContext";
 
 export default function UsersSettings() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roles, setRoles] = useState<{ id: string; name: string; label: string }[]>([]);
 
@@ -12,12 +14,24 @@ export default function UsersSettings() {
 
   useEffect(load, []);
 
+  // Tự đổi vai trò/khoá chính mình có thể tự khoá quyền admin của bản thân (hiện chỉ
+  // có 1 admin) — cảnh báo trước khi cho thực hiện, không chặn hẳn để không làm phức
+  // tạp trường hợp có nhiều admin về sau.
+  function confirmIfSelf(u: AdminUser) {
+    if (u.id !== currentUser?.id) return true;
+    return window.confirm(
+      "Bạn đang tự đổi vai trò/trạng thái của chính tài khoản đang đăng nhập. Nếu tự bỏ quyền admin, bạn có thể mất quyền truy cập mục Cài đặt này. Tiếp tục?"
+    );
+  }
+
   async function updateRole(u: AdminUser, roleId: string) {
+    if (!confirmIfSelf(u)) return;
     await api.users.update(u.id, { roleId, status: u.status === "pending" ? "active" : undefined });
     load();
   }
 
   async function updateStatus(u: AdminUser, status: string) {
+    if (!confirmIfSelf(u)) return;
     await api.users.update(u.id, { status });
     load();
   }

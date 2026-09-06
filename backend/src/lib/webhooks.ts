@@ -2,6 +2,10 @@ import { nanoid } from "nanoid";
 import type { Env, DepartmentRow, ShipmentRow, HandoverTicketRow } from "../types";
 import { hmacSign } from "./crypto";
 
+// Chỉ cần waitUntil() — dùng kiểu tối giản thay vì ExecutionContext đầy đủ để không
+// va type giữa bản của Hono (c.executionCtx) và bản global @cloudflare/workers-types.
+type WaitUntil = { waitUntil(promise: Promise<unknown>): void };
+
 function shipmentSummary(s: ShipmentRow) {
   return {
     id: s.id,
@@ -46,8 +50,14 @@ function isSubscribed(dept: DepartmentRow, eventType: string): boolean {
 
 // Ghi các bản ghi webhook_deliveries "pending" cho MỌI phòng ban đã đăng ký nhận
 // sự kiện này (vd "received" — kho vừa nhận hàng, phát rộng cho ai quan tâm).
+//
+// `ctx.waitUntil` thay vì `await` khi gửi thật (flushPendingWebhooks): request đang xử lý
+// (vd nhân viên kho bấm "Xác nhận nhận hàng") không được phép bị chặn/timeout chỉ vì 1
+// webhook_url của phòng ban nào đó đang chậm/treo — cron */5 phút đã có sẵn làm lưới an
+// toàn để gửi lại các bản ghi "pending" chưa gửi kịp.
 export async function enqueueWebhooksForEvent(
   env: Env,
+  ctx: WaitUntil,
   shipment: ShipmentRow,
   eventType: "received"
 ): Promise<void> {
@@ -62,13 +72,14 @@ export async function enqueueWebhooksForEvent(
     await insertDelivery(env, dept.id, shipment.id, eventType, payload);
   }
 
-  await flushPendingWebhooks(env);
+  ctx.waitUntil(flushPendingWebhooks(env));
 }
 
 // Đẩy sự kiện ticket bàn giao tới đúng 1 phòng ban được chỉ định trong ticket đó
 // (không phát rộng, vì ticket vốn đã gắn với 1 phòng ban cụ thể).
 export async function enqueueTicketWebhook(
   env: Env,
+  ctx: WaitUntil,
   shipment: ShipmentRow,
   ticket: HandoverTicketRow,
   eventType: "ticket_created" | "ticket_response"
@@ -96,7 +107,7 @@ export async function enqueueTicketWebhook(
   };
 
   await insertDelivery(env, dept.id, shipment.id, eventType, payload);
-  await flushPendingWebhooks(env);
+  ctx.waitUntil(flushPendingWebhooks(env));
 }
 
 const MAX_ATTEMPTS = 6;

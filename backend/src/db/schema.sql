@@ -115,6 +115,10 @@ CREATE TABLE IF NOT EXISTS shipments (
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_shipments_order_code ON shipments(order_code);
+-- Chống trùng đơn khi hệ thống ngoài gọi lại /api/v1/inbound/orders (retry do timeout
+-- mạng...) với cùng order_code. SQLite coi NULL là khác biệt nhau trong UNIQUE index nên
+-- các đơn nhập tay (external_system_id NULL) không bị ảnh hưởng bởi ràng buộc này.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_shipments_ext_order_unique ON shipments(external_system_id, order_code);
 CREATE INDEX IF NOT EXISTS idx_shipments_export_slip ON shipments(export_slip_code);
 CREATE INDEX IF NOT EXISTS idx_shipments_status ON shipments(box_status);
 CREATE INDEX IF NOT EXISTS idx_shipments_updated_at ON shipments(updated_at);

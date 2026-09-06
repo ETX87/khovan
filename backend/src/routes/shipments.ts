@@ -94,7 +94,7 @@ shipments.post("/", requirePermission("shipments:receive"), async (c) => {
     .run();
 
   const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
-  if (shipment) await enqueueWebhooksForEvent(c.env, shipment, "received");
+  if (shipment) await enqueueWebhooksForEvent(c.env, c.executionCtx, shipment, "received");
 
   return c.json({ success: true, shipment }, 201);
 });
@@ -133,16 +133,20 @@ shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c)
 
   const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
   if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
-  if (shipment.box_status !== "pending") {
-    return c.json({ error: "Đơn này không ở trạng thái chờ nhận" }, 409);
-  }
 
   const now = new Date().toISOString();
-  await c.env.DB.prepare(
-    `UPDATE shipments SET goods_received_at = ?, goods_received_by = ?, box_status = 'received', updated_at = ? WHERE id = ?`
+  // Điều kiện box_status='pending' ngay trong UPDATE (không chỉ check rồi mới ghi) để
+  // chặn race condition khi 2 request gần như đồng thời (double-click, gọi API trùng) —
+  // chỉ request nào thực sự chuyển được trạng thái mới đi tiếp tạo event/gửi webhook.
+  const updateResult = await c.env.DB.prepare(
+    `UPDATE shipments SET goods_received_at = ?, goods_received_by = ?, box_status = 'received', updated_at = ?
+     WHERE id = ? AND box_status = 'pending'`
   )
     .bind(now, user.id, now, id)
     .run();
+  if (updateResult.meta.changes === 0) {
+    return c.json({ error: "Đơn này không ở trạng thái chờ nhận" }, 409);
+  }
 
   await c.env.DB.prepare(
     `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at)
@@ -152,7 +156,7 @@ shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c)
     .run();
 
   const updated = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
-  if (updated) await enqueueWebhooksForEvent(c.env, updated, "received");
+  if (updated) await enqueueWebhooksForEvent(c.env, c.executionCtx, updated, "received");
 
   return c.json({ success: true, shipment: updated });
 });
@@ -215,7 +219,7 @@ shipments.post("/:id/tickets", requirePermission("shipments:handover"), async (c
 
   const ticket = await c.env.DB.prepare("SELECT * FROM handover_tickets WHERE id = ?").bind(ticketId).first<HandoverTicketRow>();
   const updatedShipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
-  if (ticket && updatedShipment) await enqueueTicketWebhook(c.env, updatedShipment, ticket, "ticket_created");
+  if (ticket && updatedShipment) await enqueueTicketWebhook(c.env, c.executionCtx, updatedShipment, ticket, "ticket_created");
 
   return c.json({ success: true, ticket }, 201);
 });
