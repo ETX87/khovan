@@ -11,6 +11,9 @@ const NORMALIZED_FIELD_LABEL: Record<string, string> = {
   tracking_code: "Mã vận đơn",
   export_slip_code: "Mã phiếu xuất kho",
   note: "Ghi chú",
+  brand_name: "Hãng",
+  partner_name: "Đối tác",
+  goods_type: "Loại hàng",
 };
 
 const GOODS_TYPES: { value: GoodsType; label: string }[] = [
@@ -258,17 +261,32 @@ export default function ShipmentReceive() {
     }
   }
 
+  // Khớp tên hãng/đối tác trả về từ hệ thống ngoài với danh sách đã có trong khovan
+  // (không phân biệt hoa/thường). Không khớp được thì KHÔNG tự tạo mới — để trống và
+  // đẩy tên gốc vào ghi chú để nhân viên kho tự bổ sung, tránh rác dữ liệu.
   function applyLookupResult(r: LookupResult) {
     if (!r.normalized) return;
     const n = r.normalized;
-    const extras = (["receiver_name", "receiver_address", "receiver_phone", "carrier_name", "export_slip_code"] as const)
+    const matchedBrand = n.brand_name ? brands.find((b) => b.name.toLowerCase() === n.brand_name!.toLowerCase()) : undefined;
+    const matchedPartner = n.partner_name ? partners.find((p) => p.name.toLowerCase() === n.partner_name!.toLowerCase()) : undefined;
+    const matchedGoodsType = n.goods_type
+      ? GOODS_TYPES.find((g) => g.value === n.goods_type || g.label.toLowerCase() === n.goods_type!.toLowerCase())
+      : undefined;
+
+    const extraEntries: [string, string][] = (["receiver_name", "receiver_address", "receiver_phone", "carrier_name", "export_slip_code"] as const)
       .filter((k) => n[k])
-      .map((k) => `${NORMALIZED_FIELD_LABEL[k]}: ${n[k]}`)
-      .join(" · ");
+      .map((k) => [k, n[k] as string]);
+    if (n.brand_name && !matchedBrand) extraEntries.push(["brand_name", n.brand_name]);
+    if (n.partner_name && !matchedPartner) extraEntries.push(["partner_name", n.partner_name]);
+    const extras = extraEntries.map(([k, v]) => `${NORMALIZED_FIELD_LABEL[k]}: ${v}`).join(" · ");
+
     setForm((f) => ({
       ...f,
       sender_name: n.sender_name || f.sender_name,
       tracking_code: n.tracking_code || f.tracking_code,
+      partner_id: matchedPartner ? matchedPartner.id : f.partner_id,
+      brand_id: matchedBrand ? matchedBrand.id : f.brand_id,
+      goods_type: matchedGoodsType ? matchedGoodsType.value : f.goods_type,
       note: [f.note, extras && `(Từ ${r.system_name}) ${extras}`].filter(Boolean).join("\n"),
     }));
   }

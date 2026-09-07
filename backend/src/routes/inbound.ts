@@ -128,39 +128,6 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
   );
 });
 
-// Đồng bộ danh sách KTV (người gửi hàng) từ linh-kien-app — họ chủ động push mỗi
-// khi danh sách KTV thay đổi (xem lib/dvbhSyncClient.ts bên linh-kien-app).
-const senderSyncSchema = z.object({
-  rows: z.array(
-    z.object({
-      external_ref: z.string().min(1),
-      name: z.string().min(1),
-    })
-  ),
-});
-
-inbound.post("/senders", requireExternalSystemApiKey, async (c) => {
-  const json = await c.req.json().catch(() => null);
-  if (!json) return c.json({ error: "Body không phải JSON hợp lệ" }, 400);
-
-  const parsed = senderSyncSchema.safeParse(json);
-  if (!parsed.success) {
-    return c.json({ error: "Dữ liệu không hợp lệ", details: parsed.error.flatten() }, 422);
-  }
-
-  const now = new Date().toISOString();
-  const stmts = parsed.data.rows.map((row) =>
-    c.env.DB.prepare(
-      `INSERT INTO senders (id, name, source, external_ref, active, created_at, updated_at)
-       VALUES (?, ?, 'ktv_sync', ?, 1, ?, ?)
-       ON CONFLICT(external_ref) DO UPDATE SET name = excluded.name, active = 1, updated_at = excluded.updated_at`
-    ).bind(nanoid(), row.name, row.external_ref, now, now)
-  );
-  if (stmts.length) await c.env.DB.batch(stmts);
-
-  return c.json({ success: true, synced: parsed.data.rows.length });
-});
-
 inbound.get("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {
   const orderCode = c.req.param("order_code");
   const system = c.get("externalSystem");

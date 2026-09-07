@@ -12,6 +12,7 @@ import senders from "./routes/senders";
 import shipments from "./routes/shipments";
 import lookup from "./routes/lookup";
 import inbound from "./routes/inbound";
+import partnerSync from "./routes/partner-sync";
 import departmentApi from "./routes/department-api";
 import drive from "./routes/drive";
 import reports from "./routes/reports";
@@ -45,6 +46,7 @@ app.route("/api/reports", reports);
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
+app.route("/api/partner/sync", partnerSync); // linh-kien-app đẩy đồng bộ KTV (người gửi)
 app.route("/api/v1/department", departmentApi); // mục 2: phòng ban tự tra cứu (pull)
 
 app.onError((err, c) => {

@@ -51,3 +51,11 @@ ALLOWED_EMAIL_DOMAINS = ""
 [triggers]
 # */5: flush webhook đang chờ. "0 0 1 * *": chốt báo cáo tháng vừa kết thúc (00:00 UTC ngày 1 hàng tháng).
 crons = ["*/5 * * * *", "0 0 1 * *"]
+
+# Service Binding tới Worker "suachua" (repo gui-bao-hanh-linh-kien, cùng tài khoản Cloudflare) — dùng
+# khi tra cứu ngược (lib/lookup.ts) thay vì fetch() thường tới URL public, vì 2 Worker cùng account sẽ
+# bị Cloudflare chặn lỗi 1042 (chống SSRF). Xem giải thích đầy đủ trong lib/caseLookupClient.ts của
+# repo linh-kien-app/gui-bao-hanh-linh-kien.
+[[services]]
+binding = "GUI_BAO_HANH_SERVICE"
+service = "suachua"

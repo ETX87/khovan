@@ -2,6 +2,11 @@ export type Env = {
   DB: D1Database;
   TOKEN_CACHE: KVNamespace;
 
+  // Service Binding tới Worker "suachua" (repo gui-bao-hanh-linh-kien, cùng tài khoản
+  // Cloudflare) — dùng thay fetch() thường khi tra cứu ngược 1 hệ thống cùng account
+  // (xem lib/lookup.ts, tránh lỗi 1042).
+  GUI_BAO_HANH_SERVICE: Fetcher;
+
   FRONTEND_URL: string;
   GOOGLE_CLIENT_ID: string;
   ALLOWED_EMAIL_DOMAINS: string;
