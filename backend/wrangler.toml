@@ -49,4 +49,5 @@ GOOGLE_CLIENT_ID = "934980898320-doufgjsg2tgifgpfju84im9srts5sood.apps.googleuse
 ALLOWED_EMAIL_DOMAINS = ""
 
 [triggers]
-crons = ["*/5 * * * *"]
+# */5: flush webhook đang chờ. "0 0 1 * *": chốt báo cáo tháng vừa kết thúc (00:00 UTC ngày 1 hàng tháng).
+crons = ["*/5 * * * *", "0 0 1 * *"]

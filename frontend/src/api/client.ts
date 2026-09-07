@@ -121,6 +121,17 @@ export type LookupResult = {
   error?: string;
 };
 
+export type MonthlyReport = {
+  month: string;
+  total_orders: number;
+  status_counts: Record<string, number>;
+  avg_processing_hours: number | null;
+  by_partner: { partner_id: string; partner_name: string; count: number }[];
+  by_department: { department_id: string; department_name: string; ticket_count: number; avg_response_hours: number | null }[];
+  by_sender: { sender_name: string; count: number }[];
+  by_goods_type: { goods_type: string; count: number }[];
+};
+
 export type AdminUser = {
   id: string;
   email: string;
@@ -267,6 +278,10 @@ export const api = {
     roles: () => request<{ roles: { id: string; name: string; label: string }[] }>("/api/users/roles"),
     update: (id: string, data: Partial<{ roleId: string; status: string }>) =>
       request(`/api/users/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  },
+  reports: {
+    months: () => request<{ months: string[] }>("/api/reports/months"),
+    get: (month: string) => request<MonthlyReport>(`/api/reports/${month}`),
   },
   drive: {
     status: () =>

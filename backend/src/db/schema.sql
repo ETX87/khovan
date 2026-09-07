@@ -122,6 +122,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_shipments_ext_order_unique ON shipments(ex
 CREATE INDEX IF NOT EXISTS idx_shipments_export_slip ON shipments(export_slip_code);
 CREATE INDEX IF NOT EXISTS idx_shipments_status ON shipments(box_status);
 CREATE INDEX IF NOT EXISTS idx_shipments_updated_at ON shipments(updated_at);
+-- Dùng cho trang Báo cáo: liệt kê các tháng có dữ liệu và tính báo cáo tháng hiện
+-- tại theo khoảng ngày, tránh phải quét toàn bộ bảng shipments.
+CREATE INDEX IF NOT EXISTS idx_shipments_info_received_at ON shipments(info_received_at);
 
 -- Chi tiết hàng hóa bên trong 1 đơn (luồng 2 — hệ thống ngoài gửi kèm danh sách item)
 CREATE TABLE IF NOT EXISTS shipment_items (
@@ -196,6 +199,16 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
 );
 CREATE INDEX IF NOT EXISTS idx_webhook_status ON webhook_deliveries(status, next_attempt_at);
 
+-- Báo cáo tháng đã "chốt" (cuốn chiếu) — mỗi tháng đã kết thúc được tính 1 lần
+-- và lưu cố định ở đây, tránh việc mỗi lần xem báo cáo phải quét lại toàn bộ
+-- lịch sử đơn hàng. Tháng hiện tại (chưa có row) được tính "live" theo khoảng
+-- ngày của tháng đó (xem lib/reports.ts).
+CREATE TABLE IF NOT EXISTS monthly_reports (
+  month TEXT PRIMARY KEY,       -- định dạng 'YYYY-MM'
+  data TEXT NOT NULL,           -- JSON kết quả tổng hợp
+  computed_at TEXT NOT NULL
+);
+
 -- Kết nối Google Drive dùng chung (1 tài khoản cá nhân admin uỷ quyền)
 CREATE TABLE IF NOT EXISTS google_drive_auth (
   id TEXT PRIMARY KEY DEFAULT 'default',
@@ -214,7 +227,7 @@ INSERT OR IGNORE INTO roles (id, name, label, permissions) VALUES
   -- giao đã tạo — tách riêng khỏi shipments:handover (tạo ticket) vì Điều vận được tạo
   -- ticket khi họ trực tiếp mang hàng đi giao (xe/shipper) nhưng không phụ trách ghi nhận
   -- phản hồi từ phòng ban, việc đó do Kho xử lý.
-  ('role_kho', 'kho', 'Nhân viên Kho', '["shipments:read","shipments:write","shipments:receive","shipments:handover","shipments:respond","shipments:photo"]'),
-  ('role_dieu_van', 'dieu_van', 'Điều vận', '["shipments:read","shipments:receive","shipments:handover"]'),
-  ('role_viewer', 'viewer', 'Xem báo cáo', '["shipments:read"]'),
+  ('role_kho', 'kho', 'Nhân viên Kho', '["shipments:read","shipments:write","shipments:receive","shipments:handover","shipments:respond","shipments:photo","reports:view"]'),
+  ('role_dieu_van', 'dieu_van', 'Điều vận', '["shipments:read","shipments:receive","shipments:handover","reports:view"]'),
+  ('role_viewer', 'viewer', 'Xem báo cáo', '["shipments:read","reports:view"]'),
   ('role_pending', 'pending', 'Chờ duyệt', '[]');

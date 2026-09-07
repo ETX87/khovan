@@ -9,6 +9,7 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const isAdmin = hasPermission(user, "*");
   const canReceive = hasPermission(user, "shipments:receive");
+  const canViewReports = hasPermission(user, "reports:view");
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
 
@@ -30,6 +31,11 @@ export default function Layout() {
           {canReceive && (
             <NavLink to="/shipments/receive" className={({ isActive }) => (isActive ? "active" : "")}>
               Nhận hàng (bến xe)
+            </NavLink>
+          )}
+          {canViewReports && (
+            <NavLink to="/reports" className={({ isActive }) => (isActive ? "active" : "")}>
+              Báo cáo
             </NavLink>
           )}
           {isAdmin && (

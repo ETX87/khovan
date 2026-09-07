@@ -4,6 +4,7 @@ import { RequireAuth, RequireAdmin } from "./components/RequireAuth";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
+import Reports from "./pages/Reports";
 import ShipmentList from "./pages/Shipments/List";
 import ShipmentDetail from "./pages/Shipments/Detail";
 import ShipmentReceive from "./pages/Shipments/Receive";
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/shipments" element={<ShipmentList />} />
             <Route path="/shipments/receive" element={<ShipmentReceive />} />
             <Route path="/shipments/:id" element={<ShipmentDetail />} />
+            <Route path="/reports" element={<Reports />} />
             <Route
               path="/settings/departments"
               element={

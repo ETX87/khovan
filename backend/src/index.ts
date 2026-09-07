@@ -13,7 +13,9 @@ import lookup from "./routes/lookup";
 import inbound from "./routes/inbound";
 import departmentApi from "./routes/department-api";
 import drive from "./routes/drive";
+import reports from "./routes/reports";
 import { flushPendingWebhooks } from "./lib/webhooks";
+import { computeMonthlyReport } from "./lib/reports";
 
 const app = new Hono<AppEnv>();
 
@@ -37,6 +39,7 @@ app.route("/api/brands", brands);
 app.route("/api/shipments", shipments);
 app.route("/api/lookup", lookup);
 app.route("/api/settings/drive", drive);
+app.route("/api/reports", reports);
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
@@ -48,9 +51,29 @@ app.onError((err, c) => {
   return c.json({ error: message }, 500);
 });
 
+// Chốt báo cáo tháng vừa kết thúc (tháng trước theo UTC) — INSERT OR IGNORE để
+// không tính lại nếu cron chạy trễ/lặp trong cùng tháng.
+async function finalizePreviousMonth(env: Env) {
+  const now = new Date();
+  const prevMonthDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const month = `${prevMonthDate.getUTCFullYear()}-${String(prevMonthDate.getUTCMonth() + 1).padStart(2, "0")}`;
+
+  const existing = await env.DB.prepare("SELECT 1 FROM monthly_reports WHERE month = ?").bind(month).first();
+  if (existing) return;
+
+  const report = await computeMonthlyReport(env.DB, month);
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO monthly_reports (month, data, computed_at) VALUES (?, ?, ?)"
+  ).bind(month, JSON.stringify(report), new Date().toISOString()).run();
+}
+
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(flushPendingWebhooks(env));
+  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    if (event.cron === "0 0 1 * *") {
+      ctx.waitUntil(finalizePreviousMonth(env));
+    } else {
+      ctx.waitUntil(flushPendingWebhooks(env));
+    }
   },
 };
