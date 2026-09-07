@@ -231,7 +231,7 @@ const respondTicketSchema = z.object({
   responseNote: z.string().optional(),
 });
 
-shipments.post("/:id/tickets/:ticketId/respond", requirePermission("shipments:handover"), async (c) => {
+shipments.post("/:id/tickets/:ticketId/respond", requirePermission("shipments:respond"), async (c) => {
   const { id, ticketId } = c.req.param();
   const user = c.get("user");
   const body = respondTicketSchema.parse(await c.req.json());

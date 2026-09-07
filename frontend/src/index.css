@@ -4,8 +4,9 @@
   --border: #e2e5ea;
   --text: #1a1d23;
   --muted: #6b7280;
-  --primary: #2f6feb;
-  --primary-dark: #1f52b8;
+  /* Theo gam cam của icon app (icons/icon-512.png) - gradient từ #fa8b06 tới #fe4d07 */
+  --primary: #fb7e07;
+  --primary-dark: #e6540a;
   --danger: #d64545;
   --success: #1f9d55;
   --warning: #b8860b;
@@ -65,7 +66,7 @@ button {
   margin-bottom: 2px;
 }
 .sidebar nav a:hover { background: var(--bg); text-decoration: none; }
-.sidebar nav a.active { background: #e8f0fe; color: var(--primary); font-weight: 600; }
+.sidebar nav a.active { background: #fdece0; color: var(--primary); font-weight: 600; }
 .sidebar .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 16px 8px 4px; }
 .sidebar-version { font-size: 11px; color: var(--muted); margin: 24px 0 4px 8px; }
 
@@ -97,7 +98,7 @@ tr:hover td { background: var(--bg); }
   font-weight: 600;
 }
 .badge-pending { background: #fff3cd; color: var(--warning); }
-.badge-received { background: #dbeafe; color: var(--primary-dark); }
+.badge-received { background: #ffe4c4; color: var(--primary-dark); }
 .badge-handed_over { background: #d1fae5; color: var(--success); }
 .badge-damaged, .badge-disabled { background: #fde2e2; color: var(--danger); }
 .badge-cancelled { background: #eee; color: var(--muted); }
@@ -173,10 +174,10 @@ input, select, textarea {
 
 .sidebar-backdrop { display: none; }
 
-/* Nút nổi quét/nhập nhanh mã nhận hàng — chỉ hiện trên mobile (xem media query
-   bên dưới), vì đó là nơi thao tác quét hàng thực tế diễn ra nhiều nhất. */
+/* Nút nổi quét/nhập nhanh mã nhận hàng — luôn hiện ở góc dưới phải, cả desktop
+   lẫn mobile (trước đây chỉ hiện trên mobile qua media query). */
 .quick-receive-fab {
-  display: none;
+  display: flex;
   position: fixed;
   right: 18px;
   bottom: 18px;
@@ -186,7 +187,7 @@ input, select, textarea {
   border-radius: 50%;
   border: none;
   background: var(--primary);
-  box-shadow: 0 4px 14px rgba(47, 111, 235, 0.45);
+  box-shadow: 0 4px 14px rgba(251, 126, 7, 0.45);
   align-items: center;
   justify-content: center;
 }
@@ -209,7 +210,6 @@ input, select, textarea {
 .quick-receive-card-icon { font-size: 26px; line-height: 1; }
 
 @media (max-width: 880px) {
-  .quick-receive-fab { display: flex; }
   .hamburger { display: inline-flex; }
 
   .sidebar {

@@ -1,9 +1,8 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth, hasPermission } from "../context/AuthContext";
 
-// Nút nổi truy cập nhanh vào chế độ quét/nhập mã nhận hàng — chỉ hiện trên
-// mobile (CSS, xem .quick-receive-fab) vì đó là nơi thao tác này diễn ra
-// nhiều nhất (nhân viên kho cầm điện thoại tại bến xe). Ẩn khi đã ở ngay
+// Nút nổi truy cập nhanh vào chế độ quét/nhập mã nhận hàng — luôn hiện ở góc
+// dưới phải (cả desktop lẫn mobile, xem .quick-receive-fab). Ẩn khi đã ở ngay
 // trang Nhận hàng để khỏi thừa.
 export default function QuickReceiveFab() {
   const { user } = useAuth();

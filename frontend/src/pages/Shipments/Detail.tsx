@@ -164,7 +164,8 @@ export default function ShipmentDetail() {
   if (!shipment) return <p className="muted">Đang tải...</p>;
 
   const canReceive = hasPermission(user, "shipments:receive") && shipment.box_status === "pending";
-  const canHandover = hasPermission(user, "shipments:handover") && shipment.box_status !== "pending";
+  const canCreateTicket = hasPermission(user, "shipments:handover") && shipment.box_status !== "pending";
+  const canRespondTicket = hasPermission(user, "shipments:respond");
   const canPhoto = hasPermission(user, "shipments:photo");
   const isManual = shipment.source_type === "manual_receiving";
 
@@ -241,7 +242,7 @@ export default function ShipmentDetail() {
         </div>
       </div>
 
-      {canHandover && (
+      {canCreateTicket && (
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Tạo ticket bàn giao</h3>
           <form onSubmit={handleCreateTicket} className="flex-row" style={{ flexWrap: "wrap" }}>
@@ -298,7 +299,7 @@ export default function ShipmentDetail() {
                   <td>{t.expected_delivery_at ? new Date(t.expected_delivery_at).toLocaleString("vi-VN") : "-"}</td>
                   <td><span className={`badge badge-${TICKET_STATUS_BADGE[t.response_status]}`}>{TICKET_STATUS_LABEL[t.response_status]}</span></td>
                   <td className="flex-row">
-                    {t.response_status === "pending" && canHandover && (
+                    {t.response_status === "pending" && canRespondTicket && (
                       <>
                         <button className="btn" disabled={busy} onClick={() => handleRespondTicket(t.id, "acknowledged")}>Ghi nhận đã xác nhận</button>
                         <button className="btn" disabled={busy} onClick={() => handleRespondTicket(t.id, "rejected")}>Ghi nhận từ chối</button>

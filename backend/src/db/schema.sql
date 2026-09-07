@@ -210,7 +210,11 @@ CREATE TABLE IF NOT EXISTS google_drive_auth (
 -- Seed roles mặc định
 INSERT OR IGNORE INTO roles (id, name, label, permissions) VALUES
   ('role_admin', 'admin', 'Quản trị viên', '["*"]'),
-  ('role_kho', 'kho', 'Nhân viên Kho', '["shipments:read","shipments:write","shipments:receive","shipments:handover","shipments:photo"]'),
-  ('role_dieu_van', 'dieu_van', 'Điều vận', '["shipments:read","shipments:handover"]'),
+  -- shipments:respond = ghi nhận phản hồi của phòng ban (đã nhận/từ chối) cho 1 ticket bàn
+  -- giao đã tạo — tách riêng khỏi shipments:handover (tạo ticket) vì Điều vận được tạo
+  -- ticket khi họ trực tiếp mang hàng đi giao (xe/shipper) nhưng không phụ trách ghi nhận
+  -- phản hồi từ phòng ban, việc đó do Kho xử lý.
+  ('role_kho', 'kho', 'Nhân viên Kho', '["shipments:read","shipments:write","shipments:receive","shipments:handover","shipments:respond","shipments:photo"]'),
+  ('role_dieu_van', 'dieu_van', 'Điều vận', '["shipments:read","shipments:receive","shipments:handover"]'),
   ('role_viewer', 'viewer', 'Xem báo cáo', '["shipments:read"]'),
   ('role_pending', 'pending', 'Chờ duyệt', '[]');
