@@ -25,7 +25,7 @@
 //   (hoặc `npm run release` từ gốc repo)
 
 import { execSync } from "node:child_process";
-import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync, existsSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -79,8 +79,20 @@ run(`git commit -m "chore: bump version to v${next}"`);
 try {
   run(`npm run build --prefix frontend`);
 
-  if (existsSync(BACKEND_PUBLIC)) rmSync(BACKEND_PUBLIC, { recursive: true, force: true });
-  mkdirSync(BACKEND_PUBLIC, { recursive: true });
+  // Xoá NỘI DUNG bên trong backend/public thay vì xoá cả thư mục rồi tạo lại —
+  // trên Windows, xoá thẳng thư mục hay bị lỗi "EBUSY: resource busy or locked"
+  // nếu có tiến trình khác (Explorer, editor, wrangler dev...) đang giữ handle
+  // trên chính thư mục đó, dù các file bên trong không hề bị khoá. Lỗi này từng
+  // khiến bước copy build thất bại ÂM THẦM (rơi vào catch) mà log không hiện rõ
+  // nguyên nhân, dẫn tới deploy nhầm bản build cũ (xem lịch sử git ngày
+  // 2026-09-07: v1.004/v1.005 deploy lần đầu bị dính lỗi này).
+  if (existsSync(BACKEND_PUBLIC)) {
+    for (const entry of readdirSync(BACKEND_PUBLIC)) {
+      rmSync(path.join(BACKEND_PUBLIC, entry), { recursive: true, force: true });
+    }
+  } else {
+    mkdirSync(BACKEND_PUBLIC, { recursive: true });
+  }
   cpSync(FRONTEND_DIST, BACKEND_PUBLIC, { recursive: true });
   // .gitkeep bị .gitignore loại trừ khỏi wildcard backend/public/* (xem gốc
   // .gitignore) để thư mục rỗng vẫn có mặt trong git — rmSync ở trên xoá luôn
@@ -91,9 +103,24 @@ try {
   run(
     `npm run deploy --prefix backend -- --var APP_VERSION:${next} --var FRONTEND_URL:${PRODUCTION_URL}`
   );
+
+  // Xác minh production thực sự phục vụ đúng bản JS vừa build — vì `wrangler deploy`
+  // vẫn báo "Success" ngay cả khi backend/public lỡ chứa asset cũ (đúng lỗi đã gây ra
+  // v1.004/v1.005 deploy nhầm bản cũ ngày 2026-09-07), không tự phát hiện được nếu
+  // chỉ nhìn log deploy.
+  const builtJs = readdirSync(path.join(BACKEND_PUBLIC, "assets")).find((f) => f.endsWith(".js"));
+  const liveHtml = await fetch(`${PRODUCTION_URL}/?verify=${Date.now()}`).then((r) => r.text());
+  if (!builtJs || !liveHtml.includes(builtJs)) {
+    throw new Error(
+      `Xác minh thất bại: production KHÔNG phục vụ đúng file build vừa deploy (${builtJs ?? "?"}). ` +
+        `backend/public có thể chưa được cập nhật đúng trước khi deploy — kiểm tra lại thủ công rồi deploy lại.`
+    );
+  }
+  console.log(`Đã xác minh: production đang phục vụ đúng ${builtJs}`);
 } catch (err) {
   console.error(
-    `\n⚠️  Deploy thất bại sau khi đã commit bump version lên v${next}. ` +
+    `\n⚠️  Deploy thất bại sau khi đã commit bump version lên v${next}. Lỗi thật:\n` +
+      `${err?.stack ?? err}\n\n` +
       `Sửa lỗi rồi thử deploy lại thủ công, hoặc chạy lại script này (sẽ bump tiếp lên v${(nextThousandths / 1000 + 0.001).toFixed(3)}).`
   );
   process.exit(1);
