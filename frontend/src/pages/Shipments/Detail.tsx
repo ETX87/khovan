@@ -174,15 +174,38 @@ export default function ShipmentDetail() {
       </h2>
       {error && <p className="error-text">{error}</p>}
 
+      {(shipment.receiver_name || shipment.receiver_phone || shipment.receiver_address) && (
+        <div className="card contact-card">
+          <div className="contact-card-avatar">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="2" />
+              <path d="M5 20c0-3.31 3.13-6 7-6s7 2.69 7 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+          <div className="contact-card-info">
+            <div className="contact-card-name">{shipment.receiver_name ?? "Chưa có tên người nhận"}</div>
+            {shipment.receiver_address && <div className="muted contact-card-address">{shipment.receiver_address}</div>}
+            {shipment.receiver_phone && <div className="muted">{shipment.receiver_phone}</div>}
+          </div>
+          {shipment.receiver_phone && (
+            <a className="call-btn" href={`tel:${shipment.receiver_phone}`} aria-label="Gọi khách hàng">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.5 2.4.8 3.6.8.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.2c.6 0 1 .4 1 1 0 1.3.2 2.5.8 3.6.2.3.1.7-.2 1L6.6 10.8Z"
+                  stroke="currentColor" strokeWidth="0" fill="currentColor"
+                />
+              </svg>
+            </a>
+          )}
+        </div>
+      )}
+
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Thông tin đơn</h3>
         <table>
           <tbody>
             {shipment.export_slip_code && <tr><th>Mã phiếu xuất kho</th><td>{shipment.export_slip_code}</td></tr>}
             <tr><th>Người gửi</th><td>{shipment.sender_name ?? "-"}</td></tr>
-            {!isManual && <tr><th>Người nhận</th><td>{shipment.receiver_name ?? "-"}</td></tr>}
-            {!isManual && <tr><th>Địa chỉ nhận</th><td>{shipment.receiver_address ?? "-"}</td></tr>}
-            {!isManual && <tr><th>SĐT nhận</th><td>{shipment.receiver_phone ?? "-"}</td></tr>}
             {!isManual && <tr><th>Đơn vị giao vận</th><td>{shipment.carrier_name ?? "-"}</td></tr>}
             {isManual && <tr><th>Loại hàng</th><td>{shipment.goods_type ? GOODS_TYPE_LABEL[shipment.goods_type] : "-"}</td></tr>}
             {isManual && <tr><th>Tình trạng</th><td>{shipment.item_condition ? CONDITION_LABEL[shipment.item_condition] : "-"}</td></tr>}

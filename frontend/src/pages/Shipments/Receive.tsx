@@ -47,8 +47,19 @@ const EMPTY_FORM = {
 function useBarcodeScanner(onDetect: (value: string) => void) {
   const [scanning, setScanning] = useState(false);
   const [supported] = useState(() => typeof window !== "undefined" && "BarcodeDetector" in window);
+  const [torchSupported, setTorchSupported] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const detectorRef = useRef<any>(null);
+
+  function getDetector() {
+    if (!detectorRef.current) {
+      // @ts-expect-error BarcodeDetector chưa có type chuẩn trong lib.dom
+      detectorRef.current = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13"] });
+    }
+    return detectorRef.current;
+  }
 
   async function start() {
     if (!supported) return;
@@ -59,8 +70,12 @@ function useBarcodeScanner(onDetect: (value: string) => void) {
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
     }
-    // @ts-expect-error BarcodeDetector chưa có type chuẩn trong lib.dom
-    const detector = new window.BarcodeDetector({ formats: ["qr_code", "code_128", "code_39", "ean_13"] });
+    // Camera di động thường hỗ trợ đèn flash (torch) qua track constraints — bật nút
+    // đèn nếu thiết bị báo hỗ trợ, ẩn đi nếu không (vd webcam laptop).
+    const track = stream.getVideoTracks()[0];
+    const caps = track?.getCapabilities?.() as (MediaTrackCapabilities & { torch?: boolean }) | undefined;
+    setTorchSupported(!!caps?.torch);
+    const detector = getDetector();
     const tick = async () => {
       if (!streamRef.current || !videoRef.current) return;
       try {
@@ -82,15 +97,56 @@ function useBarcodeScanner(onDetect: (value: string) => void) {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setScanning(false);
+    setTorchOn(false);
+    setTorchSupported(false);
   }
 
-  return { supported, scanning, start, stop, videoRef };
+  async function toggleTorch() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const next = !torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next } as any] });
+      setTorchOn(next);
+    } catch {
+      // thiết bị báo capabilities.torch nhưng áp dụng constraint thất bại — bỏ qua, giữ trạng thái cũ
+    }
+  }
+
+  // Quét mã từ ảnh chọn trong thư viện (thư mục ảnh máy) — dùng khi mã in mờ/khó
+  // lấy nét qua camera trực tiếp, hoặc máy không có camera sau tốt.
+  async function scanFromFile(file: File): Promise<boolean> {
+    if (!supported) return false;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Không đọc được ảnh"));
+        img.src = url;
+      });
+      const detector = getDetector();
+      const codes = await detector.detect(img);
+      if (codes.length > 0) {
+        onDetect(codes[0].rawValue);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  return { supported, scanning, start, stop, videoRef, torchSupported, torchOn, toggleTorch, scanFromFile };
 }
 
 export default function ShipmentReceive() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orderCodeRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -99,10 +155,20 @@ export default function ShipmentReceive() {
   const [justSaved, setJustSaved] = useState<string | null>(null);
   const [lookupResults, setLookupResults] = useState<LookupResult[] | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
+  const [scanFeedback, setScanFeedback] = useState<string | null>(null);
   const scanner = useBarcodeScanner((value) => {
     setForm((f) => ({ ...f, order_code: value }));
     runLookup(value);
   });
+
+  async function handleGalleryPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setScanFeedback(null);
+    const ok = await scanner.scanFromFile(file);
+    if (!ok) setScanFeedback("Không tìm thấy mã QR/vạch trong ảnh đã chọn — thử ảnh khác hoặc nhập tay.");
+  }
 
   useEffect(() => {
     api.partners.list().then((r) => setPartners(r.partners.filter((p) => p.active)));
@@ -183,6 +249,65 @@ export default function ShipmentReceive() {
 
   return (
     <div>
+      {scanner.scanning && (
+        <div className="scanner-overlay">
+          <video ref={scanner.videoRef} className="scanner-video" muted playsInline />
+
+          <div className="scanner-topbar">
+            <button type="button" className="scanner-icon-btn" onClick={scanner.stop} aria-label="Đóng camera">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </button>
+            <span>Quét mã vận đơn</span>
+            {scanner.torchSupported ? (
+              <button
+                type="button"
+                className={`scanner-icon-btn ${scanner.torchOn ? "active" : ""}`}
+                onClick={scanner.toggleTorch}
+                aria-label="Bật/tắt đèn flash"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" fill={scanner.torchOn ? "currentColor" : "none"} />
+                </svg>
+              </button>
+            ) : (
+              <span style={{ width: 36 }} />
+            )}
+          </div>
+
+          <div className="scanner-frame">
+            <span className="scanner-corner tl" />
+            <span className="scanner-corner tr" />
+            <span className="scanner-corner bl" />
+            <span className="scanner-corner br" />
+          </div>
+          <p className="scanner-hint">Đưa mã QR hoặc mã vạch vào giữa khung để quét tự động</p>
+
+          <div className="scanner-bottombar">
+            <button type="button" className="scanner-btn" onClick={() => fileInputRef.current?.click()}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="2" />
+                <path d="M3 16l5-5 4 4 3-3 6 6" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                <circle cx="8" cy="9" r="1.5" fill="currentColor" />
+              </svg>
+              Thư viện
+            </button>
+            <button
+              type="button"
+              className="scanner-btn"
+              onClick={() => {
+                scanner.stop();
+                orderCodeRef.current?.focus();
+              }}
+            >
+              Nhập mã thủ công
+            </button>
+          </div>
+        </div>
+      )}
+      <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleGalleryPick} />
+
       <h2>Nhận hàng tại bến xe / từ shipper</h2>
       <p className="muted">Quét mã QR hoặc nhập mã đơn hàng, điền thông tin rồi lưu — hệ thống ghi nhận trạng thái "Đã nhận kho" ngay lập tức.</p>
 
@@ -215,9 +340,7 @@ export default function ShipmentReceive() {
               {lookingUp ? "Đang tra cứu..." : "Tra cứu"}
             </button>
           </div>
-          {scanner.scanning && (
-            <video ref={scanner.videoRef} style={{ width: "100%", maxWidth: 320, marginTop: 8, borderRadius: 6 }} muted playsInline />
-          )}
+          {scanFeedback && <p className="error-text" style={{ marginTop: 6 }}>{scanFeedback}</p>}
 
           {lookupResults && lookupResults.length > 0 && (
             <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
