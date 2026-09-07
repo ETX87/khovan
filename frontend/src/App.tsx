@@ -11,6 +11,7 @@ import ShipmentReceive from "./pages/Shipments/Receive";
 import DepartmentsSettings from "./pages/Settings/Departments";
 import ExternalSystemsSettings from "./pages/Settings/ExternalSystems";
 import PartnersSettings from "./pages/Settings/Partners";
+import SendersSettings from "./pages/Settings/Senders";
 import BrandsSettings from "./pages/Settings/Brands";
 import UsersSettings from "./pages/Settings/Users";
 import DriveSettings from "./pages/Settings/DriveConnect";
@@ -54,6 +55,14 @@ export default function App() {
               element={
                 <RequireAdmin>
                   <PartnersSettings />
+                </RequireAdmin>
+              }
+            />
+            <Route
+              path="/settings/senders"
+              element={
+                <RequireAdmin>
+                  <SendersSettings />
                 </RequireAdmin>
               }
             />

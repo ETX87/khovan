@@ -56,6 +56,9 @@ export default function Layout() {
               <NavLink to="/settings/partners" className={({ isActive }) => (isActive ? "active" : "")}>
                 Đối tác
               </NavLink>
+              <NavLink to="/settings/senders" className={({ isActive }) => (isActive ? "active" : "")}>
+                Người gửi
+              </NavLink>
               <NavLink to="/settings/brands" className={({ isActive }) => (isActive ? "active" : "")}>
                 Hãng
               </NavLink>

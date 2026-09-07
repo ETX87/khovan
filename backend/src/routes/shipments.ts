@@ -34,6 +34,28 @@ shipments.get("/", requirePermission("shipments:read"), async (c) => {
   return c.json({ shipments: results });
 });
 
+// Kiểm tra 1 mã đơn đã tồn tại trong hệ thống chưa (khớp chính xác) — dùng khi quét/
+// nhập mã ở màn Nhận hàng để nhận diện đơn đã được hệ thống ngoài báo trước ("chờ xử
+// lý") thay vì tạo trùng 1 bản ghi thủ công mới.
+shipments.get("/by-code/:code", requirePermission("shipments:read"), async (c) => {
+  const code = c.req.param("code");
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE order_code = ? ORDER BY created_at DESC LIMIT 1")
+    .bind(code)
+    .first<ShipmentRow>();
+  return c.json({ shipment: shipment ?? null });
+});
+
+// Đối tác/hãng/loại hàng dùng lần gần nhất của 1 người gửi — để tự điền sẵn khi nhân
+// viên kho chọn người gửi ở màn Nhận hàng (giảm nhập tay lặp lại).
+shipments.get("/last-by-sender", requirePermission("shipments:read"), async (c) => {
+  const senderName = c.req.query("sender_name");
+  if (!senderName) return c.json({ error: "Thiếu sender_name" }, 400);
+  const row = await c.env.DB.prepare(
+    "SELECT partner_id, brand_id, goods_type FROM shipments WHERE sender_name = ? ORDER BY created_at DESC LIMIT 1"
+  ).bind(senderName).first<{ partner_id: string | null; brand_id: string | null; goods_type: string | null }>();
+  return c.json({ last: row ?? null });
+});
+
 // Luồng 1: nhân viên kho tự nhập liệu khi nhận hàng tại bến xe / từ shipper.
 // Nhập xong là coi như đã nhận hàng ngay (không có bước "đã nhận" tách riêng).
 const manualReceiveSchema = z.object({

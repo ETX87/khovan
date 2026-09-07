@@ -68,6 +68,14 @@ export type HandoverTicket = {
 
 export type Partner = { id: string; name: string; active: number; created_at: string };
 export type Brand = { id: string; name: string; active: number; created_at: string };
+export type Sender = {
+  id: string;
+  name: string;
+  source: "ktv_sync" | "manual";
+  external_ref: string | null;
+  active: number;
+  created_at: string;
+};
 
 export type ShipmentEvent = {
   id: string;
@@ -197,6 +205,11 @@ export const api = {
         items: ShipmentItem[];
         tickets: HandoverTicket[];
       }>(`/api/shipments/${id}`),
+    byCode: (code: string) => request<{ shipment: Shipment | null }>(`/api/shipments/by-code/${encodeURIComponent(code)}`),
+    lastBySender: (senderName: string) =>
+      request<{ last: { partner_id: string | null; brand_id: string | null; goods_type: GoodsType | null } | null }>(
+        `/api/shipments/last-by-sender?sender_name=${encodeURIComponent(senderName)}`
+      ),
     // Luồng 1: nhân viên kho nhập liệu khi nhận hàng tại bến xe / từ shipper.
     createManual: (data: {
       order_code: string;
@@ -272,6 +285,13 @@ export const api = {
     update: (id: string, data: Partial<{ name: string; active: boolean }>) =>
       request(`/api/brands/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     remove: (id: string) => request(`/api/brands/${id}`, { method: "DELETE" }),
+  },
+  senders: {
+    list: () => request<{ senders: Sender[] }>("/api/senders"),
+    create: (name: string) => request<{ sender: Sender }>("/api/senders", { method: "POST", body: JSON.stringify({ name }) }),
+    update: (id: string, data: Partial<{ name: string; active: boolean }>) =>
+      request(`/api/senders/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+    remove: (id: string) => request(`/api/senders/${id}`, { method: "DELETE" }),
   },
   users: {
     list: () => request<{ users: AdminUser[] }>("/api/users"),

@@ -73,6 +73,22 @@ CREATE TABLE IF NOT EXISTS brands (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Người gửi hàng: gồm KTV đồng bộ từ linh-kien-app (source='ktv_sync', external_ref
+-- = mã KTV bên đó) và danh sách tự thêm thủ công (source='manual', external_ref
+-- NULL). Không sửa/xoá được entry ktv_sync từ khovan vì thuộc sở hữu hệ thống kia.
+CREATE TABLE IF NOT EXISTS senders (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'manual', -- ktv_sync | manual
+  external_ref TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- NULL được coi là khác biệt nhau trong UNIQUE index (SQLite) nên các entry manual
+-- (external_ref NULL) không bị ràng buộc unique này.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_senders_external_ref ON senders(external_ref);
+
 CREATE TABLE IF NOT EXISTS shipments (
   id TEXT PRIMARY KEY,
   order_code TEXT NOT NULL,          -- mã đơn hàng

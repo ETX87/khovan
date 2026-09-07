@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { api, type Partner, type Brand, type GoodsType, type ItemCondition, type LookupResult } from "../../api/client";
+import { api, type Partner, type Brand, type Sender, type GoodsType, type ItemCondition, type LookupResult, type Shipment } from "../../api/client";
 
 const NORMALIZED_FIELD_LABEL: Record<string, string> = {
   sender_name: "Người gửi",
@@ -149,6 +149,7 @@ export default function ShipmentReceive() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [senders, setSenders] = useState<Sender[]>([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -156,10 +157,65 @@ export default function ShipmentReceive() {
   const [lookupResults, setLookupResults] = useState<LookupResult[] | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<string | null>(null);
+  // Đơn đã được hệ thống ngoài báo trước (vd gui-bao-hanh-linh-kien khi tạo thùng
+  // hàng) — khớp theo mã khi quét/nhập, hiện panel xác nhận thay vì form nhập tay.
+  const [matchedPending, setMatchedPending] = useState<Shipment | null>(null);
   const scanner = useBarcodeScanner((value) => {
     setForm((f) => ({ ...f, order_code: value }));
-    runLookup(value);
+    handleCodeEntered(value);
   });
+
+  // Kiểm tra mã đơn vừa quét/nhập đã tồn tại như 1 đơn "chờ xử lý" từ hệ thống
+  // ngoài chưa, song song với tra cứu thông tin gợi ý — tránh tạo trùng đơn.
+  async function handleCodeEntered(code: string) {
+    const trimmed = code.trim();
+    if (!trimmed) return;
+    setMatchedPending(null);
+    try {
+      const { shipment } = await api.shipments.byCode(trimmed);
+      if (shipment && shipment.box_status === "pending" && shipment.source_type === "external_system") {
+        setMatchedPending(shipment);
+      }
+    } catch {
+      // bỏ qua lỗi kiểm tra trùng — vẫn tiếp tục tra cứu/nhập tay bình thường
+    }
+    runLookup(trimmed);
+  }
+
+  async function handleSenderChange(name: string) {
+    setForm((f) => ({ ...f, sender_name: name }));
+    if (!name) return;
+    try {
+      const { last } = await api.shipments.lastBySender(name);
+      if (last) {
+        setForm((f) => ({
+          ...f,
+          partner_id: f.partner_id || last.partner_id || "",
+          brand_id: f.brand_id || last.brand_id || "",
+          goods_type: f.goods_type || ((last.goods_type as GoodsType) ?? ""),
+        }));
+      }
+    } catch {
+      // bỏ qua lỗi tra lịch sử người gửi — không chặn nhập liệu
+    }
+  }
+
+  async function handleConfirmReceive() {
+    if (!matchedPending) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.shipments.receive(matchedPending.id);
+      setJustSaved(matchedPending.order_code);
+      setMatchedPending(null);
+      setForm(EMPTY_FORM);
+      setLookupResults(null);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleGalleryPick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -173,6 +229,7 @@ export default function ShipmentReceive() {
   useEffect(() => {
     api.partners.list().then((r) => setPartners(r.partners.filter((p) => p.active)));
     api.brands.list().then((r) => setBrands(r.brands.filter((b) => b.active)));
+    api.senders.list().then((r) => setSenders(r.senders.filter((s) => s.active)));
 
     // Vào qua nút quét nhanh (FAB/shortcut PWA, ?scan=1) — bật camera ngay nếu máy
     // hỗ trợ, hoặc focus thẳng vào ô mã đơn để gõ ngay nếu không (vd iOS Safari).
@@ -218,6 +275,7 @@ export default function ShipmentReceive() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (matchedPending) return; // panel xác nhận riêng xử lý trường hợp này, không tạo đơn thủ công mới
     setBusy(true);
     setError(null);
     setJustSaved(null);
@@ -327,7 +385,7 @@ export default function ShipmentReceive() {
               required
               value={form.order_code}
               onChange={(e) => setForm({ ...form, order_code: e.target.value })}
-              onBlur={(e) => runLookup(e.target.value)}
+              onBlur={(e) => handleCodeEntered(e.target.value)}
               placeholder="Quét QR hoặc nhập mã..."
             />
             {scanner.supported && (
@@ -335,7 +393,7 @@ export default function ShipmentReceive() {
                 {scanner.scanning ? "Dừng quét" : "Quét QR"}
               </button>
             )}
-            <button type="button" className="btn" disabled={!form.order_code || lookingUp} onClick={() => runLookup(form.order_code)}>
+            <button type="button" className="btn" disabled={!form.order_code || lookingUp} onClick={() => handleCodeEntered(form.order_code)}>
               {lookingUp ? "Đang tra cứu..." : "Tra cứu"}
             </button>
           </div>
@@ -367,9 +425,47 @@ export default function ShipmentReceive() {
           )}
         </div>
 
+        {matchedPending && (
+          <div className="card" style={{ background: "#fdece0", borderColor: "var(--primary)" }}>
+            <h3 style={{ marginTop: 0 }}>Đơn đã được báo trước — xác nhận nhận hàng</h3>
+            <table>
+              <tbody>
+                <tr><th>Mã đơn</th><td>{matchedPending.order_code}</td></tr>
+                <tr><th>Người gửi</th><td>{matchedPending.sender_name ?? "-"}</td></tr>
+                {matchedPending.note && <tr><th>Ghi chú</th><td>{matchedPending.note}</td></tr>}
+              </tbody>
+            </table>
+            {lookupResults && lookupResults.some((r) => r.ok) && (
+              <p className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>
+                Thông tin mới nhất:{" "}
+                {lookupResults
+                  .filter((r) => r.ok)
+                  .map((r) => Object.entries(r.normalized ?? {}).map(([k, v]) => `${NORMALIZED_FIELD_LABEL[k] ?? k}: ${v}`).join(" · "))
+                  .join(" | ")}
+              </p>
+            )}
+            <div className="flex-row" style={{ marginTop: 12 }}>
+              <button type="button" className="btn btn-primary" disabled={busy} onClick={handleConfirmReceive}>
+                Xác nhận đã nhận hàng
+              </button>
+              <button type="button" className="btn" onClick={() => setMatchedPending(null)}>
+                Đây là đơn khác, nhập tay
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!matchedPending && (
+        <>
         <div className="field">
           <label>Người gửi hàng</label>
-          <input value={form.sender_name} onChange={(e) => setForm({ ...form, sender_name: e.target.value })} />
+          <select value={form.sender_name} onChange={(e) => handleSenderChange(e.target.value)}>
+            <option value="">-- Chọn người gửi --</option>
+            {form.sender_name && !senders.some((s) => s.name === form.sender_name) && (
+              <option value={form.sender_name}>{form.sender_name} (chưa có trong danh sách)</option>
+            )}
+            {senders.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+          </select>
         </div>
 
         <div className="flex-row" style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -442,6 +538,8 @@ export default function ShipmentReceive() {
             <button type="button" className="btn" onClick={() => navigate("/shipments")}>Xem danh sách đơn</button>
           )}
         </div>
+        </>
+        )}
       </form>
     </div>
   );

@@ -122,6 +122,16 @@ export type ShipmentRow = {
 export type PartnerRow = { id: string; name: string; active: number; created_at: string };
 export type BrandRow = { id: string; name: string; active: number; created_at: string };
 
+export type SenderRow = {
+  id: string;
+  name: string;
+  source: "ktv_sync" | "manual";
+  external_ref: string | null;
+  active: number;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ShipmentItemRow = {
   id: string;
   shipment_id: string;
