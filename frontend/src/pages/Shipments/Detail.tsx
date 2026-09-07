@@ -11,14 +11,7 @@ import {
   type DeliveryMethod,
 } from "../../api/client";
 import { useAuth, hasPermission } from "../../context/AuthContext";
-
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Chờ nhận",
-  received: "Đã nhận kho",
-  handed_over: "Đã bàn giao",
-  damaged: "Hư hỏng",
-  cancelled: "Đã huỷ",
-};
+import { STATUS_LABEL, StatusIcon } from "../../lib/shipmentStatus";
 
 const EVENT_LABEL: Record<string, string> = {
   created: "Tiếp nhận thông tin đơn hàng",
@@ -171,7 +164,8 @@ export default function ShipmentDetail() {
 
   return (
     <div>
-      <h2>
+      <h2 className="flex-row" style={{ alignItems: "center" }}>
+        <StatusIcon status={shipment.box_status} />
         Đơn {shipment.order_code}{" "}
         <span className={`badge badge-${shipment.box_status}`}>{STATUS_LABEL[shipment.box_status]}</span>{" "}
         <span className="muted" style={{ fontSize: 13, fontWeight: 400 }}>

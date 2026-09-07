@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth, hasPermission } from "../context/AuthContext";
 import InstallAppButton from "./InstallAppButton";
 import QuickReceiveFab from "./QuickReceiveFab";
+import BottomTabBar from "./BottomTabBar";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -76,6 +77,7 @@ export default function Layout() {
         <Outlet />
       </div>
       <QuickReceiveFab />
+      <BottomTabBar onOpenMenu={() => setNavOpen(true)} />
     </div>
   );
 }

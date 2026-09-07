@@ -104,6 +104,56 @@ tr:hover td { background: var(--bg); }
 .badge-cancelled { background: #eee; color: var(--muted); }
 .badge-active { background: #d1fae5; color: var(--success); }
 
+/* Icon tròn màu theo trạng thái đơn — dùng ở card đơn hàng và ô thống kê
+   (xem lib/shipmentStatus.tsx). */
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Filter dạng tab tròn (thay cho <select>) — theo mẫu tham khảo. */
+.status-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.status-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.status-pill.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Card đơn hàng (thay bảng HTML) — dùng ở Danh sách đơn hàng. */
+.order-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  background: var(--surface);
+}
+.order-card:hover { border-color: var(--primary); text-decoration: none; }
+.order-card-body { flex: 1; min-width: 0; }
+.order-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.order-card-code { font-weight: 700; font-size: 15px; }
+.order-card-meta { color: var(--muted); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-card-date { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+/* Ô thống kê kiểu tile màu — dùng ở Tổng quan. */
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.stat-tile { display: flex; align-items: center; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.stat-tile-value { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.stat-tile-label { color: var(--muted); font-size: 12.5px; }
+
 input, select, textarea {
   font: inherit;
   padding: 8px 10px;
@@ -234,8 +284,41 @@ input, select, textarea {
     z-index: 30;
   }
 
-  .main { padding: 16px; }
+  .main { padding: 16px; padding-bottom: 76px; } /* chừa chỗ cho bottom-tab-bar */
   .topbar { flex-wrap: wrap; gap: 10px; }
   .topbar .user span { display: none; }
   .login-box { width: min(360px, 88vw); padding: 28px 20px; }
+
+  /* Tab "Quét mã" trong bottom-tab-bar đã thay thế vai trò của FAB trên mobile. */
+  .quick-receive-fab { display: none; }
 }
+
+/* Thanh tab dưới cùng (theo mẫu tham khảo) - chỉ hiện trên mobile. */
+.bottom-tab-bar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+}
+@media (max-width: 880px) {
+  .bottom-tab-bar { display: flex; }
+}
+.bottom-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  border-radius: 8px;
+}
+.bottom-tab.active { color: var(--primary); font-weight: 600; }
