@@ -325,7 +325,6 @@ export default function ShipmentReceive() {
             <input
               ref={orderCodeRef}
               required
-              autoFocus
               value={form.order_code}
               onChange={(e) => setForm({ ...form, order_code: e.target.value })}
               onBlur={(e) => runLookup(e.target.value)}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, hasPermission } from "../context/AuthContext";
 import InstallAppButton from "./InstallAppButton";
 import QuickReceiveFab from "./QuickReceiveFab";
@@ -12,6 +12,7 @@ export default function Layout() {
   const canViewReports = hasPermission(user, "reports:view");
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   // Đóng menu di động mỗi khi chuyển trang
   useEffect(() => setNavOpen(false), [location.pathname]);
@@ -29,9 +30,14 @@ export default function Layout() {
             Đơn hàng
           </NavLink>
           {canReceive && (
-            <NavLink to="/shipments/receive" className={({ isActive }) => (isActive ? "active" : "")}>
-              Nhận hàng (bến xe)
-            </NavLink>
+            <>
+              <NavLink to="/shipments/receive" className={({ isActive }) => (isActive ? "active" : "")}>
+                Nhận hàng (bến xe)
+              </NavLink>
+              <button type="button" className="nav-btn" onClick={() => navigate("/shipments/receive?scan=1")}>
+                Quét mã
+              </button>
+            </>
           )}
           {canViewReports && (
             <NavLink to="/reports" className={({ isActive }) => (isActive ? "active" : "")}>
@@ -62,6 +68,19 @@ export default function Layout() {
             </>
           )}
         </nav>
+
+        <div className="sidebar-user">
+          <div className="sidebar-user-row">
+            {user?.picture && <img src={user.picture} alt="" />}
+            <div className="sidebar-user-info">
+              <div className="sidebar-user-name">{user?.name ?? user?.email}</div>
+              <div className="muted">{user?.roleName}</div>
+            </div>
+          </div>
+          <button className="btn btn-danger sidebar-logout-btn" onClick={logout}>
+            Đăng xuất
+          </button>
+        </div>
         <div className="sidebar-version">v{__APP_VERSION__}</div>
       </aside>
       <div className="main">
@@ -69,16 +88,7 @@ export default function Layout() {
           <button className="hamburger" aria-label="Mở menu" onClick={() => setNavOpen(true)}>
             <span />
           </button>
-          <div className="user">
-            <InstallAppButton />
-            {user?.picture && <img src={user.picture} alt="" />}
-            <span>
-              {user?.name ?? user?.email} · <span className="muted">{user?.roleName}</span>
-            </span>
-            <button className="btn" onClick={logout}>
-              Đăng xuất
-            </button>
-          </div>
+          <InstallAppButton />
         </div>
         <Outlet />
       </div>

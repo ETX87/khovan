@@ -57,24 +57,37 @@ button {
   flex-shrink: 0;
 }
 .sidebar h1 { font-size: 16px; margin: 0 0 20px 8px; }
-.sidebar nav a, .sidebar nav .nav-label {
+.sidebar nav a, .sidebar nav .nav-label, .sidebar nav button.nav-btn {
   display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
   padding: 8px 8px;
   border-radius: 6px;
   color: var(--text);
   font-size: 14px;
   margin-bottom: 2px;
 }
-.sidebar nav a:hover { background: var(--bg); text-decoration: none; }
+.sidebar nav a:hover, .sidebar nav button.nav-btn:hover { background: var(--bg); text-decoration: none; }
 .sidebar nav a.active { background: #fdece0; color: var(--primary); font-weight: 600; }
 .sidebar .section-title { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 16px 8px 4px; }
-.sidebar-version { font-size: 11px; color: var(--muted); margin: 24px 0 4px 8px; }
+
+/* Danh tính người dùng + đăng xuất — chuyển từ topbar xuống đây (mobile: nằm
+   trong drawer mở qua tab "Menu" ở bottom-tab-bar; desktop: cuối sidebar). */
+.sidebar-user { margin: 16px 8px 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.sidebar-user-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.sidebar-user-row img { width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; }
+.sidebar-user-info { flex: 1; min-width: 0; font-size: 13px; }
+.sidebar-user-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-logout-btn { width: 100%; justify-content: center; }
+.sidebar-version { font-size: 11px; color: var(--muted); margin: 12px 0 4px 8px; }
 
 .main { flex: 1; padding: 24px 32px; max-width: 1200px; }
 
-.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.topbar .user { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.topbar img { width: 28px; height: 28px; border-radius: 50%; }
+.topbar { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin-bottom: 20px; }
 
 .card {
   background: var(--surface);
@@ -285,8 +298,6 @@ input, select, textarea {
   }
 
   .main { padding: 16px; padding-bottom: 76px; } /* chừa chỗ cho bottom-tab-bar */
-  .topbar { flex-wrap: wrap; gap: 10px; }
-  .topbar .user span { display: none; }
   .login-box { width: min(360px, 88vw); padding: 28px 20px; }
 
   /* Tab "Quét mã" trong bottom-tab-bar đã thay thế vai trò của FAB trên mobile. */

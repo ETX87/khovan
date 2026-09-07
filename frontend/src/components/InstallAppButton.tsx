@@ -17,6 +17,10 @@ function isIos() {
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
+function isMobileDevice() {
+  return /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+}
+
 // Nút "Cài đặt ứng dụng" — tạo shortcut màn hình chính trên điện thoại. Trên
 // Android/Chrome dùng sự kiện beforeinstallprompt; trên iOS Safari (không hỗ trợ
 // sự kiện này) hiển thị hướng dẫn dùng nút Chia sẻ > Thêm vào MH chính.
@@ -45,7 +49,8 @@ export default function InstallAppButton() {
   }, [installed]);
 
   if (installed) return null;
-  if (!deferredPrompt && !isIos()) return null; // desktop trình duyệt không hỗ trợ -> ẩn nút
+  if (!isMobileDevice()) return null; // chỉ cần "cài vào màn hình chính" trên điện thoại, web desktop không cần
+  if (!deferredPrompt && !isIos()) return null; // trình duyệt di động không hỗ trợ sự kiện này -> ẩn nút
 
   async function handleClick() {
     if (deferredPrompt) {
