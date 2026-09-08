@@ -8,6 +8,8 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [shipments, setShipments] = useState<Shipment[] | null>(null);
 
+  // Chỉ dùng để đếm số lượng theo trạng thái cho các thẻ dưới đây — xem danh sách
+  // chi tiết/tìm kiếm thì bấm sang trang "Đơn hàng" (tránh trùng lặp 2 nơi cùng liệt kê).
   useEffect(() => {
     api.shipments.list({}).then((r) => setShipments(r.shipments));
   }, []);
@@ -43,31 +45,6 @@ export default function Dashboard() {
             </div>
           </Link>
         ))}
-      </div>
-
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Đơn hàng mới nhất</h3>
-        {!shipments ? (
-          <p className="muted">Đang tải...</p>
-        ) : shipments.length === 0 ? (
-          <p className="muted">Chưa có đơn hàng nào.</p>
-        ) : (
-          <div>
-            {shipments.slice(0, 10).map((s) => (
-              <Link key={s.id} to={`/shipments/${s.id}`} className="order-card">
-                <StatusIcon status={s.box_status} />
-                <div className="order-card-body">
-                  <div className="order-card-top">
-                    <span className="order-card-code">{s.order_code}</span>
-                    <span className={`badge badge-${s.box_status}`}>{STATUS_LABEL[s.box_status as keyof typeof STATUS_LABEL]}</span>
-                  </div>
-                  <div className="order-card-meta">{s.receiver_name ?? s.sender_name ?? "-"}</div>
-                  <div className="order-card-date">{new Date(s.info_received_at).toLocaleString("vi-VN")}</div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
       </div>
     </div>
   );
