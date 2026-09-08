@@ -24,6 +24,7 @@ export async function notifyReceivedIfExternal(
   orderCode: string,
   senderInfo: string | null,
   actorLabel: string,
+  actorEmail: string,
   note?: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const prefix = orderPrefixOf(orderCode);
@@ -35,10 +36,12 @@ export async function notifyReceivedIfExternal(
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   }
   if (prefix === "PXK" && parseLoaiDon(senderInfo) === "tra_hang") {
+    // linh_kien_app dùng actor_label làm FK tới users(email) (chốt 2026-09-08) — PHẢI gửi
+    // email, khác với suachua (chỉ hiển thị, nhận tên tự do) ở nhánh BH- phía trên.
     const r = await callPartnerAction(env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${orderCode}/log`, {
       trang_thai: "Kho da nhan hang tra",
       ghi_chu: note,
-      actor_label: actorLabel,
+      actor_label: actorEmail,
     });
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   }

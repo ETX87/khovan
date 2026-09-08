@@ -91,7 +91,7 @@ shipments.post("/", requirePermission("shipments:receive"), async (c) => {
   // ngược cho hệ đó biết Kho đã nhận TRƯỚC khi ghi cục bộ — lỗi (vd thiếu lý do chậm
   // SLA) cần được Kho xử lý ngay, không tạo đơn cục bộ rồi lệch trạng thái với hệ gốc.
   if (body.external_system_id) {
-    const notifyResult = await notifyReceivedIfExternal(c.env, body.order_code, senderInfoJson, user.name ?? user.email, body.note);
+    const notifyResult = await notifyReceivedIfExternal(c.env, body.order_code, senderInfoJson, user.name ?? user.email, user.email, body.note);
     if (!notifyResult.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${notifyResult.error}` }, 409);
   }
 
@@ -183,7 +183,7 @@ shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c)
   // Lỗi (vd thiếu lý do chậm SLA) phải được Kho xử lý ngay, không ghi 'received' cục bộ
   // rồi lệch trạng thái với hệ gốc.
   if (shipment.source_type === "external_system") {
-    const notifyResult = await notifyReceivedIfExternal(c.env, shipment.order_code, shipment.sender_info, user.name ?? user.email, body.note);
+    const notifyResult = await notifyReceivedIfExternal(c.env, shipment.order_code, shipment.sender_info, user.name ?? user.email, user.email, body.note);
     if (!notifyResult.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${notifyResult.error}` }, 409);
   }
 
@@ -407,10 +407,12 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
   } else if (body.action === "dang_gui_ktv" || body.action === "hang_tru_kho") {
     if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
     if (body.action === "dang_gui_ktv" && !body.tracking_code?.trim()) return c.json({ error: "Thiếu mã vận đơn" }, 400);
+    // linh_kien_app dùng actor_label làm FK tới users(email) (chốt 2026-09-08) — PHẢI gửi
+    // email, khác với suachua (chỉ hiển thị, nhận tên tự do) ở các nhánh phía trên.
     result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
       trang_thai: body.action === "dang_gui_ktv" ? "Dang gui KTV" : "Hang tru kho",
       ma_van_don: body.tracking_code?.trim(),
-      actor_label: actorLabel,
+      actor_label: user.email,
     });
   } else if (body.action === "kho_da_ket_thuc") {
     // Kho tự xác nhận thay khi đã "Gửi cho KTV" nhưng KTV không phản hồi xác nhận nhận
@@ -419,7 +421,7 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
     if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
     result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
       trang_thai: "Kho da ket thuc",
-      actor_label: actorLabel,
+      actor_label: user.email,
     });
   } else {
     return c.json({ error: "Hành động không hợp lệ" }, 400);
