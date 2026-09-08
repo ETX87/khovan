@@ -234,7 +234,7 @@ export const api = {
       request(`/api/shipments/${id}/receive`, { method: "POST", body: JSON.stringify({ note }) }),
     // Hành động Kho cho đơn "chờ xử lý" không đi qua "Nhận hàng" (trả bảo hành TR-,
     // xuất kho thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận".
-    externalAction: (id: string, data: { action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho"; tracking_code?: string; photos?: string[] }) =>
+    externalAction: (id: string, data: { action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc"; tracking_code?: string; photos?: string[] }) =>
       request(`/api/shipments/${id}/external-action`, { method: "POST", body: JSON.stringify(data) }),
     // Luồng 3: tạo ticket bàn giao cho 1 phòng ban liên quan.
     createTicket: (

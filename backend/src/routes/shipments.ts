@@ -372,7 +372,7 @@ shipments.post("/:id/photos", requirePermission("shipments:photo"), async (c) =>
 // vận": Kho bấm ở đây, khovan gọi ngược API hệ gốc để phản ánh đúng trạng thái, CHỈ ghi
 // cục bộ (event + box_status) SAU KHI hệ gốc xác nhận thành công.
 const externalActionSchema = z.object({
-  action: z.enum(["dong_goi", "gui", "dang_gui_ktv", "hang_tru_kho"]),
+  action: z.enum(["dong_goi", "gui", "dang_gui_ktv", "hang_tru_kho", "kho_da_ket_thuc"]),
   tracking_code: z.string().optional(),
   photos: z.array(z.string()).optional(),
 });
@@ -410,6 +410,15 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
     result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
       trang_thai: body.action === "dang_gui_ktv" ? "Dang gui KTV" : "Hang tru kho",
       ma_van_don: body.tracking_code?.trim(),
+      actor_label: actorLabel,
+    });
+  } else if (body.action === "kho_da_ket_thuc") {
+    // Kho tự xác nhận thay khi đã "Gửi cho KTV" nhưng KTV không phản hồi xác nhận nhận
+    // hàng — bước cuối của nhánh PXK thường, không đổi gì thêm cục bộ (box_status đã ở
+    // 'handed_over' từ bước "Dang gui KTV" trước đó), chỉ ghi nhận + báo hệ gốc.
+    if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+    result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
+      trang_thai: "Kho da ket thuc",
       actor_label: actorLabel,
     });
   } else {

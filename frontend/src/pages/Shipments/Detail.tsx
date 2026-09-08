@@ -158,7 +158,7 @@ export default function ShipmentDetail() {
   // Hành động Kho cho các luồng không đi qua "Nhận hàng" (trả bảo hành TR-, xuất kho
   // thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận": bấm ở đây, khovan
   // gọi ngược API hệ gốc, chỉ cập nhật cục bộ SAU KHI hệ gốc xác nhận thành công.
-  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho") {
+  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc") {
     if (!id) return;
     if ((action === "gui" || action === "dang_gui_ktv") && !trackingInput.trim()) {
       setError("Thiếu mã vận đơn");
@@ -202,6 +202,27 @@ export default function ShipmentDetail() {
   const canHandover = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
   const showTraBhActions = canHandover && orderPrefix === "TR";
   const showPxkActions = canHandover && orderPrefix === "PXK" && loaiDon !== "tra_hang";
+
+  // "Kho đã kết thúc" (Kho tự xác nhận thay khi đã gửi cho KTV mà KTV không phản hồi) —
+  // vẫn hiện dù đơn đã "Đã bàn giao" (box_status không đổi thêm ở bước này), chỉ ẩn nếu
+  // chưa từng "Gửi cho KTV" hoặc đã xác nhận kết thúc rồi.
+  const externalActionsDone = new Set(
+    events
+      .filter((e) => e.event_type === "external_action")
+      .map((e) => {
+        try {
+          return (JSON.parse(e.data ?? "{}") as { action?: string }).action;
+        } catch {
+          return undefined;
+        }
+      })
+  );
+  const showKhoDaKetThuc =
+    hasPermission(user, "shipments:handover") &&
+    orderPrefix === "PXK" &&
+    loaiDon !== "tra_hang" &&
+    externalActionsDone.has("dang_gui_ktv") &&
+    !externalActionsDone.has("kho_da_ket_thuc");
 
   return (
     <div>
@@ -298,15 +319,20 @@ export default function ShipmentDetail() {
           )}
           {showTraBhActions && (
             <button className="btn" disabled={busy} onClick={() => handleExternalAction("dong_goi")}>
-              Đóng gói (gửi {attachments.length} ảnh đã tải cho hệ gốc)
+              Đang đóng hàng (gửi {attachments.length} ảnh đã tải cho hệ gốc)
             </button>
           )}
           {showPxkActions && (
             <button className="btn" disabled={busy} onClick={() => handleExternalAction("hang_tru_kho")}>
-              Hàng trữ kho (không cần bàn giao)
+              Hàng trừ kho (không cần gửi)
             </button>
           )}
-          {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && (
+          {showKhoDaKetThuc && (
+            <button className="btn" disabled={busy} onClick={() => handleExternalAction("kho_da_ket_thuc")}>
+              Kho đã kết thúc (KTV không phản hồi xác nhận)
+            </button>
+          )}
+          {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && !showKhoDaKetThuc && (
             <p className="muted">Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại.</p>
           )}
         </div>

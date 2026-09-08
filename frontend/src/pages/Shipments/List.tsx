@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api, type Shipment } from "../../api/client";
 import { STATUS_LABEL, STATUS_ORDER, StatusIcon } from "../../lib/shipmentStatus";
 
 export default function ShipmentList() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [shipments, setShipments] = useState<Shipment[] | null>(null);
-  const [status, setStatus] = useState("");
+  const status = searchParams.get("status") ?? "";
   const [q, setQ] = useState("");
+
+  function setStatus(s: string) {
+    setSearchParams(s ? { status: s } : {});
+  }
 
   function load() {
     api.shipments.list({ status: status || undefined, q: q || undefined }).then((r) => setShipments(r.shipments));

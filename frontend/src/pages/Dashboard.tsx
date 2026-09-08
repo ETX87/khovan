@@ -35,13 +35,13 @@ export default function Dashboard() {
 
       <div className="stat-tiles">
         {STATUS_ORDER.map((s) => (
-          <div key={s} className="stat-tile">
+          <Link key={s} to={`/shipments?status=${s}`} className="stat-tile">
             <StatusIcon status={s} />
             <div>
               <div className="stat-tile-value">{counts[s] ?? 0}</div>
               <div className="stat-tile-label">{STATUS_LABEL[s]}</div>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
 
