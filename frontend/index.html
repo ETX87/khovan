@@ -2,7 +2,12 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- maximum-scale=1/user-scalable=no: chan hoan toan auto-zoom cua trinh duyet mobile (vd tap vao
+         input, double-tap) - bug that nguoi dung bao (2026-09-08): bam tab "Don hang" tren bottom-tab-bar
+         bi tu dong zoom to len + mat thanh tab duoi. App nay la cong cu noi bo dang PWA/app-shell (khong
+         phai trang noi dung can zoom de doc), nen tat zoom la chap nhan duoc va la cach chan trien tan
+         goc chac chan nhat, khong phu thuoc dung mecanism nao gay zoom that su. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Quản lý hàng về kho</title>
 
     <meta name="description" content="Tiếp nhận, phân phối hàng hóa và bàn giao cho các phòng ban liên quan." />

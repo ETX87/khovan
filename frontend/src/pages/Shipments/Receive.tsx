@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, type Partner, type Brand, type Sender, type GoodsType, type ItemCondition, type LookupResult, type Shipment } from "../../api/client";
+import { usePageTitle } from "../../context/PageTitleContext";
+import SearchableSelect from "../../components/SearchableSelect";
 
 const NORMALIZED_FIELD_LABEL: Record<string, string> = {
   sender_name: "Người gửi",
@@ -151,6 +153,7 @@ function useBarcodeScanner(onDetect: (value: string) => void) {
 }
 
 export default function ShipmentReceive() {
+  usePageTitle("Tiếp nhận thùng hàng");
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orderCodeRef = useRef<HTMLInputElement | null>(null);
@@ -396,9 +399,6 @@ export default function ShipmentReceive() {
       )}
       <input ref={fileInputRef} type="file" accept="image/*" hidden onChange={handleGalleryPick} />
 
-      <h2>Nhận hàng tại bến xe / từ shipper</h2>
-      <p className="muted">Quét mã QR hoặc nhập mã đơn hàng, điền thông tin rồi lưu — hệ thống ghi nhận trạng thái "Đã nhận kho" ngay lập tức.</p>
-
       {error && <p className="error-text">{error}</p>}
       {justSaved && (
         <div className="card" style={{ background: "#eafaf0", borderColor: "var(--success)" }}>
@@ -489,29 +489,37 @@ export default function ShipmentReceive() {
         <>
         <div className="field">
           <label>Người gửi hàng</label>
-          <select value={form.sender_name} onChange={(e) => handleSenderChange(e.target.value)}>
-            <option value="">-- Chọn người gửi --</option>
-            {form.sender_name && !senders.some((s) => s.name === form.sender_name) && (
-              <option value={form.sender_name}>{form.sender_name} (chưa có trong danh sách)</option>
-            )}
-            {senders.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
-          </select>
+          <SearchableSelect
+            options={[
+              ...(form.sender_name && !senders.some((s) => s.name === form.sender_name)
+                ? [{ value: form.sender_name, label: `${form.sender_name} (chưa có trong danh sách)` }]
+                : []),
+              ...senders.map((s) => ({ value: s.name, label: s.name })),
+            ]}
+            value={form.sender_name}
+            onChange={handleSenderChange}
+            placeholder="-- Chọn người gửi --"
+          />
         </div>
 
         <div className="flex-row" style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
           <div className="field" style={{ flex: 1, minWidth: 180 }}>
             <label>Đối tác</label>
-            <select value={form.partner_id} onChange={(e) => setForm({ ...form, partner_id: e.target.value })}>
-              <option value="">-- Chọn đối tác --</option>
-              {partners.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <SearchableSelect
+              options={partners.map((p) => ({ value: p.id, label: p.name }))}
+              value={form.partner_id}
+              onChange={(v) => setForm({ ...form, partner_id: v })}
+              placeholder="-- Chọn đối tác --"
+            />
           </div>
           <div className="field" style={{ flex: 1, minWidth: 180 }}>
             <label>Hãng</label>
-            <select value={form.brand_id} onChange={(e) => setForm({ ...form, brand_id: e.target.value })}>
-              <option value="">-- Chọn hãng --</option>
-              {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+            <SearchableSelect
+              options={brands.map((b) => ({ value: b.id, label: b.name }))}
+              value={form.brand_id}
+              onChange={(v) => setForm({ ...form, brand_id: v })}
+              placeholder="-- Chọn hãng --"
+            />
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, hasPermission } from "../context/AuthContext";
+import { PageTitleContext } from "../context/PageTitleContext";
 import InstallAppButton from "./InstallAppButton";
 import QuickReceiveFab from "./QuickReceiveFab";
 import BottomTabBar from "./BottomTabBar";
@@ -11,6 +12,7 @@ export default function Layout() {
   const canReceive = hasPermission(user, "shipments:receive");
   const canViewReports = hasPermission(user, "reports:view");
   const [navOpen, setNavOpen] = useState(false);
+  const [pageTitle, setPageTitle] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -91,9 +93,12 @@ export default function Layout() {
           <button className="hamburger" aria-label="Mở menu" onClick={() => setNavOpen(true)}>
             <span />
           </button>
+          {pageTitle && <h1 className="topbar-title">{pageTitle}</h1>}
           <InstallAppButton />
         </div>
-        <Outlet />
+        <PageTitleContext.Provider value={setPageTitle}>
+          <Outlet />
+        </PageTitleContext.Provider>
       </div>
       <QuickReceiveFab />
       <BottomTabBar onOpenMenu={() => setNavOpen(true)} />
