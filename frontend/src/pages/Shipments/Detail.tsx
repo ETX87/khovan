@@ -7,7 +7,6 @@ import {
   type Attachment,
   type ShipmentItem,
   type HandoverTicket,
-  type Department,
   type DeliveryMethod,
 } from "../../api/client";
 import { useAuth, hasPermission } from "../../context/AuthContext";
@@ -64,7 +63,7 @@ export default function ShipmentDetail() {
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [items, setItems] = useState<ShipmentItem[]>([]);
   const [tickets, setTickets] = useState<HandoverTicket[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [ticketForm, setTicketForm] = useState<{ departmentId: string; deliveryMethod: DeliveryMethod; trackingCode: string; expectedDeliveryAt: string }>({
     departmentId: "",
     deliveryMethod: "xe",
@@ -88,7 +87,7 @@ export default function ShipmentDetail() {
 
   useEffect(() => {
     load();
-    api.departments.list().then((r) => setDepartments(r.departments));
+    api.departments.options().then((r) => setDepartments(r.departments));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 

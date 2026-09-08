@@ -17,6 +17,20 @@ departments.get("/", requirePermission("*"), async (c) => {
   return c.json({ departments: results });
 });
 
+// Danh sách rút gọn (chỉ id/name, phòng ban đang hoạt động) — dùng cho MỌI user đã
+// đăng nhập cần chọn phòng ban khi tạo ticket bàn giao (xem shipments:handover),
+// KHÔNG yêu cầu quyền admin như GET "/" ở trên. Cố tình không trả api_key/webhook_url
+// (dữ liệu nhạy cảm) ở đây — bug đã phát hiện 2026-09-08: GET "/" yêu cầu quyền "*"
+// khiến role kho/dieu_van (không có "*") bị 403 khi Shipments/Detail.tsx gọi để đổ
+// dropdown chọn phòng ban, làm dropdown rỗng không chọn được — không thể chỉ nới lỏng
+// quyền trên GET "/" vì nó lộ luôn api_key của từng phòng ban cho non-admin.
+departments.get("/options", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT id, name FROM departments WHERE active = 1 ORDER BY name ASC"
+  ).all();
+  return c.json({ departments: results });
+});
+
 const createSchema = z.object({
   code: z.string().min(1).max(50),
   name: z.string().min(1).max(200),

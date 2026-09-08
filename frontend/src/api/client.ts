@@ -259,6 +259,10 @@ export const api = {
   },
   departments: {
     list: () => request<{ departments: Department[] }>("/api/departments"),
+    // Danh sách rút gọn (id/name, đang hoạt động) — mọi user đã đăng nhập gọi được,
+    // dùng cho dropdown chọn phòng ban khi tạo ticket bàn giao (Shipments/Detail.tsx).
+    // Khác GET "/" (admin-only, có api_key) — xem ghi chú trong backend/routes/departments.ts.
+    options: () => request<{ departments: { id: string; name: string }[] }>("/api/departments/options"),
     create: (data: { code: string; name: string; description?: string; webhookUrl?: string; subscribedEvents: string[] }) =>
       request<{ department: Department & { apiKey: string; webhookSecret: string } }>("/api/departments", {
         method: "POST",
