@@ -17,6 +17,9 @@ function parseLoaiDon(senderInfo: string | null): string | null {
 // BH- (gửi bảo hành): Kho tiếp nhận -> gọi suachua đổi da_gui -> da_tiep_nhan.
 // PXK- với loai_don='tra_hang' (gửi trả đơn mua): Kho nhận hàng trả -> gọi
 // linh-kien-app đổi "Da chot xong don xuat" -> "Kho da nhan hang tra".
+// TRA- (Luồng C mới, chốt 08/09/2026 — KTV đề xuất trả hàng, kiểm QC): Kho nhận hàng ->
+// gọi linh-kien-app đổi "Cho kho xac nhan" -> "Cho QC xac nhan" (xem Artifact "Ma trận
+// luồng Kho vận").
 // PXK- luồng xuất thường và TR- (trả bảo hành) KHÔNG đi qua "nhận hàng" — đó là các
 // luồng Kho GỬI đi, xử lý riêng qua endpoint hành động (xem routes/shipments.ts).
 export async function notifyReceivedIfExternal(
@@ -41,6 +44,12 @@ export async function notifyReceivedIfExternal(
     const r = await callPartnerAction(env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${orderCode}/log`, {
       trang_thai: "Kho da nhan hang tra",
       ghi_chu: note,
+      actor_label: actorEmail,
+    });
+    return r.ok ? { ok: true } : { ok: false, error: r.error };
+  }
+  if (prefix === "TRA") {
+    const r = await callPartnerAction(env, "linh_kien_app", `/api/khovan-partner/kho-action/tra-hang/${orderCode}/kho-xac-nhan`, {
       actor_label: actorEmail,
     });
     return r.ok ? { ok: true } : { ok: false, error: r.error };

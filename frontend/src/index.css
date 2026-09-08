@@ -129,7 +129,7 @@ tr:hover td { background: var(--bg); }
 .badge-pending { background: #fff3cd; color: var(--warning); }
 .badge-received { background: #ffe4c4; color: var(--primary-dark); }
 .badge-handed_over { background: #d1fae5; color: var(--success); }
-.badge-damaged, .badge-disabled { background: #fde2e2; color: var(--danger); }
+.badge-damaged, .badge-disabled, .badge-qc_rejected { background: #fde2e2; color: var(--danger); }
 .badge-cancelled { background: #eee; color: var(--muted); }
 .badge-active { background: #d1fae5; color: var(--success); }
 

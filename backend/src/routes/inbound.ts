@@ -128,6 +128,45 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
   );
 });
 
+// Luong C moi (chot 08/09/2026, xem Artifact "Ma tran luong Kho van"): hu​ong NGUOC voi
+// POST /orders o tren — hệ gốc gọi vào đây để CẬP NHẬT trạng thái 1 đơn ĐÃ tồn tại (đã "received"
+// tại kho), khác "báo trước" (insert). Dùng riêng cho trường hợp QC (bên linh-kien-app) từ chối
+// lô hàng "TRA-" đã về kho — Kho vẫn đang giữ hàng vật lý, xử lý thủ công, nhưng khovan cần biết
+// để hiển thị đúng trạng thái thay vì để nguyên "Đã nhận" gây hiểu nhầm đã xong việc.
+const statusUpdateSchema = z.object({
+  box_status: z.enum(["qc_rejected"]),
+  note: z.string().optional(),
+});
+
+inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {
+  const system = c.get("externalSystem");
+  const orderCode = c.req.param("order_code");
+  const json = await c.req.json().catch(() => null);
+  if (!json) return c.json({ error: "Body không phải JSON hợp lệ" }, 400);
+  const parsed = statusUpdateSchema.safeParse(json);
+  if (!parsed.success) return c.json({ error: "Dữ liệu không hợp lệ", details: parsed.error.flatten() }, 422);
+
+  const shipment = await c.env.DB.prepare(
+    "SELECT * FROM shipments WHERE order_code = ? AND external_system_id = ? ORDER BY created_at DESC LIMIT 1"
+  )
+    .bind(orderCode, system.id)
+    .first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn hàng" }, 404);
+
+  const now = new Date().toISOString();
+  await c.env.DB.prepare("UPDATE shipments SET box_status = ?, updated_at = ? WHERE id = ?")
+    .bind(parsed.data.box_status, now, shipment.id)
+    .run();
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at)
+     VALUES (?, ?, 'status_changed', ?, ?, ?)`
+  )
+    .bind(nanoid(), shipment.id, `Hệ thống: ${system.name}`, JSON.stringify({ box_status: parsed.data.box_status, note: parsed.data.note ?? null }), now)
+    .run();
+
+  return c.json({ success: true, order_code: orderCode, box_status: parsed.data.box_status });
+});
+
 inbound.get("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {
   const orderCode = c.req.param("order_code");
   const system = c.get("externalSystem");

@@ -73,6 +73,7 @@ export default function ShipmentDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
+  const [ketThucNote, setKetThucNote] = useState("");
 
   function load() {
     if (!id) return;
@@ -157,11 +158,19 @@ export default function ShipmentDetail() {
   // Hành động Kho cho các luồng không đi qua "Nhận hàng" (trả bảo hành TR-, xuất kho
   // thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận": bấm ở đây, khovan
   // gọi ngược API hệ gốc, chỉ cập nhật cục bộ SAU KHI hệ gốc xác nhận thành công.
-  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc") {
+  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc" | "ket_thuc_khong_gui") {
     if (!id) return;
     if ((action === "gui" || action === "dang_gui_ktv") && !trackingInput.trim()) {
       setError("Thiếu mã vận đơn");
       return;
+    }
+    // "Kho xác nhận hộ" là hành động THAY cho người nhận thật (KTV/đối tác) khi họ không phản
+    // hồi — bắt buộc cảnh báo trước khi bấm, tránh dùng nhầm thay cho luồng xác nhận bình thường.
+    if (action === "kho_da_ket_thuc") {
+      const confirmed = window.confirm(
+        "Đây là xác nhận THAY cho người nhận (KTV/đối tác) — chỉ dùng khi họ không phản hồi xác nhận đã nhận hàng.\n\nBạn có chắc chắn muốn xác nhận hộ không?"
+      );
+      if (!confirmed) return;
     }
     setBusy(true);
     setError(null);
@@ -170,8 +179,10 @@ export default function ShipmentDetail() {
         action,
         tracking_code: trackingInput.trim() || undefined,
         photos: action === "dong_goi" ? attachments.map((a) => a.drive_view_url).filter((u): u is string => !!u) : undefined,
+        note: action === "ket_thuc_khong_gui" ? ketThucNote.trim() || undefined : undefined,
       });
       setTrackingInput("");
+      setKetThucNote("");
       load();
     } catch (e: any) {
       setError(e.message);
@@ -202,9 +213,10 @@ export default function ShipmentDetail() {
   const showTraBhActions = canHandover && orderPrefix === "TR";
   const showPxkActions = canHandover && orderPrefix === "PXK" && loaiDon !== "tra_hang";
 
-  // "Kho đã kết thúc" (Kho tự xác nhận thay khi đã gửi cho KTV mà KTV không phản hồi) —
-  // vẫn hiện dù đơn đã "Đã bàn giao" (box_status không đổi thêm ở bước này), chỉ ẩn nếu
-  // chưa từng "Gửi cho KTV" hoặc đã xác nhận kết thúc rồi.
+  // "Kho xác nhận hộ" (Kho tự xác nhận thay người nhận khi họ không phản hồi) — chuẩn hoá
+  // 2026-09-08: áp dụng cho CẢ TR- lẫn PXK- (trước đây chỉ có PXK-). Vẫn hiện dù đơn đã "Đã
+  // bàn giao" (box_status không đổi thêm ở bước này), chỉ ẩn nếu chưa từng gửi đi hoặc đã
+  // xác nhận hộ rồi.
   const externalActionsDone = new Set(
     events
       .filter((e) => e.event_type === "external_action")
@@ -216,12 +228,24 @@ export default function ShipmentDetail() {
         }
       })
   );
-  const showKhoDaKetThuc =
+  const showKhoDaKetThucPxk =
     hasPermission(user, "shipments:handover") &&
     orderPrefix === "PXK" &&
     loaiDon !== "tra_hang" &&
     externalActionsDone.has("dang_gui_ktv") &&
     !externalActionsDone.has("kho_da_ket_thuc");
+  const showKhoDaKetThucTra =
+    hasPermission(user, "shipments:handover") &&
+    orderPrefix === "TR" &&
+    externalActionsDone.has("gui") &&
+    !externalActionsDone.has("kho_da_ket_thuc");
+  const showKhoDaKetThuc = showKhoDaKetThucPxk || showKhoDaKetThucTra;
+  // "Xác nhận kết thúc (không gửi hàng)" — chuẩn hoá 2026-09-08: gộp 2 hành động cũ ("trừ
+  // kho"/"kết thúc") thành 1, áp dụng cho CẢ TR- lẫn PXK- ở đúng bước trước khi gửi.
+  const showKetThucKhongGui = showTraBhActions || showPxkActions;
+  // "Đóng gói" — chuẩn hoá 2026-09-08: PXK- vừa được bổ sung endpoint tương đương bên
+  // linh-kien-app, hiện cùng bước với TR- (trước khi gửi).
+  const showDongGoi = showTraBhActions || showPxkActions;
 
   return (
     <div>
@@ -316,19 +340,14 @@ export default function ShipmentDetail() {
               />
             </label>
           )}
-          {showTraBhActions && (
+          {showDongGoi && (
             <button className="btn" disabled={busy} onClick={() => handleExternalAction("dong_goi")}>
-              Đang đóng hàng (gửi {attachments.length} ảnh đã tải cho hệ gốc)
-            </button>
-          )}
-          {showPxkActions && (
-            <button className="btn" disabled={busy} onClick={() => handleExternalAction("hang_tru_kho")}>
-              Hàng trừ kho (không cần gửi)
+              Đóng gói (gửi {attachments.length} ảnh đã tải cho hệ gốc)
             </button>
           )}
           {showKhoDaKetThuc && (
             <button className="btn" disabled={busy} onClick={() => handleExternalAction("kho_da_ket_thuc")}>
-              Kho đã kết thúc (KTV không phản hồi xác nhận)
+              Kho xác nhận hộ (người nhận không phản hồi)
             </button>
           )}
           {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && !showKhoDaKetThuc && (
@@ -349,6 +368,19 @@ export default function ShipmentDetail() {
               onClick={() => handleExternalAction(showTraBhActions ? "gui" : "dang_gui_ktv")}
             >
               {showTraBhActions ? "Gửi hàng" : "Gửi cho KTV"}
+            </button>
+          </div>
+        )}
+        {showKetThucKhongGui && (
+          <div className="flex-row" style={{ marginTop: 10 }}>
+            <input
+              placeholder="Ghi chú (tuỳ chọn)"
+              value={ketThucNote}
+              onChange={(e) => setKetThucNote(e.target.value)}
+              style={{ maxWidth: 260 }}
+            />
+            <button className="btn" disabled={busy} onClick={() => handleExternalAction("ket_thuc_khong_gui")}>
+              Xác nhận kết thúc (không gửi hàng)
             </button>
           </div>
         )}

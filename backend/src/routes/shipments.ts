@@ -372,9 +372,12 @@ shipments.post("/:id/photos", requirePermission("shipments:photo"), async (c) =>
 // vận": Kho bấm ở đây, khovan gọi ngược API hệ gốc để phản ánh đúng trạng thái, CHỈ ghi
 // cục bộ (event + box_status) SAU KHI hệ gốc xác nhận thành công.
 const externalActionSchema = z.object({
-  action: z.enum(["dong_goi", "gui", "dang_gui_ktv", "hang_tru_kho", "kho_da_ket_thuc"]),
+  action: z.enum(["dong_goi", "gui", "dang_gui_ktv", "hang_tru_kho", "kho_da_ket_thuc", "ket_thuc_khong_gui"]),
   tracking_code: z.string().optional(),
   photos: z.array(z.string()).optional(),
+  // Chỉ dùng cho "ket_thuc_khong_gui" (chốt 2026-09-08: gộp 2 ý "trừ kho"/"kết thúc" cũ thành
+  // 1 hành động, có ghi chú tuỳ chọn để phân biệt lý do khi cần).
+  note: z.string().optional(),
 });
 
 shipments.post("/:id/external-action", requirePermission("shipments:handover"), async (c) => {
@@ -390,13 +393,21 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
   const isTra = prefix === "TR";
   const isPxk = prefix === "PXK";
 
+  if (!isTra && !isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+
   let result: Awaited<ReturnType<typeof callPartnerAction>>;
   if (body.action === "dong_goi") {
-    if (!isTra) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
-    result = await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/dong-goi`, {
-      anh: body.photos ?? [],
-      actor_label: actorLabel,
-    });
+    // Chuẩn hoá 2026-09-08 (xem Artifact "Ma trận luồng Kho vận"): "Đóng gói" áp dụng cho
+    // CẢ TR- và PXK- — trước đây chỉ có ở TR-, PXK- vừa được bổ sung endpoint tương đương.
+    result = isTra
+      ? await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/dong-goi`, {
+          anh: body.photos ?? [],
+          actor_label: actorLabel,
+        })
+      : await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/dong-goi`, {
+          anh: body.photos ?? [],
+          actor_label: user.email,
+        });
   } else if (body.action === "gui") {
     if (!isTra) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
     if (!body.tracking_code?.trim()) return c.json({ error: "Thiếu mã vận đơn" }, 400);
@@ -415,14 +426,33 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
       actor_label: user.email,
     });
   } else if (body.action === "kho_da_ket_thuc") {
-    // Kho tự xác nhận thay khi đã "Gửi cho KTV" nhưng KTV không phản hồi xác nhận nhận
-    // hàng — bước cuối của nhánh PXK thường, không đổi gì thêm cục bộ (box_status đã ở
-    // 'handed_over' từ bước "Dang gui KTV" trước đó), chỉ ghi nhận + báo hệ gốc.
-    if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
-    result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
-      trang_thai: "Kho da ket thuc",
-      actor_label: user.email,
-    });
+    // Kho tự xác nhận THAY người nhận (KTV/đối tác) khi đã "Gửi" nhưng không phản hồi xác
+    // nhận nhận hàng — chuẩn hoá 2026-09-08: áp dụng cho CẢ TR- (mới bổ sung, trước đây bị
+    // chặn cứng ở đây) lẫn PXK- (đã có). Frontend bắt buộc hiện cảnh báo trước khi gọi
+    // hành động này (đây là xác nhận THAY, không phải xác nhận thật từ người nhận).
+    result = isTra
+      ? await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/kho-xac-nhan-ket-thuc`, {
+          actor_label: actorLabel,
+        })
+      : await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
+          trang_thai: "Kho da ket thuc",
+          actor_label: user.email,
+        });
+  } else if (body.action === "ket_thuc_khong_gui") {
+    // Chuẩn hoá 2026-09-08: gộp 2 hành động "không gửi hàng" cũ (trừ kho / kết thúc) thành 1,
+    // có ghi chú tuỳ chọn — PXK- tái dùng nguyên trạng thái "Hang tru kho" đã có (chỉ đổi nhãn
+    // hiển thị ở UI), TR- dùng endpoint mới "ket-thuc-khong-gui" (trước đây TR- không có nhánh
+    // này).
+    result = isTra
+      ? await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/ket-thuc-khong-gui`, {
+          ghi_chu: body.note?.trim(),
+          actor_label: actorLabel,
+        })
+      : await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
+          trang_thai: "Hang tru kho",
+          ghi_chu: body.note?.trim(),
+          actor_label: user.email,
+        });
   } else {
     return c.json({ error: "Hành động không hợp lệ" }, 400);
   }
@@ -430,7 +460,7 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
   if (!result.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${result.error}` }, 409);
 
   const now = new Date().toISOString();
-  if (body.action === "gui" || body.action === "dang_gui_ktv" || body.action === "hang_tru_kho") {
+  if (body.action === "gui" || body.action === "dang_gui_ktv" || body.action === "hang_tru_kho" || body.action === "ket_thuc_khong_gui") {
     await c.env.DB.prepare("UPDATE shipments SET tracking_code = COALESCE(?, tracking_code), box_status = 'handed_over', updated_at = ? WHERE id = ?")
       .bind(body.tracking_code?.trim() ?? null, now, id)
       .run();
