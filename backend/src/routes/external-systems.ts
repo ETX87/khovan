@@ -15,6 +15,7 @@ externalSystems.get("/", requirePermission("*"), async (c) => {
   const { results } = await c.env.DB.prepare(
     `SELECT id, code, name, description, api_key, lookup_url, lookup_auth_header,
             (lookup_api_key IS NOT NULL AND lookup_api_key != '') as lookup_api_key_set,
+            (action_api_key IS NOT NULL AND action_api_key != '') as action_api_key_set,
             active, created_at
      FROM external_systems ORDER BY created_at DESC`
   ).all();
@@ -28,6 +29,7 @@ const createSchema = z.object({
   lookupUrl: z.string().url().optional().or(z.literal("")),
   lookupAuthHeader: z.string().optional(),
   lookupApiKey: z.string().optional(),
+  actionApiKey: z.string().optional(),
 });
 
 externalSystems.post("/", requirePermission("*"), async (c) => {
@@ -38,8 +40,8 @@ externalSystems.post("/", requirePermission("*"), async (c) => {
   const apiKey = randomApiKey("ext");
 
   await c.env.DB.prepare(
-    `INSERT INTO external_systems (id, code, name, description, api_key, lookup_url, lookup_auth_header, lookup_api_key, active, created_by, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
+    `INSERT INTO external_systems (id, code, name, description, api_key, lookup_url, lookup_auth_header, lookup_api_key, action_api_key, active, created_by, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
   )
     .bind(
       id,
@@ -50,6 +52,7 @@ externalSystems.post("/", requirePermission("*"), async (c) => {
       body.lookupUrl || null,
       body.lookupAuthHeader || null,
       body.lookupApiKey || null,
+      body.actionApiKey || null,
       user.id,
       now,
       now
@@ -66,6 +69,7 @@ const updateSchema = z.object({
   lookupUrl: z.string().url().optional().or(z.literal("")),
   lookupAuthHeader: z.string().optional(),
   lookupApiKey: z.string().optional(), // bỏ trống = giữ nguyên key hiện tại
+  actionApiKey: z.string().optional(), // bỏ trống = giữ nguyên key hiện tại
 });
 
 externalSystems.patch("/:id", requirePermission("*"), async (c) => {
@@ -80,6 +84,7 @@ externalSystems.patch("/:id", requirePermission("*"), async (c) => {
   if (body.lookupUrl !== undefined) { sets.push("lookup_url = ?"); values.push(body.lookupUrl || null); }
   if (body.lookupAuthHeader !== undefined) { sets.push("lookup_auth_header = ?"); values.push(body.lookupAuthHeader || null); }
   if (body.lookupApiKey) { sets.push("lookup_api_key = ?"); values.push(body.lookupApiKey); }
+  if (body.actionApiKey) { sets.push("action_api_key = ?"); values.push(body.actionApiKey); }
   if (sets.length === 0) return c.json({ error: "Không có gì để cập nhật" }, 400);
 
   sets.push("updated_at = ?");

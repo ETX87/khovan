@@ -43,6 +43,11 @@ const EMPTY_FORM = {
   inquiry_code: "",
   shipping_cost: "",
   note: "",
+  // Gắn khi đơn được điền sẵn từ tra cứu hệ thống ngoài (nút "Điền tự động") — đánh
+  // dấu đúng nguồn gốc để các thao tác Kho sau này (xem Shipments/Detail.tsx) nhận
+  // diện được, và để khovan gọi ngược đúng hệ khi Kho xác nhận nhận hàng.
+  external_system_id: "",
+  loai_don: "",
 };
 
 // Hỗ trợ quét QR/mã vạch bằng camera trình duyệt khi có BarcodeDetector (Chrome/Edge Android).
@@ -288,6 +293,11 @@ export default function ShipmentReceive() {
       brand_id: matchedBrand ? matchedBrand.id : f.brand_id,
       goods_type: matchedGoodsType ? matchedGoodsType.value : f.goods_type,
       note: [f.note, extras && `(Từ ${r.system_name}) ${extras}`].filter(Boolean).join("\n"),
+      // Đánh dấu đơn này thật ra có nguồn gốc từ hệ thống ngoài (dù không nằm trong
+      // danh sách "chờ xử lý" cục bộ) — để lưu đúng external_system_id/loai_don khi
+      // "Lưu", giúp khovan gọi ngược đúng hệ khi Kho thao tác sau này.
+      external_system_id: r.system_id,
+      loai_don: n.loai_don || f.loai_don,
     }));
   }
 
@@ -311,6 +321,8 @@ export default function ShipmentReceive() {
         inquiry_code: form.inquiry_code || undefined,
         shipping_cost: form.shipping_cost ? Number(form.shipping_cost) : undefined,
         note: form.note || undefined,
+        external_system_id: form.external_system_id || undefined,
+        sender_info: form.loai_don ? { loai_don: form.loai_don } : undefined,
       });
       setJustSaved(shipment.order_code);
       setLookupResults(null);

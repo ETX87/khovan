@@ -20,7 +20,9 @@ export type Shipment = {
   order_code: string;
   export_slip_code: string | null;
   source_type: "external_system" | "manual_receiving";
+  external_system_id: string | null;
   sender_name: string | null;
+  sender_info: string | null;
   receiver_name: string | null;
   receiver_address: string | null;
   receiver_phone: string | null;
@@ -115,6 +117,7 @@ export type ExternalSystem = {
   lookup_url: string | null;
   lookup_auth_header: string | null;
   lookup_api_key_set: number;
+  action_api_key_set: number;
   active: number;
   created_at: string;
 };
@@ -224,9 +227,15 @@ export const api = {
       inquiry_code?: string;
       shipping_cost?: number;
       note?: string;
+      external_system_id?: string;
+      sender_info?: Record<string, unknown>;
     }) => request<{ success: boolean; shipment: Shipment }>("/api/shipments", { method: "POST", body: JSON.stringify(data) }),
     receive: (id: string, note?: string) =>
       request(`/api/shipments/${id}/receive`, { method: "POST", body: JSON.stringify({ note }) }),
+    // Hành động Kho cho đơn "chờ xử lý" không đi qua "Nhận hàng" (trả bảo hành TR-,
+    // xuất kho thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận".
+    externalAction: (id: string, data: { action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho"; tracking_code?: string; photos?: string[] }) =>
+      request(`/api/shipments/${id}/external-action`, { method: "POST", body: JSON.stringify(data) }),
     // Luồng 3: tạo ticket bàn giao cho 1 phòng ban liên quan.
     createTicket: (
       id: string,
@@ -257,14 +266,14 @@ export const api = {
   },
   externalSystems: {
     list: () => request<{ externalSystems: ExternalSystem[] }>("/api/external-systems"),
-    create: (data: { code: string; name: string; description?: string; lookupUrl?: string; lookupAuthHeader?: string; lookupApiKey?: string }) =>
+    create: (data: { code: string; name: string; description?: string; lookupUrl?: string; lookupAuthHeader?: string; lookupApiKey?: string; actionApiKey?: string }) =>
       request<{ externalSystem: ExternalSystem & { apiKey: string } }>("/api/external-systems", {
         method: "POST",
         body: JSON.stringify(data),
       }),
     update: (
       id: string,
-      data: Partial<{ name: string; description: string; active: boolean; lookupUrl: string; lookupAuthHeader: string; lookupApiKey: string }>
+      data: Partial<{ name: string; description: string; active: boolean; lookupUrl: string; lookupAuthHeader: string; lookupApiKey: string; actionApiKey: string }>
     ) => request(`/api/external-systems/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
     rotateKey: (id: string) => request<{ apiKey: string }>(`/api/external-systems/${id}/rotate-key`, { method: "POST" }),
     remove: (id: string) => request(`/api/external-systems/${id}`, { method: "DELETE" }),

@@ -5,6 +5,9 @@ import type { AppEnv, ShipmentRow, HandoverTicketRow } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { enqueueWebhooksForEvent, enqueueTicketWebhook } from "../lib/webhooks";
 import { uploadFileToDrive, ensureDriveFolder } from "../lib/google";
+import { orderPrefixOf } from "../lib/orderPrefix";
+import { notifyReceivedIfExternal } from "../lib/receiveCallback";
+import { callPartnerAction } from "../lib/partnerActions";
 
 const shipments = new Hono<AppEnv>();
 
@@ -71,6 +74,10 @@ const manualReceiveSchema = z.object({
   inquiry_code: z.string().optional(),
   shipping_cost: z.number().optional(),
   note: z.string().optional(),
+  // Gắn khi đơn được điền sẵn từ tra cứu dự phòng theo tiền tố (GET /lookup-external/:code)
+  // — đánh dấu đúng nguồn gốc để các thao tác sau này (vd hành động Kho) nhận diện được.
+  external_system_id: z.string().optional(),
+  sender_info: z.record(z.any()).optional(),
 });
 
 shipments.post("/", requirePermission("shipments:receive"), async (c) => {
@@ -78,18 +85,32 @@ shipments.post("/", requirePermission("shipments:receive"), async (c) => {
   const body = manualReceiveSchema.parse(await c.req.json());
   const id = nanoid();
   const now = new Date().toISOString();
+  const senderInfoJson = body.sender_info ? JSON.stringify(body.sender_info) : null;
+
+  // Nếu đơn này có nguồn gốc từ hệ thống ngoài (điền sẵn qua tra cứu dự phòng), báo
+  // ngược cho hệ đó biết Kho đã nhận TRƯỚC khi ghi cục bộ — lỗi (vd thiếu lý do chậm
+  // SLA) cần được Kho xử lý ngay, không tạo đơn cục bộ rồi lệch trạng thái với hệ gốc.
+  if (body.external_system_id) {
+    const notifyResult = await notifyReceivedIfExternal(c.env, body.order_code, senderInfoJson, user.name ?? user.email, body.note);
+    if (!notifyResult.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${notifyResult.error}` }, 409);
+  }
+
+  const sourceType = body.external_system_id ? "external_system" : "manual_receiving";
 
   await c.env.DB.prepare(
     `INSERT INTO shipments (
-      id, order_code, source_type, sender_name, partner_id, brand_id, goods_type, item_condition,
+      id, order_code, source_type, external_system_id, sender_name, sender_info, partner_id, brand_id, goods_type, item_condition,
       tracking_code, po_eo_code, request_code, inquiry_code, shipping_cost, note,
       info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at
-    ) VALUES (?, ?, 'manual_receiving', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?)`
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?)`
   )
     .bind(
       id,
       body.order_code,
+      sourceType,
+      body.external_system_id ?? null,
       body.sender_name ?? null,
+      senderInfoJson,
       body.partner_id ?? null,
       body.brand_id ?? null,
       body.goods_type ?? null,
@@ -155,6 +176,16 @@ shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c)
 
   const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
   if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+  if (shipment.box_status !== "pending") return c.json({ error: "Đơn này không ở trạng thái chờ nhận" }, 409);
+
+  // Đơn có nguồn gốc hệ thống ngoài (order_code có tiền tố nhận diện được) — gọi ngược
+  // API hệ gốc TRƯỚC khi ghi cục bộ (nguyên tắc "Kho chỉ thao tác qua app kho vận").
+  // Lỗi (vd thiếu lý do chậm SLA) phải được Kho xử lý ngay, không ghi 'received' cục bộ
+  // rồi lệch trạng thái với hệ gốc.
+  if (shipment.source_type === "external_system") {
+    const notifyResult = await notifyReceivedIfExternal(c.env, shipment.order_code, shipment.sender_info, user.name ?? user.email, body.note);
+    if (!notifyResult.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${notifyResult.error}` }, 409);
+  }
 
   const now = new Date().toISOString();
   // Điều kiện box_status='pending' ngay trong UPDATE (không chỉ check rồi mới ghi) để
@@ -334,6 +365,73 @@ shipments.post("/:id/photos", requirePermission("shipments:photo"), async (c) =>
     .run();
 
   return c.json({ success: true, attachment: { id: id2, driveViewUrl: uploaded.webViewLink } });
+});
+
+// Hành động Kho cho các đơn "chờ xử lý" từ hệ thống ngoài mà không đi qua "Nhận hàng"
+// (trả bảo hành TR-, xuất kho thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho
+// vận": Kho bấm ở đây, khovan gọi ngược API hệ gốc để phản ánh đúng trạng thái, CHỈ ghi
+// cục bộ (event + box_status) SAU KHI hệ gốc xác nhận thành công.
+const externalActionSchema = z.object({
+  action: z.enum(["dong_goi", "gui", "dang_gui_ktv", "hang_tru_kho"]),
+  tracking_code: z.string().optional(),
+  photos: z.array(z.string()).optional(),
+});
+
+shipments.post("/:id/external-action", requirePermission("shipments:handover"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+  const body = externalActionSchema.parse(await c.req.json());
+  const actorLabel = user.name ?? user.email;
+
+  const shipment = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<ShipmentRow>();
+  if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
+
+  const prefix = orderPrefixOf(shipment.order_code);
+  const isTra = prefix === "TR";
+  const isPxk = prefix === "PXK";
+
+  let result: Awaited<ReturnType<typeof callPartnerAction>>;
+  if (body.action === "dong_goi") {
+    if (!isTra) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+    result = await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/dong-goi`, {
+      anh: body.photos ?? [],
+      actor_label: actorLabel,
+    });
+  } else if (body.action === "gui") {
+    if (!isTra) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+    if (!body.tracking_code?.trim()) return c.json({ error: "Thiếu mã vận đơn" }, 400);
+    result = await callPartnerAction(c.env, "suachua", `/api/partner/kho-action/phieu-tra/${shipment.order_code}/gui`, {
+      ma_van_don: body.tracking_code.trim(),
+      actor_label: actorLabel,
+    });
+  } else if (body.action === "dang_gui_ktv" || body.action === "hang_tru_kho") {
+    if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+    if (body.action === "dang_gui_ktv" && !body.tracking_code?.trim()) return c.json({ error: "Thiếu mã vận đơn" }, 400);
+    result = await callPartnerAction(c.env, "linh_kien_app", `/api/partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
+      trang_thai: body.action === "dang_gui_ktv" ? "Dang gui KTV" : "Hang tru kho",
+      ma_van_don: body.tracking_code?.trim(),
+      actor_label: actorLabel,
+    });
+  } else {
+    return c.json({ error: "Hành động không hợp lệ" }, 400);
+  }
+
+  if (!result.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${result.error}` }, 409);
+
+  const now = new Date().toISOString();
+  if (body.action === "gui" || body.action === "dang_gui_ktv" || body.action === "hang_tru_kho") {
+    await c.env.DB.prepare("UPDATE shipments SET tracking_code = COALESCE(?, tracking_code), box_status = 'handed_over', updated_at = ? WHERE id = ?")
+      .bind(body.tracking_code?.trim() ?? null, now, id)
+      .run();
+  }
+
+  await c.env.DB.prepare(
+    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'external_action', ?, ?, ?)`
+  )
+    .bind(nanoid(), id, user.id, JSON.stringify({ action: body.action, tracking_code: body.tracking_code ?? null }), now)
+    .run();
+
+  return c.json({ success: true });
 });
 
 export default shipments;

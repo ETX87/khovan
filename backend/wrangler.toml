@@ -59,3 +59,9 @@ crons = ["*/5 * * * *", "0 0 1 * *"]
 [[services]]
 binding = "GUI_BAO_HANH_SERVICE"
 service = "suachua"
+
+# Service Binding tới Worker "linhkien" (repo linh-kien-app, cùng tài khoản Cloudflare)
+# — cùng lý do/cách dùng với GUI_BAO_HANH_SERVICE ở trên.
+[[services]]
+binding = "LINH_KIEN_SERVICE"
+service = "linhkien"

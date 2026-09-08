@@ -73,6 +73,7 @@ export default function ShipmentDetail() {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [trackingInput, setTrackingInput] = useState("");
 
   function load() {
     if (!id) return;
@@ -154,6 +155,32 @@ export default function ShipmentDetail() {
     }
   }
 
+  // Hành động Kho cho các luồng không đi qua "Nhận hàng" (trả bảo hành TR-, xuất kho
+  // thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận": bấm ở đây, khovan
+  // gọi ngược API hệ gốc, chỉ cập nhật cục bộ SAU KHI hệ gốc xác nhận thành công.
+  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho") {
+    if (!id) return;
+    if ((action === "gui" || action === "dang_gui_ktv") && !trackingInput.trim()) {
+      setError("Thiếu mã vận đơn");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.shipments.externalAction(id, {
+        action,
+        tracking_code: trackingInput.trim() || undefined,
+        photos: action === "dong_goi" ? attachments.map((a) => a.drive_view_url).filter((u): u is string => !!u) : undefined,
+      });
+      setTrackingInput("");
+      load();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!shipment) return <p className="muted">Đang tải...</p>;
 
   const canReceive = hasPermission(user, "shipments:receive") && shipment.box_status === "pending";
@@ -161,6 +188,20 @@ export default function ShipmentDetail() {
   const canRespondTicket = hasPermission(user, "shipments:respond");
   const canPhoto = hasPermission(user, "shipments:photo");
   const isManual = shipment.source_type === "manual_receiving";
+
+  // Nguyên tắc "Kho chỉ thao tác qua app kho vận" — nhận diện luồng nguồn qua tiền tố
+  // mã đơn để hiện đúng bộ nút hành động (xem lib/orderPrefix.ts bên backend, đối
+  // chiếu logic tương đương ở đây vì frontend không gọi lại thư viện đó được).
+  const orderPrefix = shipment.order_code.split("-")[0]?.toUpperCase();
+  let loaiDon: string | null = null;
+  try {
+    loaiDon = shipment.sender_info ? (JSON.parse(shipment.sender_info).loai_don ?? null) : null;
+  } catch {
+    loaiDon = null;
+  }
+  const canHandover = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
+  const showTraBhActions = canHandover && orderPrefix === "TR";
+  const showPxkActions = canHandover && orderPrefix === "PXK" && loaiDon !== "tra_hang";
 
   return (
     <div>
@@ -255,8 +296,37 @@ export default function ShipmentDetail() {
               />
             </label>
           )}
-          {!canReceive && !canPhoto && <p className="muted">Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại.</p>}
+          {showTraBhActions && (
+            <button className="btn" disabled={busy} onClick={() => handleExternalAction("dong_goi")}>
+              Đóng gói (gửi {attachments.length} ảnh đã tải cho hệ gốc)
+            </button>
+          )}
+          {showPxkActions && (
+            <button className="btn" disabled={busy} onClick={() => handleExternalAction("hang_tru_kho")}>
+              Hàng trữ kho (không cần bàn giao)
+            </button>
+          )}
+          {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && (
+            <p className="muted">Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại.</p>
+          )}
         </div>
+        {(showTraBhActions || showPxkActions) && (
+          <div className="flex-row" style={{ marginTop: 10 }}>
+            <input
+              placeholder="Mã vận đơn"
+              value={trackingInput}
+              onChange={(e) => setTrackingInput(e.target.value)}
+              style={{ maxWidth: 200 }}
+            />
+            <button
+              className="btn btn-primary"
+              disabled={busy || !trackingInput.trim()}
+              onClick={() => handleExternalAction(showTraBhActions ? "gui" : "dang_gui_ktv")}
+            >
+              {showTraBhActions ? "Gửi hàng" : "Gửi cho KTV"}
+            </button>
+          </div>
+        )}
       </div>
 
       {canCreateTicket && (

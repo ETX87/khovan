@@ -6,6 +6,9 @@ export type Env = {
   // Cloudflare) — dùng thay fetch() thường khi tra cứu ngược 1 hệ thống cùng account
   // (xem lib/lookup.ts, tránh lỗi 1042).
   GUI_BAO_HANH_SERVICE: Fetcher;
+  // Service Binding tới Worker "linhkien" (repo linh-kien-app, cùng tài khoản Cloudflare)
+  // — cùng lý do/cách dùng với GUI_BAO_HANH_SERVICE ở trên (xem lib/externalFetch.ts).
+  LINH_KIEN_SERVICE: Fetcher;
 
   FRONTEND_URL: string;
   GOOGLE_CLIENT_ID: string;
@@ -80,6 +83,9 @@ export type ExternalSystemRow = {
   lookup_url: string | null;
   lookup_auth_header: string | null;
   lookup_api_key: string | null;
+  // Secret riêng cho chiều "khovan gọi vào để THAY ĐỔI trạng thái" (routes/*, hành động
+  // Kho) — tách khỏi lookup_api_key (chỉ quyền đọc) theo nguyên tắc least-privilege.
+  action_api_key: string | null;
   active: number;
   created_by: string | null;
   created_at: string;

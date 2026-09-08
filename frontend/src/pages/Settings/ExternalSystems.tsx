@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { api, type ExternalSystem } from "../../api/client";
 
-const EMPTY_FORM = { code: "", name: "", description: "", lookupUrl: "", lookupAuthHeader: "", lookupApiKey: "" };
+const EMPTY_FORM = { code: "", name: "", description: "", lookupUrl: "", lookupAuthHeader: "", lookupApiKey: "", actionApiKey: "" };
 
 export default function ExternalSystemsSettings() {
   const [systems, setSystems] = useState<ExternalSystem[]>([]);
@@ -10,7 +10,7 @@ export default function ExternalSystemsSettings() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ lookupUrl: "", lookupAuthHeader: "", lookupApiKey: "" });
+  const [editForm, setEditForm] = useState({ lookupUrl: "", lookupAuthHeader: "", lookupApiKey: "", actionApiKey: "" });
 
   function load() {
     api.externalSystems.list().then((r) => setSystems(r.externalSystems));
@@ -30,6 +30,7 @@ export default function ExternalSystemsSettings() {
         lookupUrl: form.lookupUrl || undefined,
         lookupAuthHeader: form.lookupAuthHeader || undefined,
         lookupApiKey: form.lookupApiKey || undefined,
+        actionApiKey: form.actionApiKey || undefined,
       });
       setNewKey(externalSystem.apiKey);
       setForm(EMPTY_FORM);
@@ -54,7 +55,7 @@ export default function ExternalSystemsSettings() {
 
   function startEdit(s: ExternalSystem) {
     setEditingId(s.id);
-    setEditForm({ lookupUrl: s.lookup_url ?? "", lookupAuthHeader: s.lookup_auth_header ?? "", lookupApiKey: "" });
+    setEditForm({ lookupUrl: s.lookup_url ?? "", lookupAuthHeader: s.lookup_auth_header ?? "", lookupApiKey: "", actionApiKey: "" });
   }
 
   async function saveEdit(id: string) {
@@ -62,6 +63,7 @@ export default function ExternalSystemsSettings() {
       lookupUrl: editForm.lookupUrl,
       lookupAuthHeader: editForm.lookupAuthHeader || undefined,
       lookupApiKey: editForm.lookupApiKey || undefined,
+      actionApiKey: editForm.actionApiKey || undefined,
     });
     setEditingId(null);
     load();
@@ -106,6 +108,15 @@ export default function ExternalSystemsSettings() {
               <label>Giá trị (API key/token của họ)</label>
               <input value={form.lookupApiKey} onChange={(e) => setForm({ ...form, lookupApiKey: e.target.value })} />
             </div>
+          </div>
+
+          <p className="muted" style={{ marginBottom: 6 }}>
+            Hành động Kho (tuỳ chọn) — bắt buộc nếu hệ này áp dụng nguyên tắc "Kho chỉ thao tác qua app kho vận"
+            (khovan gọi ngược để đổi trạng thái, vd nhận hàng/gửi hàng). Dùng chung header xác thực ở trên.
+          </p>
+          <div className="field">
+            <label>Giá trị (API key/token họ cấp cho quyền GHI)</label>
+            <input value={form.actionApiKey} onChange={(e) => setForm({ ...form, actionApiKey: e.target.value })} />
           </div>
 
           {error && <p className="error-text">{error}</p>}
@@ -159,6 +170,10 @@ export default function ExternalSystemsSettings() {
                             <label>Giá trị mới ({s.lookup_api_key_set ? "đã có, để trống để giữ nguyên" : "chưa cấu hình"})</label>
                             <input value={editForm.lookupApiKey} onChange={(e) => setEditForm({ ...editForm, lookupApiKey: e.target.value })} />
                           </div>
+                        </div>
+                        <div className="field">
+                          <label>Key hành động Kho ({s.action_api_key_set ? "đã có, để trống để giữ nguyên" : "chưa cấu hình"})</label>
+                          <input value={editForm.actionApiKey} onChange={(e) => setEditForm({ ...editForm, actionApiKey: e.target.value })} />
                         </div>
                         <button className="btn btn-primary" onClick={() => saveEdit(s.id)}>Lưu</button>
                       </div>

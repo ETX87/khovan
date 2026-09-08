@@ -49,7 +49,13 @@ CREATE TABLE IF NOT EXISTS external_systems (
   -- sửa chữa bảo hành đã có mã đơn do KTV đóng hàng tạo trước đó).
   lookup_url TEXT,                -- URL mẫu, dùng {code} thay cho mã đơn hàng
   lookup_auth_header TEXT,        -- tên header xác thực khi gọi ra ngoài, vd "X-Api-Key"
-  lookup_api_key TEXT,            -- giá trị secret hệ thống ngoài yêu cầu (ta là bên gọi)
+  lookup_api_key TEXT,            -- giá trị secret hệ thống ngoài yêu cầu (ta là bên gọi, chỉ đọc)
+
+  -- Hành động (chiều ta -> họ, quyền GHI - đổi trạng thái đơn): "Kho chỉ thao tác qua
+  -- app kho vận" - dùng chung lookup_auth_header làm tên header, secret riêng ở đây vì
+  -- đây là quyền ghi, tách khỏi lookup_api_key (chỉ đọc) theo nguyên tắc least-privilege.
+  -- Base URL suy ra từ origin của lookup_url, không lưu riêng.
+  action_api_key TEXT,
 
   active INTEGER NOT NULL DEFAULT 1,
   created_by TEXT REFERENCES users(id),
