@@ -85,7 +85,13 @@ button {
 .sidebar-logout-btn { width: 100%; justify-content: center; }
 .sidebar-version { font-size: 11px; color: var(--muted); margin: 12px 0 4px 8px; }
 
-.main { flex: 1; padding: 24px 32px; max-width: 1200px; }
+/* min-width:0 la BAT BUOC - ".main" la flex item cua ".app-shell" (display:flex), mac
+   dinh flex item khong shrink duoc duoi kich thuoc noi dung con (min-width:auto) - noi
+   dung dai khong ngat dong nhu ".order-card-meta" (white-space:nowrap) se ep ".main"
+   rong hon ca viewport that (bug that nguoi dung bao 2026-09-08: trang "Don hang" bi
+   day tran ngang tren mobile, tuong nhu "tu dong zoom"). Da tai hien + xac minh bang
+   emulator mobile that (khong phai doan mo hinh). */
+.main { flex: 1; min-width: 0; padding: 24px 32px; max-width: 1200px; }
 
 .topbar { display: flex; justify-content: space-between; align-items: center; min-height: 36px; margin-bottom: 20px; }
 .topbar-title {
