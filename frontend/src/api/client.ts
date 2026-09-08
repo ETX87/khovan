@@ -197,7 +197,12 @@ export const api = {
   },
   shipments: {
     list: (params: { status?: string; q?: string } = {}) => {
-      const qs = new URLSearchParams(params as Record<string, string>).toString();
+      // URLSearchParams(obj) stringify nguyên "undefined" cho key co gia tri undefined
+      // (vd { status: undefined }) -> gui nham "status=undefined" len server, khien
+      // WHERE box_status = 'undefined' khong khop dong nao ca (bug that, tai hien qua
+      // wrangler tail 2026-09-08) - phai loc bo truoc khi dua vao URLSearchParams.
+      const entries = Object.entries(params).filter((entry): entry is [string, string] => entry[1] !== undefined);
+      const qs = new URLSearchParams(entries).toString();
       return request<{ shipments: Shipment[] }>(`/api/shipments${qs ? `?${qs}` : ""}`);
     },
     get: (id: string) =>
