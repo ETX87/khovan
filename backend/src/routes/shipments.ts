@@ -407,7 +407,7 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
   } else if (body.action === "dang_gui_ktv" || body.action === "hang_tru_kho") {
     if (!isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
     if (body.action === "dang_gui_ktv" && !body.tracking_code?.trim()) return c.json({ error: "Thiếu mã vận đơn" }, 400);
-    result = await callPartnerAction(c.env, "linh_kien_app", `/api/partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
+    result = await callPartnerAction(c.env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${shipment.order_code}/log`, {
       trang_thai: body.action === "dang_gui_ktv" ? "Dang gui KTV" : "Hang tru kho",
       ma_van_don: body.tracking_code?.trim(),
       actor_label: actorLabel,

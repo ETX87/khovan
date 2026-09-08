@@ -35,7 +35,7 @@ export async function notifyReceivedIfExternal(
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   }
   if (prefix === "PXK" && parseLoaiDon(senderInfo) === "tra_hang") {
-    const r = await callPartnerAction(env, "linh_kien_app", `/api/partner/kho-action/phieu-xuat-kho/${orderCode}/log`, {
+    const r = await callPartnerAction(env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${orderCode}/log`, {
       trang_thai: "Kho da nhan hang tra",
       ghi_chu: note,
       actor_label: actorLabel,
