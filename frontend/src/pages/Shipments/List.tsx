@@ -56,13 +56,10 @@ export default function ShipmentList() {
               <StatusIcon status={s.box_status} />
               <div className="order-card-body">
                 <div className="order-card-top">
-                  <span className="order-card-code">{s.order_code}</span>
+                  <span className="order-card-code">{s.export_slip_code || s.order_code}</span>
                   <span className={`badge badge-${s.box_status}`}>{STATUS_LABEL[s.box_status as keyof typeof STATUS_LABEL]}</span>
                 </div>
-                <div className="order-card-meta">
-                  {s.receiver_name ?? s.sender_name ?? "-"}
-                  {s.export_slip_code ? ` · Phiếu ${s.export_slip_code}` : ""}
-                </div>
+                <div className="order-card-meta">{s.receiver_name ?? s.sender_name ?? "-"}</div>
                 <div className="order-card-date">{new Date(s.updated_at).toLocaleString("vi-VN")}</div>
               </div>
             </Link>

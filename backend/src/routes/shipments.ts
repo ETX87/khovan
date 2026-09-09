@@ -5,8 +5,8 @@ import type { AppEnv, ShipmentRow, HandoverTicketRow } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { enqueueWebhooksForEvent, enqueueTicketWebhook } from "../lib/webhooks";
 import { uploadFileToDrive, ensureDriveFolder } from "../lib/google";
-import { orderPrefixOf } from "../lib/orderPrefix";
-import { notifyReceivedIfExternal } from "../lib/receiveCallback";
+import { orderPrefixOf, isPxkPrefix } from "../lib/orderPrefix";
+import { notifyReceivedIfExternal, parseLoaiDon } from "../lib/receiveCallback";
 import { callPartnerAction } from "../lib/partnerActions";
 
 const shipments = new Hono<AppEnv>();
@@ -148,7 +148,7 @@ shipments.get("/:id", requirePermission("shipments:read"), async (c) => {
   if (!shipment) return c.json({ error: "Không tìm thấy đơn" }, 404);
 
   const [events, attachments, items, tickets] = await Promise.all([
-    c.env.DB.prepare("SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
+    c.env.DB.prepare("SELECT * FROM shipment_events WHERE shipment_id = ? ORDER BY created_at DESC").bind(id).all(),
     c.env.DB.prepare("SELECT * FROM attachments WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
     c.env.DB.prepare("SELECT * FROM shipment_items WHERE shipment_id = ? ORDER BY created_at ASC").bind(id).all(),
     c.env.DB.prepare(
@@ -183,6 +183,17 @@ shipments.post("/:id/receive", requirePermission("shipments:receive"), async (c)
   // Lỗi (vd thiếu lý do chậm SLA) phải được Kho xử lý ngay, không ghi 'received' cục bộ
   // rồi lệch trạng thái với hệ gốc.
   if (shipment.source_type === "external_system") {
+    // TR- (trả bảo hành) và PXK- luồng xuất thường (loai_don khác 'tra_hang') là các luồng
+    // Kho GỬI đi, không có bước "nhận hàng" (xem comment đầu lib/receiveCallback.ts) — chặn ở
+    // đây để không lỡ tay bấm "Xác nhận đã nhận hàng" rồi kẹt: box_status chuyển 'received'
+    // mà KHÔNG gọi được API nào về hệ gốc, đồng thời ẩn mất nút hành động đúng (Gửi cho
+    // KTV/Đóng gói) vì các nút đó chỉ hiện khi box_status còn 'pending'.
+    const prefix = orderPrefixOf(shipment.order_code);
+    const loaiDon = parseLoaiDon(shipment.sender_info);
+    const isOutboundOnlyFlow = prefix === "TR" || (isPxkPrefix(prefix) && loaiDon !== "tra_hang");
+    if (isOutboundOnlyFlow) {
+      return c.json({ error: "Đơn này không có bước 'Nhận hàng' — dùng nút hành động tương ứng (Đóng gói/Gửi cho KTV/Hàng trữ kho) ở dưới." }, 409);
+    }
     const notifyResult = await notifyReceivedIfExternal(c.env, shipment.order_code, shipment.sender_info, user.name ?? user.email, user.email, body.note);
     if (!notifyResult.ok) return c.json({ error: `Không xác nhận được bên hệ gốc: ${notifyResult.error}` }, 409);
   }
@@ -391,7 +402,7 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
 
   const prefix = orderPrefixOf(shipment.order_code);
   const isTra = prefix === "TR";
-  const isPxk = prefix === "PXK";
+  const isPxk = isPxkPrefix(prefix);
 
   if (!isTra && !isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
 

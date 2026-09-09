@@ -1,8 +1,8 @@
 import type { Env } from "../types";
 import { callPartnerAction } from "./partnerActions";
-import { orderPrefixOf } from "./orderPrefix";
+import { orderPrefixOf, isPxkPrefix } from "./orderPrefix";
 
-function parseLoaiDon(senderInfo: string | null): string | null {
+export function parseLoaiDon(senderInfo: string | null): string | null {
   if (!senderInfo) return null;
   try {
     const parsed = JSON.parse(senderInfo) as { loai_don?: string };
@@ -38,7 +38,7 @@ export async function notifyReceivedIfExternal(
     });
     return r.ok ? { ok: true } : { ok: false, error: r.error };
   }
-  if (prefix === "PXK" && parseLoaiDon(senderInfo) === "tra_hang") {
+  if (isPxkPrefix(prefix) && parseLoaiDon(senderInfo) === "tra_hang") {
     // linh_kien_app dùng actor_label làm FK tới users(email) (chốt 2026-09-08) — PHẢI gửi
     // email, khác với suachua (chỉ hiển thị, nhận tên tự do) ở nhánh BH- phía trên.
     const r = await callPartnerAction(env, "linh_kien_app", `/api/khovan-partner/kho-action/phieu-xuat-kho/${orderCode}/log`, {

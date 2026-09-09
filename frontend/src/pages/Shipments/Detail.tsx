@@ -193,7 +193,6 @@ export default function ShipmentDetail() {
 
   if (!shipment) return <p className="muted">Đang tải...</p>;
 
-  const canReceive = hasPermission(user, "shipments:receive") && shipment.box_status === "pending";
   const canCreateTicket = hasPermission(user, "shipments:handover") && shipment.box_status !== "pending";
   const canRespondTicket = hasPermission(user, "shipments:respond");
   const canPhoto = hasPermission(user, "shipments:photo");
@@ -203,15 +202,24 @@ export default function ShipmentDetail() {
   // mã đơn để hiện đúng bộ nút hành động (xem lib/orderPrefix.ts bên backend, đối
   // chiếu logic tương đương ở đây vì frontend không gọi lại thư viện đó được).
   const orderPrefix = shipment.order_code.split("-")[0]?.toUpperCase();
+  // linh-kien-app đổi tiền tố PXK chung thành riêng theo loai_don (2026-09-09): PMH-/PCN-/
+  // PTL- thay cho "PXK-" dùng chung trước đó - coi cả 4 la "họ PXK" (khớp isPxkPrefix() bên
+  // backend lib/orderPrefix.ts) để không lệch với đơn tạo trước/sau thời điểm đổi.
+  const isPxkPrefix = orderPrefix === "PXK" || orderPrefix === "PMH" || orderPrefix === "PCN" || orderPrefix === "PTL";
   let loaiDon: string | null = null;
   try {
     loaiDon = shipment.sender_info ? (JSON.parse(shipment.sender_info).loai_don ?? null) : null;
   } catch {
     loaiDon = null;
   }
+  // TR- (trả bảo hành) và PXK- xuất thường (loai_don khác 'tra_hang') là luồng Kho GỬI đi,
+  // không có bước "nhận hàng" (khớp guard ở backend routes/shipments.ts POST /:id/receive) —
+  // ẩn nút "Xác nhận đã nhận hàng" để không lỡ bấm nhầm rồi mất luôn nút hành động đúng.
+  const isOutboundOnlyFlow = orderPrefix === "TR" || (isPxkPrefix && loaiDon !== "tra_hang");
+  const canReceive = hasPermission(user, "shipments:receive") && shipment.box_status === "pending" && !isOutboundOnlyFlow;
   const canHandover = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
   const showTraBhActions = canHandover && orderPrefix === "TR";
-  const showPxkActions = canHandover && orderPrefix === "PXK" && loaiDon !== "tra_hang";
+  const showPxkActions = canHandover && isPxkPrefix && loaiDon !== "tra_hang";
 
   // "Kho xác nhận hộ" (Kho tự xác nhận thay người nhận khi họ không phản hồi) — chuẩn hoá
   // 2026-09-08: áp dụng cho CẢ TR- lẫn PXK- (trước đây chỉ có PXK-). Vẫn hiện dù đơn đã "Đã
@@ -230,7 +238,7 @@ export default function ShipmentDetail() {
   );
   const showKhoDaKetThucPxk =
     hasPermission(user, "shipments:handover") &&
-    orderPrefix === "PXK" &&
+    isPxkPrefix &&
     loaiDon !== "tra_hang" &&
     externalActionsDone.has("dang_gui_ktv") &&
     !externalActionsDone.has("kho_da_ket_thuc");
@@ -251,7 +259,7 @@ export default function ShipmentDetail() {
     <div>
       <h2 className="flex-row" style={{ alignItems: "center" }}>
         <StatusIcon status={shipment.box_status} />
-        Đơn {shipment.order_code}{" "}
+        Đơn {shipment.export_slip_code || shipment.order_code}{" "}
         <span className={`badge badge-${shipment.box_status}`}>{STATUS_LABEL[shipment.box_status]}</span>{" "}
         <span className="muted" style={{ fontSize: 13, fontWeight: 400 }}>
           {isManual ? "· Nhận tại bến xe / shipper" : "· Từ hệ thống ngoài"}
@@ -289,7 +297,6 @@ export default function ShipmentDetail() {
         <h3 style={{ marginTop: 0 }}>Thông tin đơn</h3>
         <table>
           <tbody>
-            {shipment.export_slip_code && <tr><th>Mã phiếu xuất kho</th><td>{shipment.export_slip_code}</td></tr>}
             <tr><th>Người gửi</th><td>{shipment.sender_name ?? "-"}</td></tr>
             {!isManual && <tr><th>Đơn vị giao vận</th><td>{shipment.carrier_name ?? "-"}</td></tr>}
             {isManual && <tr><th>Loại hàng</th><td>{shipment.goods_type ? GOODS_TYPE_LABEL[shipment.goods_type] : "-"}</td></tr>}
