@@ -207,10 +207,17 @@ export default function ShipmentDetail() {
   // backend lib/orderPrefix.ts) để không lệch với đơn tạo trước/sau thời điểm đổi.
   const isPxkPrefix = orderPrefix === "PXK" || orderPrefix === "PMH" || orderPrefix === "PCN" || orderPrefix === "PTL";
   let loaiDon: string | null = null;
+  // work_url (thêm 2026-09-09, phan hoi "các API bắn sang kho vận bh đều kèm URL công việc") - link
+  // truc tiep toi dung PXK/dong tra hang tren he goc (linh-kien-app), cho phep Kho bam vao xu ly/xac
+  // nhan THANG tren do thay vi qua nut trong khovan - xem lib/khovanPushClient.ts ben linh-kien-app.
+  let workUrl: string | null = null;
   try {
-    loaiDon = shipment.sender_info ? (JSON.parse(shipment.sender_info).loai_don ?? null) : null;
+    const senderInfo = shipment.sender_info ? JSON.parse(shipment.sender_info) : null;
+    loaiDon = senderInfo?.loai_don ?? null;
+    workUrl = senderInfo?.work_url ?? null;
   } catch {
     loaiDon = null;
+    workUrl = null;
   }
   // TR- (trả bảo hành) và PXK- xuất thường (loai_don khác 'tra_hang') là luồng Kho GỬI đi,
   // không có bước "nhận hàng" (khớp guard ở backend routes/shipments.ts POST /:id/receive) —
@@ -266,6 +273,15 @@ export default function ShipmentDetail() {
         </span>
       </h2>
       {error && <p className="error-text">{error}</p>}
+
+      {workUrl && (
+        // "Mở link công việc" (thêm 2026-09-09) - mở TAB MỚI (không phải cùng tab) để không cần tự
+        // cache/khôi phục vị trí đang xem dở ở đây khi Kho bấm "quay lại" — tab khovan này giữ nguyên
+        // y hệt trạng thái, chỉ cần đóng tab kia hoặc chuyển tab lại là xong.
+        <a href={workUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ display: "inline-flex", marginBottom: 12 }}>
+          ↗ Mở & xử lý trên hệ gốc
+        </a>
+      )}
 
       {(shipment.receiver_name || shipment.receiver_phone || shipment.receiver_address) && (
         <div className="card contact-card">

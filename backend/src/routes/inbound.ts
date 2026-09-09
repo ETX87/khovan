@@ -133,8 +133,13 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
 // tại kho), khác "báo trước" (insert). Dùng riêng cho trường hợp QC (bên linh-kien-app) từ chối
 // lô hàng "TRA-" đã về kho — Kho vẫn đang giữ hàng vật lý, xử lý thủ công, nhưng khovan cần biết
 // để hiển thị đúng trạng thái thay vì để nguyên "Đã nhận" gây hiểu nhầm đã xong việc.
+// "received"/"handed_over" (thêm 2026-09-09, phan hoi "khi xác nhận bên hệ thống linh kiện xong =>
+// tự bắn api trạng thái mới về cho app khovan"): linh-kien-app gọi vào đây khi 1 bước Kho được xác
+// nhận THẲNG trên chính hệ đó qua link (work_url, xem POST /orders) thay vì qua nút trong khovan —
+// "received" cho bước Kho nhận thùng hàng trả vật lý (TRA-), "handed_over" cho các bước Kho gửi/kết
+// thúc 1 PXK (PMH-/PCN-/PTL-) — xem lib/receiveCallback.ts + lib/khovanPushClient.ts bên linh-kien-app.
 const statusUpdateSchema = z.object({
-  box_status: z.enum(["qc_rejected"]),
+  box_status: z.enum(["qc_rejected", "received", "handed_over"]),
   note: z.string().optional(),
 });
 
@@ -154,9 +159,19 @@ inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c
   if (!shipment) return c.json({ error: "Không tìm thấy đơn hàng" }, 404);
 
   const now = new Date().toISOString();
-  await c.env.DB.prepare("UPDATE shipments SET box_status = ?, updated_at = ? WHERE id = ?")
-    .bind(parsed.data.box_status, now, shipment.id)
-    .run();
+  // "received" qua duong nay khong co goods_received_by (nguoi xac nhan la tai khoan ben linh-kien-
+  // app, khong phai 1 user noi bo cua khovan - cot nay REFERENCES users(id), khong the gan bua) -
+  // van ghi goods_received_at de UI hien dung thoi diem nhan, chi thieu "ai nhan" (chap nhan duoc,
+  // xem da note trong shipment_events ben duoi).
+  if (parsed.data.box_status === "received") {
+    await c.env.DB.prepare("UPDATE shipments SET box_status = ?, goods_received_at = ?, updated_at = ? WHERE id = ?")
+      .bind(parsed.data.box_status, now, now, shipment.id)
+      .run();
+  } else {
+    await c.env.DB.prepare("UPDATE shipments SET box_status = ?, updated_at = ? WHERE id = ?")
+      .bind(parsed.data.box_status, now, shipment.id)
+      .run();
+  }
   await c.env.DB.prepare(
     `INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at)
      VALUES (?, ?, 'status_changed', ?, ?, ?)`
