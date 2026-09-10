@@ -219,14 +219,34 @@ export default function ShipmentDetail() {
     loaiDon = null;
     workUrl = null;
   }
+  // TAM AN (chot 2026-09-10): du an doi huong sang mo hinh "trung gian tiep nhan thong tin" -
+  // khovan KHONG con tu doi trang thai/goi API sang he goc nua; Kho xu ly truc tiep tren he
+  // goc (qua link "Mo & xu ly tren he goc" phia tren, dung workUrl) roi he goc tu bao trang
+  // thai nguoc lai. CHI ap dung cho ho PXK (linh-kien-app) VA TRA- (Luong C) - 2 luong nay DA
+  // co work_url + bao nguoc (buildWorkUrl/notifyPxkAdvancedViaApp/notifyTraHangReceivedViaApp
+  // ben khovanPushClient.ts cua linh-kien-app). BH- va TR- (bao hanh, he suachua) CHUA duoc
+  // nang cap tuong tu (khovanPushClient.ts ben gui-bao-hanh-linh-kien van la ham pushBoxToKhovan
+  // cu, khong co work_url) - GIU NGUYEN nut cu cho 2 luong nay, neu khong Kho se khong con cach
+  // nao xu ly (khong nut, khong link) - chot voi nguoi dung 2026-09-10. Giu nguyen logic + API cu
+  // (external-action, receive callback) - CHUA xoa - chi tam an phan da co the thay bang link.
+  const isBhPrefix = orderPrefix === "BH";
+  const isTrPrefix = orderPrefix === "TR"; // tra bao hanh (suachua) - khac "TRA-" (Luong C, linh-kien-app)
+  const PXK_FAMILY_MIGRATED_TO_LINK = true;
+
   // TR- (trả bảo hành) và PXK- xuất thường (loai_don khác 'tra_hang') là luồng Kho GỬI đi,
   // không có bước "nhận hàng" (khớp guard ở backend routes/shipments.ts POST /:id/receive) —
   // ẩn nút "Xác nhận đã nhận hàng" để không lỡ bấm nhầm rồi mất luôn nút hành động đúng.
-  const isOutboundOnlyFlow = orderPrefix === "TR" || (isPxkPrefix && loaiDon !== "tra_hang");
-  const canReceive = hasPermission(user, "shipments:receive") && shipment.box_status === "pending" && !isOutboundOnlyFlow;
-  const canHandover = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
-  const showTraBhActions = canHandover && orderPrefix === "TR";
-  const showPxkActions = canHandover && isPxkPrefix && loaiDon !== "tra_hang";
+  const isOutboundOnlyFlow = isTrPrefix || (isPxkPrefix && loaiDon !== "tra_hang");
+  const canReceive =
+    hasPermission(user, "shipments:receive") &&
+    shipment.box_status === "pending" &&
+    (isManual || isBhPrefix || (!PXK_FAMILY_MIGRATED_TO_LINK && !isOutboundOnlyFlow));
+  // canHandover rieng cho TR- (suachua, CHUA migrate - giu nut cu) va PXK- (linh-kien-app, DA
+  // migrate - an nut, dung link work_url o tren thay the).
+  const canHandoverTr = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
+  const canHandoverPxk = !PXK_FAMILY_MIGRATED_TO_LINK && hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
+  const showTraBhActions = canHandoverTr && isTrPrefix;
+  const showPxkActions = canHandoverPxk && isPxkPrefix && loaiDon !== "tra_hang";
 
   // "Kho xác nhận hộ" (Kho tự xác nhận thay người nhận khi họ không phản hồi) — chuẩn hoá
   // 2026-09-08: áp dụng cho CẢ TR- lẫn PXK- (trước đây chỉ có PXK-). Vẫn hiện dù đơn đã "Đã
@@ -244,6 +264,7 @@ export default function ShipmentDetail() {
       })
   );
   const showKhoDaKetThucPxk =
+    !PXK_FAMILY_MIGRATED_TO_LINK &&
     hasPermission(user, "shipments:handover") &&
     isPxkPrefix &&
     loaiDon !== "tra_hang" &&
@@ -251,7 +272,7 @@ export default function ShipmentDetail() {
     !externalActionsDone.has("kho_da_ket_thuc");
   const showKhoDaKetThucTra =
     hasPermission(user, "shipments:handover") &&
-    orderPrefix === "TR" &&
+    isTrPrefix &&
     externalActionsDone.has("gui") &&
     !externalActionsDone.has("kho_da_ket_thuc");
   const showKhoDaKetThuc = showKhoDaKetThucPxk || showKhoDaKetThucTra;
@@ -374,7 +395,11 @@ export default function ShipmentDetail() {
             </button>
           )}
           {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && !showKhoDaKetThuc && (
-            <p className="muted">Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại.</p>
+            <p className="muted">
+              {workUrl
+                ? "Đơn này xử lý trực tiếp trên hệ gốc — bấm nút \"Mở & xử lý trên hệ gốc\" ở trên."
+                : "Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại."}
+            </p>
           )}
         </div>
         {(showTraBhActions || showPxkActions) && (
