@@ -12,7 +12,18 @@
 
 **Phát hiện chính:** khovan chưa được dùng thật (0 phiếu nhập tay); app Đặt linh kiện tạm dừng đẩy sang khovan từ 27/11, app Bảo hành cũng không đẩy từ cùng ngày; AppSheet vẫn dùng ~530 phiếu/tháng.
 
-**Việc còn dở:** chờ chủ hệ thống trả lời Q1–Q9 trước khi code.
+**Đã chốt:** Q1 — "Đồng ý, bỏ hướng cũ": Kho thao tác ngay trên khovan (bỏ mô hình 10/09 "trung gian + bấm link sang hệ gốc").
+
+- Q2 — "Dừng AppSheet ngay" khi chạy GĐ1 (nút Kho trên 2 app gốc giữ dự phòng).
+- Q4 — hàng trả = chỉ thùng `TRA-` của app Đặt linh kiện.
+- Q5 — "Cho phép kho chọn từ danh sách thùng đang có của ktv. nếu không có cho phép tạo thủ công trước nhưng sẽ yêu cầu sau này nhập mã hoặc đồng bộ ID thùng cho đủ. => vì vẫn có nhiều trường hợp hàng về không phát sinh từ hệ thống nội bộ"
+- Q6 — app gốc lỗi: lưu tạm, tự đẩy lại.
+
+- Q3 — chuyển 5.167 phiếu AppSheet cũ, ảnh giữ link.
+- Q7 — Kế toán + SCVP xác nhận trên khovan; Tiêu huỷ không duyệt, bắt buộc ảnh.
+- Q8 — không gồm kho CCDC.
+
+**Việc còn dở:** lập kế hoạch chi tiết GĐ0 (nối lại kết nối, khoá, migration) + GĐ1 (Giao nhận tại kho) để chủ hệ thống duyệt trước khi code.
 
 ---
 

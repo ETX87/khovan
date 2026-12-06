@@ -20,7 +20,7 @@ thao tác trên app này, kho vận không cần đăng nhập app khác vẫn c
 3. **Kênh nối khovan ↔ 2 app gốc đang đứt từ 27/11/2026:** app Đặt linh kiện bật `KHOVAN_TAM_DUNG="1"` sau lỗi khoá 401; app Bảo hành cũng không
    đẩy gì sang từ cùng thời điểm (chưa xác minh nguyên nhân, nhiều khả năng cùng vụ đổi khoá).
 4. **Hướng đổi so với quyết định 10/09/2026:** lúc đó chốt khovan chỉ là "trung gian tiếp nhận thông tin", Kho bấm link sang hệ gốc xử lý. Mục tiêu mới
-   ngược lại: Kho thao tác ngay trên khovan, khovan gọi API hệ gốc. Cần chủ hệ thống xác nhận bỏ hướng 10/09 (xem câu hỏi Q1).
+   ngược lại: Kho thao tác ngay trên khovan, khovan gọi API hệ gốc. **Chủ hệ thống đã chốt bỏ hướng 10/09 (06/12/2026, Q1).**
 5. API đối tác mà 2 app gốc mở cho khovan **mới phủ khoảng 1/3 việc của Kho** (chi tiết mục 2). Muốn Kho "không cần đăng nhập app khác" thì phải
    mở thêm API ở cả 2 app gốc — tức là triển khai **song song 2 bên**, mỗi việc chuyển sang phải sửa cả hệ gốc lẫn khovan.
 
@@ -170,11 +170,12 @@ Kho quét mã (mã thùng BH- / TRA- in trên thùng, hoặc mã vận đơn) �
 | Trường hợp (tự nhận diện) | Phương án | khovan làm gì khi Kho bấm "Nhận hàng" | Bên nhận làm tiếp |
 |---|---|---|---|
 | **Hàng bảo hành** — khớp thùng `BH-` đang gửi về | Giao Admin BH | Gọi app Bảo hành **tiếp nhận thùng** (kèm lý do chậm / báo sự cố / đổi miền nếu có) → thùng sang "Kho đã nhận, chờ Admin BH" | Admin BH xác nhận nhận từ Kho **trên app Bảo hành** (đã làm vậy từ 11/2026); trạng thái báo ngược về khovan |
-| Hàng bảo hành nhưng **chưa có thùng trên app** (KTV chưa tạo) | Giao Admin BH | Ghi phiếu khovan "chờ đối chiếu" + báo KTV / Admin BH (cách xử lý cần chốt — Q5) | KTV tạo thùng → khovan tự ghép |
+| Hàng bảo hành **không khớp mã quét** | Giao Admin BH | Chốt Q5: Kho **chọn từ danh sách thùng đang gửi về của KTV đó** (theo người gửi) → tiếp nhận như dòng trên | — |
+| KTV **không có thùng nào** trên app (hàng về không phát sinh từ hệ thống nội bộ) | Giao Admin BH | Chốt Q5: Kho **tạo phiếu thủ công trước**, phiếu mang cờ "thiếu mã thùng"; về sau phải nhập mã thùng hoặc đồng bộ ID thùng cho đủ — khovan liệt kê + cảnh báo các phiếu còn thiếu | Khi đã gắn mã thùng → khovan gọi tiếp nhận thùng như thường |
 | **Hàng trả** — khớp thùng `TRA-` chờ Kho xác nhận | Trả hàng | Gọi app LK **Kho xác nhận** (kèm SL thực nhận từng dòng) → đơn sang "Chờ QC xác nhận" + báo QC | QC kiểm trên app LK; báo ngược `received` / `qc_rejected` |
 | Hàng đối tác / NCC — khớp PO `3TDO-` (hoặc chọn tay) | Giao kế toán nhập kho | Ghi phiếu + tạo việc cho Kế toán (ticket phòng ban Kế toán) | Kế toán xác nhận **trên khovan** bằng mã `PNK…` / `3TDO-…` (hoặc từ chối có lý do) |
 | Máy về cho đội sửa chữa văn phòng | Giao KTV SCVP | Ghi phiếu + ticket phòng ban SCVP | SCVP xác nhận / từ chối trên khovan |
-| Hàng huỷ | Tiêu huỷ | Ghi phiếu + ảnh (bắt buộc ≥1) | Ai duyệt — cần chốt (Q7) |
+| Hàng huỷ | Tiêu huỷ | Ghi phiếu + ảnh (bắt buộc ≥1) + lý do | Không ai duyệt (chốt Q7) |
 
 Gộp 1 lần = **Kho không phải mở app Bảo hành / app LK / AppSheet để bấm lại**; bên nhận (Admin BH, QC) vẫn làm việc của họ trên app của họ.
 
@@ -205,7 +206,7 @@ Thay đổi schema phải có migration chạy trên D1 production (hiện chưa
 - Bắt buộc: loại đối tượng, người gửi, máy / LK, tình trạng, nhãn hàng, số thùng ≥ 1, phương án, ≥ 1 ảnh.
 - Quét trùng mã đã nhận → báo "đã nhận lúc … bởi …", không tạo phiếu mới.
 - Hệ gốc từ chối (sai trạng thái, thiếu lý do chậm) → hiện lỗi + ô bổ sung, **không ghi nhận nửa vời**.
-- Hệ gốc không trả lời (mạng / khoá) → phiếu vẫn lưu ở khovan trạng thái "chưa đẩy được", tự thử lại + báo đỏ (cần chốt — Q6).
+- Hệ gốc không trả lời (mạng / khoá) → phiếu vẫn lưu ở khovan trạng thái "chưa đẩy được", tự thử lại + báo đỏ (chốt Q6). Lỗi nghiệp vụ (sai trạng thái, thiếu lý do chậm) vẫn báo ngay để Kho sửa.
 - Cảnh báo kiện chờ bên nhận xác nhận quá 24h (khớp chỉ số "Tốc độ" AppSheet đang dùng).
 
 ---
@@ -214,12 +215,12 @@ Thay đổi schema phải có migration chạy trên D1 production (hiện chưa
 
 | # | Câu hỏi | Vì sao cần |
 |---|---|---|
-| Q1 | Bỏ hướng 10/09 ("khovan chỉ trung gian, Kho bấm link sang hệ gốc"), chuyển hẳn sang "Kho thao tác trên khovan"? | Ngược quyết định cũ; quyết định cả 2 app gốc phải mở thêm API |
-| Q2 | Thời gian chạy song song: hệ gốc giữ nút cho Kho bao lâu, AppSheet dừng khi nào? | Tránh Kho làm ở 2 nơi lâu dài |
-| Q3 | Có chuyển 5.167 phiếu AppSheet cũ sang khovan không (để tra cứu / báo cáo), hay chỉ dùng từ ngày chạy? | Ảnh nằm trong thư mục AppSheet, chuyển tốn công |
-| Q4 | "Hàng gửi về trả hàng" = thùng `TRA-` của app Đặt linh kiện (KTV trả linh kiện tồn)? Có loại trả hàng nào khác (đối tác trả, khách trả)? | AppSheet không có phương án này |
-| Q5 | Hàng BH về mà KTV **chưa tạo thùng** trên app Bảo hành: Kho tạo hộ thùng, hay chỉ ghi nhận + báo KTV tạo rồi tự ghép? | ~50% phiếu cũ "Chưa tạo đơn" |
-| Q6 | Khi app gốc lỗi / không trả lời: cho Kho lưu tạm và tự đẩy lại sau, hay chặn không cho nhận? | Ảnh hưởng tính "1 lần thao tác" |
-| Q7 | Phương án Tiêu huỷ: ai duyệt? "Giao KTV SCVP" và "Giao kế toán nhập kho" xác nhận trên khovan (bên nhận phải có tài khoản khovan) — đồng ý? | Thêm vai trò Kế toán / SCVP vào khovan |
-| Q8 | Phạm vi "tất cả công việc kho vận": có gồm kho CCDC (công cụ dụng cụ văn phòng) không? | Nghiệp vụ khác hẳn kho linh kiện |
+| Q1 | Bỏ hướng 10/09 ("khovan chỉ trung gian, Kho bấm link sang hệ gốc"), chuyển hẳn sang "Kho thao tác trên khovan"? | **ĐÃ CHỐT 06/12/2026: "Đồng ý, bỏ hướng cũ"** — Kho thao tác trên khovan, khovan gọi API hệ gốc; 2 app gốc mở thêm API theo mục 3.2 |
+| Q2 | Thời gian chạy song song: hệ gốc giữ nút cho Kho bao lâu, AppSheet dừng khi nào? | **ĐÃ CHỐT 06/12: "Dừng AppSheet ngay"** — ngày chạy GĐ1 là ngày Kho ngừng ghi AppSheet; nút Kho trên 2 app gốc vẫn giữ để dự phòng |
+| Q3 | Có chuyển 5.167 phiếu AppSheet cũ sang khovan không? | **ĐÃ CHỐT 06/12: chuyển dữ liệu, ảnh giữ link** tới thư mục AppSheet cũ (không chép ảnh) |
+| Q4 | "Hàng gửi về trả hàng" = thùng `TRA-` của app Đặt linh kiện? | **ĐÃ CHỐT 06/12: chỉ thùng `TRA-`** |
+| Q5 | Hàng BH về mà KTV **chưa tạo thùng** trên app Bảo hành? | **ĐÃ CHỐT 06/12:** *"Cho phép kho chọn từ danh sách thùng đang có của ktv. nếu không có cho phép tạo thủ công trước nhưng sẽ yêu cầu sau này nhập mã hoặc đồng bộ ID thùng cho đủ. => vì vẫn có nhiều trường hợp hàng về không phát sinh từ hệ thống nội bộ"* |
+| Q6 | Khi app gốc lỗi / không trả lời? | **ĐÃ CHỐT 06/12: lưu tạm, tự đẩy lại** |
+| Q7 | Tiêu huỷ ai duyệt? Kế toán / SCVP xác nhận ở đâu? | **ĐÃ CHỐT 06/12:** Kế toán + SCVP **xác nhận trên khovan** (thêm vai trò); Tiêu huỷ **không duyệt, bắt buộc ảnh** |
+| Q8 | Có gồm kho CCDC không? | **ĐÃ CHỐT 06/12: không gồm CCDC** |
 | Q9 | Bắt đầu từ GĐ1 (Giao nhận tại kho) như đề xuất? | Thứ tự triển khai |
