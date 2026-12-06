@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-06 — phân tích tập trung Kho vận (chưa đổi code)
+
+**Yêu cầu nguyên văn:** "mục đích của app này là: là nơi tập trung tất cả công việc của kho vận trên tất cả các dự án hiện có về chung 1 app, chỉ cần thao tác trên app này, kho vận không cần đăng nhập app khác vẫn có đủ chức năng và công cụ. 1. Kiểm tra toàn bộ các dự án xem có các nhiệm vụ nào kho vận đang phải xử lý => lập danh sách các nhiệm vụ cần xử lý, các cảnh báo, tác vụ. => phân tích việc triển khai sang app kho vận song song 2 bên. 2. thêm chức năng giao nhận hàng tại kho theo dữ liệu tại link: (Google Sheet AppSheet hàng về kho) => thống nhất hết về 1 lần thao tác => nếu hàng về kho là hàng bảo hành => đẩy sang hệ thống bảo hành (xác nhận). nếu hàng gửi về trả hàng thì đẩy sang app đặt linh kiện. => phân tích chi tiết"
+
+**Đã làm:** rà 9 dự án trong QLBH 3T + dữ liệu production khovan (chỉ đọc) + 5.167 phiếu AppSheet; viết `PHAN_TICH_TAP_TRUNG_KHO_VAN.md` (danh sách việc / cảnh báo của Kho theo từng hệ, mức độ API đã có, nguyên tắc chạy song song, giai đoạn, thiết kế Giao nhận tại kho 1 lần thao tác, 9 câu hỏi cần chốt).
+
+**Phát hiện chính:** khovan chưa được dùng thật (0 phiếu nhập tay); app Đặt linh kiện tạm dừng đẩy sang khovan từ 27/11, app Bảo hành cũng không đẩy từ cùng ngày; AppSheet vẫn dùng ~530 phiếu/tháng.
+
+**Việc còn dở:** chờ chủ hệ thống trả lời Q1–Q9 trước khi code.
+
+---
+
 ## 2026-12-06 — v1.025
 
 **Yêu cầu nguyên văn:** "kiểm tra dự án này" → "ok fix các vấn đề, chung ta tiếp tục với dự án này"
