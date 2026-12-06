@@ -1,7 +1,7 @@
 # TỔNG HỢP LOGIC — Quản lý hàng về Kho / Điều vận (khovan)
 
 > Mô tả logic nghiệp vụ **đang chạy thật**. Khi logic đổi thì sửa đè mục tương ứng; lịch sử thay đổi ghi ở `nhat_ky_lam_viec.md`.
-> Cập nhật lần cuối: 2026-12-06 (v1.024 + bản sửa chưa deploy).
+> Cập nhật lần cuối: 2026-12-06 (v1.025).
 
 ## 1. Hệ thống là gì
 

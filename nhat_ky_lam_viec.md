@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-06 — sau v1.024 (chưa deploy)
+## 2026-12-06 — v1.025
 
 **Yêu cầu nguyên văn:** "kiểm tra dự án này" → "ok fix các vấn đề, chung ta tiếp tục với dự án này"
 
@@ -18,7 +18,7 @@
 
 **Việc còn dở:**
 - ~~Repo chưa có remote~~ → đã tạo repo public `github.com/ETX87/khovan`, thêm remote `etx87`, đẩy `master` + tag (chủ hệ thống duyệt "Tạo repo public"). Chưa có `origin`.
-- Bản sửa `work_url` chưa deploy (production vẫn v1.024).
+- ~~Bản sửa `work_url` chưa deploy~~ → đã deploy v1.025 qua `npm run release`, `/health` trả 1.025, kiểm tra bản build khớp production.
 - `ALLOWED_EMAIL_DOMAINS` không có tác dụng (mọi tài khoản mới đều chờ duyệt) — cần chốt giữ hay bỏ.
 - Giao diện chưa theo các quy tắc UI chung mới (bảng kiểu Excel, lọc chọn nhiều, phong cách Apple, khung 3 cột).
 - Chưa có cơ chế migration schema cho D1.
