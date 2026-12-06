@@ -1,0 +1,36 @@
+# NHẬT KÝ LÀM VIỆC — Quản lý hàng về Kho (khovan)
+
+> Mỗi đợt 1 mục, mới nhất ở trên. Chỉ ghi thêm, không xoá mục cũ.
+
+---
+
+## 2026-12-06 — sau v1.024 (chưa deploy)
+
+**Yêu cầu nguyên văn:** "kiểm tra dự án này" → "ok fix các vấn đề, chung ta tiếp tục với dự án này"
+
+**Đã làm:**
+- Rà toàn bộ dự án: cây git sạch, typecheck backend + frontend qua, production `/health` = v1.024 khớp `VERSION`.
+- Máy hiện tại: thêm thư mục repo vào `safe.directory` của Git (thư mục thuộc tài khoản Windows khác nên Git từ chối chạy, kéo theo `npm run release` dừng ngay bước kiểm tra git).
+- Chi tiết đơn (`frontend/src/pages/Shipments/Detail.tsx`): link "Mở & xử lý trên hệ gốc" chỉ hiện khi `work_url` bắt đầu bằng `http://` / `https://`.
+- Tạo bộ tài liệu tổng hợp: `TONG_HOP_LOGIC.md`, `nhat_ky_lam_viec.md`, `SRS_tong_hop.md` (dựng từ code + README + lịch sử git).
+
+**Kiểm thử:** typecheck backend (`tsc --noEmit`) + frontend (`tsc -b`) qua. Chưa chạy thử giao diện (cần đăng nhập Google + dữ liệu thật).
+
+**Việc còn dở:**
+- Repo chưa có remote `origin` / `etx87`, chưa có repo trên GitHub ETX87 → chưa đẩy được, chờ chủ hệ thống quyết.
+- Bản sửa `work_url` chưa deploy (production vẫn v1.024).
+- `ALLOWED_EMAIL_DOMAINS` không có tác dụng (mọi tài khoản mới đều chờ duyệt) — cần chốt giữ hay bỏ.
+- Giao diện chưa theo các quy tắc UI chung mới (bảng kiểu Excel, lọc chọn nhiều, phong cách Apple, khung 3 cột).
+- Chưa có cơ chế migration schema cho D1.
+
+---
+
+## 2026-09-05 → 2026-09-10 — v1.000 → v1.024 (dựng lại từ lịch sử git)
+
+- **09-05:** Khởi tạo hệ thống (Worker + D1 + KV + React). Gộp deploy về 1 Worker `khovan.dichvu3t.workers.dev`. Script release (commit trước deploy, +0.001 version). Đọc quyền từ DB mỗi request. Service worker network-first.
+- **09-06:** Quét camera / nhập nhanh mã khi nhận hàng. Rà bảo mật/ổn định: chống trùng đơn, gia hạn phiên, chống bấm trùng.
+- **09-07:** Icon + gam màu cam mới. Tách quyền tạo / phản hồi ticket. Giao diện card + thanh tab đáy trên mobile, màn quét mã toàn màn hình. Trang Báo cáo tháng (cuốn chiếu). Danh sách Người gửi (KTV đồng bộ + tự thêm). Nhận đồng bộ KTV `/api/partner/sync/ktv`; tra cứu ngược qua Service Binding. Sửa lỗi release deploy nhầm bản cũ trên Windows.
+- **09-08:** Nguyên tắc "Kho chỉ thao tác qua app kho vận": gọi ngược API hệ gốc khi Kho nhận/gửi (BH-, TR-, PXK-). Chuẩn hoá hành động Kho Luồng B, tích hợp Luồng C (`TRA-`, trạng thái `qc_rejected`). Nhiều sửa lỗi mobile (tràn ngang, auto-zoom, dropdown dài).
+- **09-09:** Nhận diện tiền tố PXK mới `PMH-/PCN-/PTL-`. Nhận `work_url` từ hệ gốc, hiện link "Mở & xử lý trên hệ gốc". Hệ gốc báo `received` / `handed_over` về.
+- **09-10 (v1.024):** Tạm ẩn nút thao tác của Kho cho họ PXK, chuyển sang xử lý qua link `work_url` (khovan thành trung gian tiếp nhận thông tin). BH-/TR- giữ nút cũ vì suachua chưa gửi `work_url`.
+- Ghi chú: thiếu tag `v1.023` — lần release đó không hoàn tất bước kiểm tra sau deploy; v1.024 deploy thành công.

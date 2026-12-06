@@ -215,6 +215,9 @@ export default function ShipmentDetail() {
     const senderInfo = shipment.sender_info ? JSON.parse(shipment.sender_info) : null;
     loaiDon = senderInfo?.loai_don ?? null;
     workUrl = senderInfo?.work_url ?? null;
+    // Chi chap nhan link http(s) - he ngoai gui gi cung hien thanh nut bam, nen chan cac
+    // scheme khac (javascript:, data:...) de khong chay ma la khi Kho bam vao.
+    if (typeof workUrl !== "string" || !/^https?:\/\//i.test(workUrl.trim())) workUrl = null;
   } catch {
     loaiDon = null;
     workUrl = null;
