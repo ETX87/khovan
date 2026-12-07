@@ -1,0 +1,139 @@
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  apiGiaoNhan, DOI_TUONG_NHAN, HANG_NHAN, PHUONG_AN_NHAN, TINH_TRANG_NHAN, TRANG_THAI_NHAN, type PhieuDong,
+} from "../../api/giaoNhan";
+import { useAuth, hasPermission } from "../../context/AuthContext";
+import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
+import { BangDemo, type CotBang } from "../../gd/Bang";
+import { ThanhViec } from "../../components/ThanhViec";
+
+// Giờ VN (+7) từ ISO UTC.
+export const gioVN = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 16).replace("T", " ") : "");
+const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
+
+// Bộ lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /canh-bao.
+const LOC: Record<string, { l: string; f: (r: PhieuDong) => boolean }> = {
+  loi: { l: "Lỗi cần bổ sung", f: (r) => r.trang_thai === "loi" },
+  cho_day: { l: "Chưa đẩy được", f: (r) => r.trang_thai === "cho_day" },
+  thieu_ma: { l: "Thiếu mã thùng", f: (r) => r.thieu_ma_thung === 1 },
+  cho_ke_toan: { l: "Chờ Kế toán xác nhận", f: (r) => r.source_type === "giao_nhan" && r.phuong_an === "ke_toan_nhap_kho" && r.xac_nhan_tt === "pending" },
+  cho_scvp: { l: "Chờ SCVP xác nhận", f: (r) => r.source_type === "giao_nhan" && r.phuong_an === "scvp" && r.xac_nhan_tt === "pending" },
+};
+
+/**
+ * DANH SÁCH PHIẾU GIAO NHẬN (07/12/2026) — bảng Excel dùng chung (BangDemo): lọc / sắp xếp trên tiêu đề cột, chọn nhiều, xuất Excel.
+ * Gồm phiếu tạo trên khovan + phiếu chuyển từ AppSheet (chốt Q3). Kế toán / SCVP tick nhiều phiếu → xác nhận hàng loạt ở thanh việc.
+ */
+export default function DanhSach() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [sp, setSp] = useSearchParams();
+  const loc = sp.get("loc") ?? "";
+  const [khoang, setKhoang] = useState<"90" | "365" | "all">("90");
+  const tu = khoang === "all" ? "2000-01-01" : new Date(Date.now() - Number(khoang) * 86400_000).toISOString().slice(0, 10);
+  const ds = useQuery({ queryKey: ["giao-nhan-ds", tu], queryFn: () => apiGiaoNhan.ds(tu) });
+  const [chon, setChon] = useState<Set<string | number>>(new Set());
+  const [moXn, setMoXn] = useState<null | "xac_nhan" | "tu_choi">(null);
+  const [maXn, setMaXn] = useState("");
+  const [ghiChuXn, setGhiChuXn] = useState("");
+
+  const dong = useMemo(() => {
+    const all = ds.data?.phieu ?? [];
+    return LOC[loc] ? all.filter(LOC[loc].f) : all;
+  }, [ds.data, loc]);
+
+  useThanhTren({
+    tieuDe: LOC[loc]?.l ?? "Phiếu giao nhận",
+    phu: loc ? "Giao nhận" : undefined,
+    sau: <div className="seg">{([["90", "90 ngày"], ["365", "1 năm"], ["all", "Tất cả"]] as const).map(([k, l]) =>
+      <button key={k} className={khoang === k ? "on" : ""} onClick={() => setKhoang(k)}>{l}</button>)}</div>,
+  }, [loc, khoang]);
+
+  const cot: CotBang<PhieuDong>[] = [
+    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.appsheet_id ?? r.order_code, r: (r) => <b>{r.appsheet_id ?? r.order_code}</b> },
+    { k: "ngay", l: "Ngày nhận", t: "date", v: (r) => ngayVNIso(r.created_at), r: (r) => gioVN(r.created_at), m: "meta" },
+    { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_NHAN[r.trang_thai]?.[0] ?? r.trang_thai,
+      r: (r) => { const [l, c] = TRANG_THAI_NHAN[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge b-${c === "ok" ? "ok" : c === "red" ? "err" : "warn"}`}>{l}</span>; } },
+    { k: "phuong_an", l: "Phương án", t: "set", v: (r) => (r.phuong_an ? PHUONG_AN_NHAN[r.phuong_an] : "") },
+    { k: "loai_doi_tuong", l: "Đối tượng", t: "set", v: (r) => DOI_TUONG_NHAN[r.loai_doi_tuong ?? ""] ?? "" },
+    { k: "sender_name", l: "Người gửi", t: "text", m: "sub", v: (r) => r.sender_name ?? "" },
+    { k: "goods_type", l: "Hàng", t: "set", v: (r) => HANG_NHAN[r.goods_type ?? ""] ?? "" },
+    { k: "item_condition", l: "Tình trạng", t: "set", v: (r) => TINH_TRANG_NHAN[r.item_condition ?? ""] ?? "" },
+    { k: "brand_name", l: "Nhãn hàng", t: "set", v: (r) => r.brand_name ?? "" },
+    { k: "so_thung", l: "Số thùng", t: "num", al: "r", v: (r) => r.so_thung ?? 0 },
+    { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "" },
+    { k: "carrier_name", l: "ĐVVC", t: "set", v: (r) => r.carrier_name ?? "" },
+    { k: "tracking_code", l: "Mã vận chuyển", t: "text", v: (r) => r.tracking_code ?? "" },
+    { k: "shipping_cost", l: "Chi phí", t: "num", al: "r", v: (r) => r.shipping_cost ?? 0 },
+    { k: "nguoi_nhan", l: "Kho nhận", t: "set", v: (r) => r.nguoi_nhan ?? r.nguoi_nhan_email ?? "" },
+    { k: "xac_nhan_boi", l: "Bên nhận xác nhận", t: "text", v: (r) => r.xac_nhan_boi ?? "" },
+    { k: "ma_xac_nhan", l: "Mã xác nhận", t: "text", v: (r) => r.ma_xac_nhan ?? "" },
+    { k: "toc_do", l: "Tốc độ", t: "set", v: (r) => tocDo(r) },
+    { k: "theo_doi_xac", l: "Theo dõi xác", t: "set", v: (r) => (r.theo_doi_xac ? "Có" : "Không") },
+    { k: "mien", l: "Miền", t: "set", v: (r) => r.mien ?? "" },
+    { k: "so_anh", l: "Ảnh", t: "num", al: "r", v: (r) => r.so_anh },
+    { k: "note", l: "Ghi chú", t: "text", v: (r) => r.note ?? r.ly_do_tieu_huy ?? "", r: (r) => <span className="o-gon" title={r.note ?? ""}>{r.note ?? r.ly_do_tieu_huy ?? ""}</span> },
+    { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.source_type === "appsheet" ? "AppSheet (cũ)" : "khovan") },
+  ];
+
+  const laKT = hasPermission(user, "giao_nhan:xac_nhan_ke_toan");
+  const laSCVP = hasPermission(user, "giao_nhan:xac_nhan_scvp");
+  const choToi = dong.filter((r) => r.xac_nhan_tt === "pending" && ((r.phuong_an === "ke_toan_nhap_kho" && laKT) || (r.phuong_an === "scvp" && laSCVP)));
+  const daChon = choToi.filter((r) => chon.has(r.id));
+
+  async function xacNhanLoat() {
+    if (!moXn) return;
+    if (moXn === "tu_choi" && !ghiChuXn.trim()) { toast("Nhập lý do từ chối"); return; }
+    let ok = 0; const loi: string[] = [];
+    for (const r of daChon) {
+      try { await apiGiaoNhan.xacNhan(r.id, { ket_qua: moXn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChuXn.trim() || undefined }); ok++; }
+      catch (e) { loi.push(`${r.order_code}: ${(e as Error).message}`); }
+    }
+    toast(`Đã ${moXn === "xac_nhan" ? "xác nhận" : "từ chối"} ${ok} phiếu${loi.length ? ` · ${loi.length} lỗi` : ""}`);
+    if (loi.length) alert(loi.join("\n"));
+    setMoXn(null); setMaXn(""); setGhiChuXn(""); setChon(new Set());
+    qc.invalidateQueries({ queryKey: ["giao-nhan-ds"] }); qc.invalidateQueries({ queryKey: ["giao-nhan-canh-bao"] });
+  }
+
+  return (
+    <div className="gd-p">
+      {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
+      {ds.isLoading ? <div className="empty">Đang tải…</div> : (
+        <BangDemo id="giao-nhan-ds" cot={cot} dong={dong} tieuDe="Phiếu giao nhận" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
+          chon={choToi.length ? chon : undefined} onChon={choToi.length ? setChon : undefined}
+          bam={(r) => nav(`/giao-nhan/${r.id}`)} tenFile="phieu-giao-nhan"
+          anMacDinh={["item_condition", "carrier_name", "shipping_cost", "theo_doi_xac", "mien", "so_anh", "ma_xac_nhan", "xac_nhan_boi", "nguon"]}
+          trong="Chưa có phiếu nào trong khoảng này" />
+      )}
+      {choToi.length > 0 ? (
+        <ThanhViec buoc={daChon.length ? `${daChon.length} phiếu đã chọn` : "Chờ tôi xác nhận"} buocXanh={daChon.length > 0} vaiTro={laKT ? "Kế toán" : "SCVP"}
+          moTa={daChon.length ? "Xác nhận / từ chối các phiếu đã tick" : `${choToi.length} phiếu chờ — tick để xác nhận hàng loạt, hoặc bấm 1 dòng`}
+          chinh={daChon.length ? { label: "Xác nhận", onClick: () => setMoXn("xac_nhan") } : null}
+          phu={daChon.length ? [{ label: "Từ chối", onClick: () => setMoXn("tu_choi"), nguyHiem: true }] : []} />
+      ) : hasPermission(user, "giao_nhan:nhan") ? (
+        <ThanhViec buoc="Giao nhận" vaiTro="Kho" moTa={`${dong.length} phiếu`} chinh={{ label: "+ Nhận hàng", onClick: () => nav("/giao-nhan/nhan-hang") }} />
+      ) : null}
+      {moXn && (
+        <TamTruot tieuDe={`${moXn === "xac_nhan" ? "Xác nhận" : "Từ chối"} ${daChon.length} phiếu`} onClose={() => setMoXn(null)}
+          nutOk={moXn === "xac_nhan" ? "Xác nhận" : "Từ chối"} okCls={moXn === "xac_nhan" ? "pri" : "warn"} onOk={xacNhanLoat}>
+          {moXn === "xac_nhan" && <><span className="fl">Mã phiếu nhập kho / mã PO{daChon.some((r) => r.phuong_an === "ke_toan_nhap_kho") ? <span className="req"> *</span> : ""}</span>
+            <input className="inp" value={maXn} placeholder="PNK… / 3TDO-…" onChange={(e) => setMaXn(e.target.value)} style={{ marginBottom: 10 }} /></>}
+          <span className="fl">{moXn === "tu_choi" ? <>Lý do <span className="req">*</span></> : "Ghi chú"}</span>
+          <input className="inp" value={ghiChuXn} onChange={(e) => setGhiChuXn(e.target.value)} />
+        </TamTruot>
+      )}
+    </div>
+  );
+}
+
+// "Tốc độ" như AppSheet: từ lúc Kho nhận tới lúc bên nhận xác nhận, dưới / quá 24h; chưa xác nhận = tính tới hiện tại.
+function tocDo(r: PhieuDong): string {
+  if (!r.xac_nhan_tt) return "";
+  const den = r.xac_nhan_luc ? new Date(r.xac_nhan_luc).getTime() : Date.now();
+  const gio = (den - new Date(r.created_at).getTime()) / 3600_000;
+  return gio <= 24 ? "Dưới 24h" : "Quá 24h";
+}

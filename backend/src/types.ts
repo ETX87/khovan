@@ -29,6 +29,7 @@ export type SessionUser = {
   roleId: string;
   roleName: string;
   permissions: string[];
+  mien: "MB" | "MN" | null; // null = cả 2 miền (07/12/2026)
 };
 
 export type Variables = {
@@ -86,6 +87,11 @@ export type ExternalSystemRow = {
   // Secret riêng cho chiều "khovan gọi vào để THAY ĐỔI trạng thái" (routes/*, hành động
   // Kho) — tách khỏi lookup_api_key (chỉ quyền đọc) theo nguyên tắc least-privilege.
   action_api_key: string | null;
+  // Sức khoẻ kết nối (07/12/2026, migration 0002) - màn Kết nối hệ thống.
+  last_inbound_ok_at?: string | null;
+  last_outbound_ok_at?: string | null;
+  last_outbound_err?: string | null;
+  last_outbound_err_at?: string | null;
   active: number;
   created_by: string | null;
   created_at: string;
@@ -101,7 +107,7 @@ export type ShipmentRow = {
   id: string;
   order_code: string;
   export_slip_code: string | null;
-  source_type: "external_system" | "manual_receiving";
+  source_type: "external_system" | "manual_receiving" | "giao_nhan" | "appsheet";
   external_system_id: string | null;
   sender_name: string | null;
   sender_info: string | null;
@@ -124,8 +130,42 @@ export type ShipmentRow = {
   info_received_at: string;
   goods_received_at: string | null;
   goods_received_by: string | null;
-  box_status: "pending" | "received" | "handed_over" | "damaged" | "cancelled";
+  box_status: "pending" | "received" | "handed_over" | "damaged" | "cancelled" | "qc_rejected";
   raw_payload: string | null;
+  created_at: string;
+  updated_at: string;
+  // GĐ0 / GĐ1 (07/12/2026, migration 0002 + 0003)
+  luu_tru?: number;
+  loai_doi_tuong?: "ktv" | "doi_tac" | "khach_le" | null;
+  so_thung?: number | null;
+  phuong_an?: PhuongAn | null;
+  theo_doi_xac?: number;
+  mien?: "MB" | "MN" | null;
+  thieu_ma_thung?: number;
+  sender_email?: string | null;
+  sender_ma?: string | null;
+  ly_do_tieu_huy?: string | null;
+  appsheet_id?: string | null;
+  anh_appsheet?: string | null;
+};
+
+export type PhuongAn = "admin_bh" | "tra_hang" | "ke_toan_nhap_kho" | "scvp" | "tieu_huy";
+
+export type LienKetRow = {
+  id: string;
+  shipment_id: string;
+  he: "suachua" | "linhkien" | "eo";
+  ma_goc: string;
+  mo_ta: string | null;
+  sl_thuc_nhan: number | null;
+  ly_do_cham: string | null;
+  su_co: string | null;
+  trang_thai_day: "cho_day" | "da_day" | "loi_nghiep_vu" | "bo_qua";
+  lan_thu: number;
+  loi_cuoi: string | null;
+  ma_loi: string | null;
+  lan_thu_sau: string | null;
+  da_day_luc: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -138,6 +178,9 @@ export type SenderRow = {
   name: string;
   source: "ktv_sync" | "manual";
   external_ref: string | null;
+  email?: string | null;
+  gmail?: string | null;
+  khu_vuc?: string | null;
   active: number;
   created_at: string;
   updated_at: string;
@@ -165,6 +208,8 @@ export type HandoverTicketRow = {
   response_note: string | null;
   responded_at: string | null;
   responded_by: string | null;
+  ma_xac_nhan?: string | null;
+  responded_by_user_id?: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

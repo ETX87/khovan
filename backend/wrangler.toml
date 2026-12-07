@@ -27,6 +27,9 @@ run_worker_first = ["/api/*", "/health"]
 binding = "DB"
 database_name = "warehouse_db"
 database_id = "96a371c1-c541-45d8-8176-edbe7e33f53c"
+# Từ 2026-12-07: mọi thay đổi schema = 1 file trong ./migrations (0001 = baseline từ schema.sql).
+# scripts/release.mjs tự chạy `wrangler d1 migrations apply --remote` TRƯỚC khi deploy Worker.
+migrations_dir = "migrations"
 
 # Tạo bằng: wrangler kv namespace create TOKEN_CACHE
 [[kv_namespaces]]

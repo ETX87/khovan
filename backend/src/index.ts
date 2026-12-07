@@ -16,8 +16,10 @@ import partnerSync from "./routes/partner-sync";
 import departmentApi from "./routes/department-api";
 import drive from "./routes/drive";
 import reports from "./routes/reports";
+import giaoNhan from "./routes/giao-nhan";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
+import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
 
 const app = new Hono<AppEnv>();
 
@@ -43,6 +45,7 @@ app.route("/api/shipments", shipments);
 app.route("/api/lookup", lookup);
 app.route("/api/settings/drive", drive);
 app.route("/api/reports", reports);
+app.route("/api/giao-nhan", giaoNhan); // GĐ1 Giao nhận tại kho (07/12/2026)
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
@@ -78,6 +81,9 @@ export default {
       ctx.waitUntil(finalizePreviousMonth(env));
     } else {
       ctx.waitUntil(flushPendingWebhooks(env));
+      // Giao nhận tại kho (07/12/2026): đẩy lại liên kết hệ gốc đến hạn (chốt Q6) + đối chiếu Admin BH đã nhận thùng.
+      ctx.waitUntil(dayLaiDenHan(env).catch((e) => console.error("[dayLai]", e)));
+      ctx.waitUntil(doiChieuAdminBH(env).catch((e) => console.error("[doiChieuAdminBH]", e)));
     }
   },
 };

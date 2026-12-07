@@ -54,7 +54,7 @@ const EMPTY_FORM = {
 
 // Hỗ trợ quét QR/mã vạch bằng camera trình duyệt khi có BarcodeDetector (Chrome/Edge Android).
 // Nếu trình duyệt không hỗ trợ, ẩn nút quét — nhân viên vẫn nhập tay mã đơn hàng bình thường.
-function useBarcodeScanner(onDetect: (value: string) => void) {
+export function useBarcodeScanner(onDetect: (value: string) => void) {
   const [scanning, setScanning] = useState(false);
   const [supported] = useState(() => typeof window !== "undefined" && "BarcodeDetector" in window);
   const [torchSupported, setTorchSupported] = useState(false);

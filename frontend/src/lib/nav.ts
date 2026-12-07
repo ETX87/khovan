@@ -1,0 +1,37 @@
+import type { I } from "./icons";
+
+// Menu khung 3 cột (07/12/2026, skill khung-giao-dien-3t). Cột 1 = mục gốc, cột 2 = mục con.
+// dem = khoá số đếm lấy từ GET /api/giao-nhan/canh-bao (cùng nguồn với danh sách khi bấm vào).
+export interface NavCon { to: string; label: string; icon: keyof typeof I; dem?: string; mau?: "red" | "cam"; nhom?: string; quyen?: string[] }
+export interface NavItem { to: string; label: string; icon: keyof typeof I; children?: NavCon[]; quyen?: string[]; day?: boolean }
+
+export const NAV: NavItem[] = [
+  { to: "/", label: "Tổng quan", icon: "home" },
+  {
+    to: "/giao-nhan", label: "Giao nhận", icon: "clipboard",
+    quyen: ["giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"],
+    children: [
+      { to: "/giao-nhan/nhan-hang", label: "Nhận hàng", icon: "plus", nhom: "Kho làm", quyen: ["giao_nhan:nhan"] },
+      { to: "/giao-nhan?loc=loi", label: "Lỗi cần bổ sung", icon: "x", dem: "loi", mau: "red", quyen: ["giao_nhan:nhan"] },
+      { to: "/giao-nhan?loc=cho_day", label: "Chưa đẩy được", icon: "refresh", dem: "cho_day", mau: "red", quyen: ["giao_nhan:nhan"] },
+      { to: "/giao-nhan?loc=thieu_ma", label: "Thiếu mã thùng", icon: "tag", dem: "thieu_ma", mau: "cam", quyen: ["giao_nhan:nhan"] },
+      { to: "/giao-nhan?loc=cho_ke_toan", label: "Chờ Kế toán", icon: "check", dem: "cho_ke_toan", mau: "cam", nhom: "Chờ xác nhận" },
+      { to: "/giao-nhan?loc=cho_scvp", label: "Chờ SCVP", icon: "check", dem: "cho_scvp", mau: "cam" },
+      { to: "/giao-nhan", label: "Tất cả phiếu", icon: "list", nhom: "Tra cứu" },
+    ],
+  },
+  { to: "/shipments", label: "Đơn hàng", icon: "file", quyen: ["shipments:read"] },
+  { to: "/reports", label: "Báo cáo", icon: "trend", quyen: ["reports:view"] },
+  {
+    to: "/settings", label: "Cài đặt", icon: "gear", quyen: ["*"],
+    children: [
+      { to: "/settings/external-systems", label: "Kết nối hệ thống", icon: "shield" },
+      { to: "/settings/users", label: "Người dùng", icon: "users" },
+      { to: "/settings/departments", label: "Phòng ban", icon: "grid" },
+      { to: "/settings/partners", label: "Đối tác", icon: "user" },
+      { to: "/settings/senders", label: "Người gửi", icon: "send" },
+      { to: "/settings/brands", label: "Nhãn hàng", icon: "tag" },
+      { to: "/settings/drive", label: "Google Drive", icon: "upload" },
+    ],
+  },
+];

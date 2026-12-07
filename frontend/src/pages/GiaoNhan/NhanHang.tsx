@@ -1,0 +1,325 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../api/client";
+import {
+  apiGiaoNhan, DVVC, PHUONG_AN_NHAN, type DongTra, type KetQuaTra, type LienKet, type LienKetGui, type PhuongAn, type ThungBH,
+} from "../../api/giaoNhan";
+import { useAuth } from "../../context/AuthContext";
+import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
+import { ThanhViec } from "../../components/ThanhViec";
+import SearchableSelect from "../../components/SearchableSelect";
+import { useBarcodeScanner } from "../Shipments/Receive";
+
+/**
+ * NHẬN HÀNG — Giao nhận tại kho 1 lần thao tác (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho").
+ * Quét / nhập mã (thùng BH-, TRA-, mã vận đơn) hoặc chọn KTV → khovan tra app Bảo hành + app Đặt LK → tick thùng → điền form → "Nhận hàng".
+ * Phương án tự gợi ý theo thùng đã tick (BH- → Giao Admin BH, TRA- → Trả hàng), đổi tay được khi không tick thùng nào.
+ */
+type DoiTuong = "ktv" | "doi_tac" | "khach_le";
+const SEG_DT: [DoiTuong, string][] = [["ktv", "KTV"], ["doi_tac", "Đối tác"], ["khach_le", "Khách lẻ"]];
+const PA_TAY: PhuongAn[] = ["admin_bh", "ke_toan_nhap_kho", "scvp", "tieu_huy"];
+
+type ChonBH = { t: ThungBH; lyDoCham: string; suCo: string };
+type ChonTra = { d: DongTra; sl: number; lyDoId: string };
+
+export default function NhanHang() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  useThanhTren({ tieuDe: "Nhận hàng", phu: "Giao nhận tại kho" }, []);
+
+  const senders = useQuery({ queryKey: ["senders"], queryFn: () => api.senders.list() });
+  const brands = useQuery({ queryKey: ["brands"], queryFn: () => api.brands.list() });
+  const partners = useQuery({ queryKey: ["partners"], queryFn: () => api.partners.list() });
+  const lyDoLk = useQuery({ queryKey: ["ly-do-cham-lk"], queryFn: apiGiaoNhan.lyDoChamLk, staleTime: 600_000 });
+
+  const [ma, setMa] = useState("");
+  const [dangTra, setDangTra] = useState(false);
+  const [ketQua, setKetQua] = useState<KetQuaTra | null>(null);
+  const [doiTuong, setDoiTuong] = useState<DoiTuong>("ktv");
+  const [ktvMa, setKtvMa] = useState("");
+  const [tenGui, setTenGui] = useState("");
+  const [partnerId, setPartnerId] = useState("");
+  const [chonBH, setChonBH] = useState<Record<string, ChonBH>>({});
+  const [chonTra, setChonTra] = useState<Record<string, ChonTra>>({});
+  const [paTay, setPaTay] = useState<PhuongAn>("admin_bh");
+  const [thieuMa, setThieuMa] = useState(false);
+  const [hang, setHang] = useState<"may" | "linh_kien">("linh_kien");
+  const [tinhTrang, setTinhTrang] = useState<"cu" | "moi" | "xac">("cu");
+  const [brandId, setBrandId] = useState("");
+  const [soThung, setSoThung] = useState(1);
+  const [dvvc, setDvvc] = useState("VT post");
+  const [maVc, setMaVc] = useState("");
+  const [chiPhi, setChiPhi] = useState("");
+  const [maPo, setMaPo] = useState("");
+  const [ghiChu, setGhiChu] = useState("");
+  const [theoDoiXac, setTheoDoiXac] = useState(false);
+  const [lyDoHuy, setLyDoHuy] = useState("");
+  const [anh, setAnh] = useState<File[]>([]);
+  const [dangGui, setDangGui] = useState(false);
+  const [xong, setXong] = useState<null | { id: string; order_code: string; lien_ket: LienKet[]; loiAnh: string | null }>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const ktvOpts = useMemo(() => (senders.data?.senders ?? []).filter((s) => s.source === "ktv_sync" && s.active && s.external_ref)
+    .map((s) => ({ value: s.external_ref!, label: `${s.name} (${s.external_ref})` })), [senders.data]);
+  const brandOpts = useMemo(() => (brands.data?.brands ?? []).filter((b) => b.active).map((b) => ({ value: b.id, label: b.name })), [brands.data]);
+  const partnerOpts = useMemo(() => (partners.data?.partners ?? []).filter((p) => p.active).map((p) => ({ value: p.id, label: p.name })), [partners.data]);
+  useEffect(() => { if (!brandId && brandOpts.length) setBrandId(brandOpts.find((b) => b.label.toLowerCase() === "karofi")?.value ?? brandOpts[0].value); }, [brandOpts, brandId]);
+
+  const coBH = Object.keys(chonBH).length > 0;
+  const coTra = Object.keys(chonTra).length > 0;
+  const phuongAn: PhuongAn = coBH ? "admin_bh" : coTra ? "tra_hang" : paTay;
+
+  // Tra cứu theo mã quét / gõ
+  async function traMa(giaTri?: string) {
+    const q = (giaTri ?? ma).trim();
+    if (q.length < 2) return;
+    setDangTra(true);
+    try {
+      const kq = await apiGiaoNhan.traCuu(q);
+      setKetQua(kq);
+      if (kq.trung?.length) toast(`Mã ${q} đã được nhận ở phiếu ${kq.trung[0].order_code}`);
+      // khớp đúng 1 thùng → tick sẵn + điền KTV
+      const bhKhop = kq.thung.filter((t) => t.id.toUpperCase() === q.toUpperCase() || (t.ma_van_don ?? "").toUpperCase() === q.toUpperCase());
+      const traKhop = kq.tra_hang.filter((d) => d.ma_thung_tra.toUpperCase() === q.toUpperCase());
+      if (bhKhop.length === 1) { tickBH(bhKhop[0], true); datKtv(bhKhop[0].ma_ktv, bhKhop[0].ten_ktv); if (bhKhop[0].ma_van_don) setMaVc(bhKhop[0].ma_van_don); }
+      else if (traKhop.length === 1) { tickTra(traKhop[0], true); datKtv(traKhop[0].ma_ktv, traKhop[0].ten_ktv); }
+      else if (!kq.thung.length && !kq.tra_hang.length) setMaVc(q);
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setDangTra(false);
+    }
+  }
+  function datKtv(maKtv: string | null, ten: string | null) {
+    setDoiTuong("ktv");
+    if (maKtv) setKtvMa(maKtv);
+    if (ten) setTenGui(ten);
+  }
+  // Chọn KTV → tải mọi thùng BH đang gửi + dòng TRA chờ Kho của KTV đó (chốt Q5)
+  useEffect(() => {
+    if (doiTuong !== "ktv" || !ktvMa) return;
+    let huy = false;
+    apiGiaoNhan.viecCuaKtv(ktvMa).then((kq) => { if (!huy) setKetQua((cu) => gop(cu, kq)); }).catch((e) => toast((e as Error).message));
+    const s = ktvOpts.find((o) => o.value === ktvMa);
+    if (s) setTenGui(s.label.replace(/ \([^)]*\)$/, ""));
+    return () => { huy = true; };
+  }, [ktvMa, doiTuong]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function tickBH(t: ThungBH, bat: boolean) {
+    setChonBH((cu) => { const m = { ...cu }; if (bat) m[t.id] = m[t.id] ?? { t, lyDoCham: "", suCo: "" }; else delete m[t.id]; return m; });
+    if (bat) setThieuMa(false);
+  }
+  function tickTra(d: DongTra, bat: boolean) {
+    setChonTra((cu) => { const m = { ...cu }; if (bat) m[d.ma_thung_tra] = m[d.ma_thung_tra] ?? { d, sl: d.so_luong_thuc_xuat ?? d.so_luong_de_xuat, lyDoId: "" }; else delete m[d.ma_thung_tra]; return m; });
+  }
+
+  const scanner = useBarcodeScanner((v) => { setMa(v); traMa(v); });
+
+  function lamMoi() {
+    setMa(""); setKetQua(null); setChonBH({}); setChonTra({}); setKtvMa(""); setTenGui(""); setPartnerId(""); setThieuMa(false);
+    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setXong(null);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  }
+
+  function kiemTra(): string | null {
+    if (!tenGui.trim()) return "Chọn / nhập người gửi";
+    if (!brandId) return "Chọn nhãn hàng";
+    if (soThung < 1) return "Số thùng phải ≥ 1";
+    if (!anh.length) return "Chụp / chọn ít nhất 1 ảnh kiện hàng";
+    if (phuongAn === "admin_bh" && !coBH && !thieuMa) return "Hàng bảo hành: tick thùng của KTV, hoặc tích \"Chưa có mã thùng\"";
+    if (phuongAn === "tieu_huy" && !lyDoHuy.trim()) return "Tiêu huỷ: nhập lý do";
+    for (const c of Object.values(chonBH)) if (c.t.qua_han && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
+    for (const c of Object.values(chonTra)) if (c.d.qua_han && !c.lyDoId) return `Thùng ${c.d.ma_thung_tra} quá hạn — chọn lý do chậm`;
+    return null;
+  }
+
+  async function nhanHang() {
+    const loi = kiemTra();
+    if (loi) { toast(loi); return; }
+    setDangGui(true);
+    try {
+      const lienKet: LienKetGui[] = [
+        ...Object.values(chonBH).map((c): LienKetGui => ({
+          he: "suachua", ma_goc: c.t.id, mo_ta: `${c.t.ten_ktv ?? c.t.nguoi_tao} · ${c.t.so_don} đơn / ${c.t.so_lk} LK`,
+          ly_do_cham: c.lyDoCham.trim() || undefined, su_co: c.suCo.trim() ? { ly_do: c.suCo.trim() } : undefined,
+        })),
+        ...Object.values(chonTra).map((c): LienKetGui => ({
+          he: "linhkien", ma_goc: c.d.ma_thung_tra, mo_ta: `${c.d.ma_lk} ${c.d.ten_lk_snapshot} ×${c.d.so_luong_de_xuat}`,
+          sl_thuc_nhan: c.sl, ly_do_cham_id: c.lyDoId ? Number(c.lyDoId) : undefined,
+        })),
+      ];
+      const kq = await apiGiaoNhan.tao({
+        loai_doi_tuong: doiTuong, sender_name: tenGui.trim(), sender_ma: doiTuong === "ktv" ? ktvMa || undefined : undefined,
+        partner_id: doiTuong === "doi_tac" ? partnerId || undefined : undefined, goods_type: hang, item_condition: tinhTrang, brand_id: brandId,
+        so_thung: soThung, phuong_an: phuongAn, theo_doi_xac: theoDoiXac, carrier_name: dvvc || undefined, tracking_code: maVc.trim() || undefined,
+        shipping_cost: chiPhi ? Number(chiPhi) : undefined, po_eo_code: maPo.trim() || undefined, note: ghiChu.trim() || undefined,
+        mien: user?.mien ?? undefined, ly_do_tieu_huy: phuongAn === "tieu_huy" ? lyDoHuy.trim() : undefined,
+        thieu_ma_thung: phuongAn === "admin_bh" && !coBH ? true : undefined, lien_ket: lienKet,
+      });
+      // Ảnh tải sau khi có phiếu (Google Drive) — lỗi ảnh không làm mất phiếu.
+      let loiAnh: string | null = null;
+      for (const f of anh) {
+        try { await apiGiaoNhan.taiAnh(kq.id, f); } catch (e) { loiAnh = (e as Error).message; }
+      }
+      setXong({ ...kq, loiAnh });
+      qc.invalidateQueries({ queryKey: ["giao-nhan-canh-bao"] });
+      qc.invalidateQueries({ queryKey: ["giao-nhan-ds"] });
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setDangGui(false);
+    }
+  }
+
+  const tenPA = PHUONG_AN_NHAN[phuongAn];
+  const soLienKet = Object.keys(chonBH).length + Object.keys(chonTra).length;
+
+  return (
+    <div className="gd-p">
+      {/* 1. Quét / nhập mã */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>1 · Quét hoặc nhập mã</h3><div className="sp" />
+          <span className="muted" style={{ fontSize: 12.5 }}>Mã thùng BH- / TRA-, mã vận đơn</span></div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input ref={inputRef} className="inp" style={{ flex: "1 1 220px" }} autoFocus value={ma} placeholder="Quét / gõ mã rồi Enter"
+            onChange={(e) => setMa(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") traMa(); }} />
+          <button className="btn" disabled={dangTra || ma.trim().length < 2} onClick={() => traMa()}>{dangTra ? "Đang tra…" : "Tra cứu"}</button>
+          {scanner.supported && <button className="btn" onClick={() => scanner.start()}>📷 Quét</button>}
+        </div>
+        {ketQua?.loi.suachua && <div className="note" style={{ marginTop: 10 }}>App Bảo hành: {ketQua.loi.suachua}</div>}
+        {ketQua?.loi.linhkien && <div className="note" style={{ marginTop: 10 }}>App Đặt linh kiện: {ketQua.loi.linhkien}</div>}
+        {ketQua?.trung?.length ? <div className="note" style={{ marginTop: 10 }}>⚠ Mã này đã nhận ở phiếu{" "}
+          {ketQua.trung.map((t) => <button key={t.id} className="lnk" onClick={() => nav(`/giao-nhan/${t.id}`)}>{t.order_code}</button>)}</div> : null}
+      </div>
+
+      {/* 2. Người gửi */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>2 · Người gửi</h3><div className="sp" />
+          <div className="seg">{SEG_DT.map(([k, l]) => <button key={k} className={doiTuong === k ? "on" : ""} onClick={() => { setDoiTuong(k); if (k !== "ktv") { setKtvMa(""); setChonBH({}); setChonTra({}); } }}>{l}</button>)}</div></div>
+        <div className="fg">
+          {doiTuong === "ktv" && <div className="w2"><span className="fl">KTV <span className="req">*</span></span>
+            <SearchableSelect options={ktvOpts} value={ktvMa} onChange={setKtvMa} placeholder="Tìm tên / mã KTV" /></div>}
+          {doiTuong === "doi_tac" && <div><span className="fl">Đối tác (danh mục)</span>
+            <SearchableSelect options={partnerOpts} value={partnerId} onChange={(v) => { setPartnerId(v); const p = partnerOpts.find((o) => o.value === v); if (p) setTenGui(p.label); }} /></div>}
+          {doiTuong !== "ktv" && <div className={doiTuong === "doi_tac" ? "" : "w2"}><span className="fl">Tên người gửi <span className="req">*</span></span>
+            <input className="inp" value={tenGui} onChange={(e) => setTenGui(e.target.value)} placeholder="Tên hãng / đối tác / khách" /></div>}
+        </div>
+      </div>
+
+      {/* 3. Thùng đang chờ Kho (tick) */}
+      {ketQua && (ketQua.thung.length > 0 || ketQua.tra_hang.length > 0 || doiTuong === "ktv") && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="fhead"><h3>3 · Thùng đang chờ Kho nhận</h3><div className="sp" /><span className="badge">{soLienKet} đã chọn</span></div>
+          {!ketQua.thung.length && !ketQua.tra_hang.length && <div className="muted" style={{ fontSize: 13 }}>Không có thùng BH / TRA nào đang chờ Kho{ktvMa ? " của KTV này" : ""}.</div>}
+          {ketQua.thung.map((t) => { const c = chonBH[t.id]; return (
+            <div key={t.id} style={{ borderTop: "1px solid var(--line)", padding: "9px 0" }}>
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
+                <input type="checkbox" checked={!!c} onChange={(e) => tickBH(t, e.target.checked)} style={{ marginTop: 3 }} />
+                <span style={{ flex: 1 }}><b>{t.id}</b> <span className="badge b-info">Bảo hành</span>{t.qua_han && <span className="badge b-err" style={{ marginLeft: 4 }}>Quá SLA</span>}
+                  {t.kho_tc_lan > 0 && <span className="badge b-warn" style={{ marginLeft: 4 }}>Từng bị từ chối {t.kho_tc_lan} lần</span>}
+                  <div className="muted" style={{ fontSize: 12.5 }}>{t.ten_ktv ?? t.nguoi_tao} · {t.so_don} đơn / {t.so_lk} LK · gửi {t.ngay_gui?.slice(0, 16)}
+                    {t.don_vi_van_chuyen ? ` · ${t.don_vi_van_chuyen}` : ""}{t.ma_van_don ? ` · ${t.ma_van_don}` : ""}{t.mien ? ` · ${t.mien}` : ""}</div></span>
+              </label>
+              {c && <div className="fg" style={{ marginTop: 8, paddingLeft: 26 }}>
+                {t.qua_han && <div className="w2"><span className="fl">Lý do chậm <span className="req">*</span></span>
+                  <input className="inp" value={c.lyDoCham} onChange={(e) => setChonBH((m) => ({ ...m, [t.id]: { ...c, lyDoCham: e.target.value } }))} /></div>}
+                <div className={t.qua_han ? "" : "w2"}><span className="fl">Báo sự cố (nếu có)</span>
+                  <input className="inp" value={c.suCo} placeholder="Móp, ướt, thiếu…" onChange={(e) => setChonBH((m) => ({ ...m, [t.id]: { ...c, suCo: e.target.value } }))} /></div>
+              </div>}
+            </div>); })}
+          {ketQua.tra_hang.map((d) => { const c = chonTra[d.ma_thung_tra]; return (
+            <div key={d.ma_thung_tra} style={{ borderTop: "1px solid var(--line)", padding: "9px 0" }}>
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
+                <input type="checkbox" checked={!!c} onChange={(e) => tickTra(d, e.target.checked)} style={{ marginTop: 3 }} />
+                <span style={{ flex: 1 }}><b>{d.ma_thung_tra}</b> <span className="badge b-warn">Trả hàng</span>{d.qua_han && <span className="badge b-err" style={{ marginLeft: 4 }}>Quá hạn</span>}
+                  <div className="muted" style={{ fontSize: 12.5 }}>{d.ten_ktv ?? d.nguoi_tao} · {d.ma_lk} {d.ten_lk_snapshot} × {d.so_luong_de_xuat}</div></span>
+              </label>
+              {c && <div className="fg" style={{ marginTop: 8, paddingLeft: 26 }}>
+                <div><span className="fl">SL thực nhận</span>
+                  <input className="inp" type="number" min={1} value={c.sl} onChange={(e) => setChonTra((m) => ({ ...m, [d.ma_thung_tra]: { ...c, sl: Math.max(1, Number(e.target.value) || 1) } }))} /></div>
+                {d.qua_han && <div className="w2"><span className="fl">Lý do chậm <span className="req">*</span></span>
+                  <select className="inp" value={c.lyDoId} onChange={(e) => setChonTra((m) => ({ ...m, [d.ma_thung_tra]: { ...c, lyDoId: e.target.value } }))}>
+                    <option value="">— Chọn —</option>{(lyDoLk.data?.ly_do ?? []).map((x) => <option key={x.id} value={x.id}>{x.ten_ly_do}</option>)}</select></div>}
+              </div>}
+            </div>); })}
+        </div>
+      )}
+
+      {/* 4. Thông tin kiện + phương án */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>4 · Thông tin kiện hàng</h3><div className="sp" /><span className="badge b-info">{tenPA}</span></div>
+        {!coBH && !coTra && <div style={{ marginBottom: 12 }}><span className="fl">Phương án xử lý</span>
+          <div className="seg" style={{ flexWrap: "wrap" }}>{PA_TAY.map((k) => <button key={k} className={paTay === k ? "on" : ""} onClick={() => setPaTay(k)}>{PHUONG_AN_NHAN[k]}</button>)}</div>
+          {paTay === "admin_bh" && <label style={{ display: "flex", gap: 8, marginTop: 10, fontSize: 13 }}>
+            <input type="checkbox" checked={thieuMa} onChange={(e) => setThieuMa(e.target.checked)} />
+            Chưa có mã thùng — tạo phiếu thủ công, gắn mã thùng sau (KTV chưa tạo thùng trên app Bảo hành)</label>}
+        </div>}
+        <div className="fg">
+          <div><span className="fl">Hàng hoá</span><div className="seg"><button className={hang === "linh_kien" ? "on" : ""} onClick={() => setHang("linh_kien")}>Linh kiện</button>
+            <button className={hang === "may" ? "on" : ""} onClick={() => setHang("may")}>Máy</button></div></div>
+          <div><span className="fl">Tình trạng</span><div className="seg">{([["cu", "Cũ"], ["moi", "Mới"], ["xac", "Xác"]] as const).map(([k, l]) =>
+            <button key={k} className={tinhTrang === k ? "on" : ""} onClick={() => setTinhTrang(k)}>{l}</button>)}</div></div>
+          <div><span className="fl">Nhãn hàng <span className="req">*</span></span><SearchableSelect options={brandOpts} value={brandId} onChange={setBrandId} /></div>
+          <div><span className="fl">Số thùng <span className="req">*</span></span><input className="inp" type="number" min={1} value={soThung} onChange={(e) => setSoThung(Math.max(1, Number(e.target.value) || 1))} /></div>
+          <div><span className="fl">Đơn vị vận chuyển</span><select className="inp" value={dvvc} onChange={(e) => setDvvc(e.target.value)}>{DVVC.map((x) => <option key={x}>{x}</option>)}</select></div>
+          <div><span className="fl">Mã vận chuyển</span><input className="inp" value={maVc} onChange={(e) => setMaVc(e.target.value)} /></div>
+          <div><span className="fl">Chi phí (đ)</span><input className="inp" type="number" min={0} value={chiPhi} onChange={(e) => setChiPhi(e.target.value)} /></div>
+          {phuongAn === "ke_toan_nhap_kho" && <div><span className="fl">Mã PO (nếu có)</span><input className="inp" value={maPo} placeholder="3TDO-…" onChange={(e) => setMaPo(e.target.value)} /></div>}
+          {phuongAn === "tieu_huy" && <div className="w3"><span className="fl">Lý do tiêu huỷ <span className="req">*</span></span><input className="inp" value={lyDoHuy} onChange={(e) => setLyDoHuy(e.target.value)} /></div>}
+          <div className="w3"><span className="fl">Ghi chú</span><input className="inp" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Tình trạng thùng, mã case…" /></div>
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}><input type="checkbox" checked={theoDoiXac} onChange={(e) => setTheoDoiXac(e.target.checked)} /> Theo dõi xác</label>
+        </div>
+      </div>
+
+      {/* 5. Ảnh */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>5 · Ảnh kiện hàng <span className="req" style={{ color: "var(--coral-500)" }}>*</span></h3><div className="sp" /><span className="badge">{anh.length} / 10</span></div>
+        <input type="file" accept="image/*" multiple capture="environment" onChange={(e) => { const f = Array.from(e.target.files ?? []); setAnh((cu) => [...cu, ...f].slice(0, 10)); e.target.value = ""; }} />
+        {anh.length > 0 && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          {anh.map((f, i) => <span key={i} className="chip">{f.name.slice(0, 24)}<button onClick={() => setAnh((cu) => cu.filter((_, j) => j !== i))}>×</button></span>)}</div>}
+      </div>
+
+      <ThanhViec buoc="Nhận hàng" vaiTro="Kho" moTa={`${tenPA}${soLienKet ? ` · ${soLienKet} thùng` : ""} · ${anh.length} ảnh`}
+        chinh={{ label: dangGui ? "Đang lưu…" : "Nhận hàng", onClick: nhanHang, tat: dangGui }}
+        phu={[{ label: "Làm mới", onClick: lamMoi }, { label: "Danh sách phiếu", onClick: () => nav("/giao-nhan") }]} />
+
+      {scanner.scanning && (
+        <TamTruot tieuDe="Quét mã" onClose={() => scanner.stop()}>
+          <video ref={scanner.videoRef} playsInline muted style={{ width: "100%", borderRadius: 12, background: "#000" }} />
+          {scanner.torchSupported && <button className="btn sm" style={{ marginTop: 8 }} onClick={scanner.toggleTorch}>{scanner.torchOn ? "Tắt đèn" : "Bật đèn"}</button>}
+        </TamTruot>
+      )}
+      {!scanner.scanning && <video ref={scanner.videoRef} playsInline muted style={{ display: "none" }} />}
+
+      {xong && (
+        <TamTruot tieuDe={`Đã nhận — ${xong.order_code}`} onClose={lamMoi}
+          ft={<><button className="btn" onClick={() => nav(`/giao-nhan/${xong.id}`)}>Xem phiếu</button><span style={{ flex: 1 }} />
+            <button className="btn pri" onClick={lamMoi}>Nhận kiện tiếp</button></>}>
+          <div className="note blue" style={{ marginBottom: 10 }}>Phương án: <b>{tenPA}</b></div>
+          {xong.lien_ket.map((l) => (
+            <div key={l.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line)" }}>
+              <b style={{ minWidth: 110 }}>{l.ma_goc}</b>
+              {l.trang_thai_day === "da_day" && <span className="badge b-ok">Đã báo {l.he === "suachua" ? "app Bảo hành" : "app Đặt LK"}</span>}
+              {l.trang_thai_day === "bo_qua" && <span className="badge">Đã được nhận trước ở hệ gốc</span>}
+              {l.trang_thai_day === "cho_day" && <span className="badge b-warn">Chưa đẩy được — tự thử lại</span>}
+              {l.trang_thai_day === "loi_nghiep_vu" && <span className="badge b-err">Lỗi</span>}
+              <span className="muted" style={{ fontSize: 12.5 }}>{l.loi_cuoi}</span>
+            </div>
+          ))}
+          {!xong.lien_ket.length && <div className="muted">Phiếu không nối thùng ở hệ khác{phuongAn === "admin_bh" ? " — nhớ gắn mã thùng sau" : ""}.</div>}
+          {xong.loiAnh && <div className="note" style={{ marginTop: 10 }}>Phiếu đã lưu nhưng có ảnh chưa tải được: {xong.loiAnh}</div>}
+        </TamTruot>
+      )}
+    </div>
+  );
+}
+
+function gop(cu: KetQuaTra | null, moi: KetQuaTra): KetQuaTra {
+  if (!cu) return moi;
+  const thung = [...cu.thung, ...moi.thung.filter((t) => !cu.thung.some((x) => x.id === t.id))];
+  const tra_hang = [...cu.tra_hang, ...moi.tra_hang.filter((t) => !cu.tra_hang.some((x) => x.ma_thung_tra === t.ma_thung_tra))];
+  return { thung, tra_hang, trung: cu.trung, loi: { suachua: moi.loi.suachua ?? cu.loi.suachua, linhkien: moi.loi.linhkien ?? cu.loi.linhkien } };
+}

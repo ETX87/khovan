@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-07 — GĐ0 + GĐ1: nền kết nối + Giao nhận tại kho 1 lần thao tác
+
+**Yêu cầu nguyên văn:** "Duyệt, làm theo" (duyệt `KE_HOACH_GD0_GD1.md`, N1–N4 theo đề xuất).
+
+**Đã làm (khovan):**
+- Migration D1: `backend/migrations/` (`0001_baseline`, `0002_gd0_nen`, `0003_giao_nhan`), `release.mjs` chạy migration remote trước deploy.
+- Vai trò Kế toán / KTV SCVP, quyền `giao_nhan:*`, miền tài khoản; danh bạ KTV lưu email / gmail / khu vực; lưu trữ ~đơn "Chờ nhận" cũ 9–11/2026.
+- Màn **Kết nối hệ thống**: khoá chỉ hiện 4 ký tự cuối, admin dán khoá từ kho khoá, nút Kiểm tra kết nối, theo dõi sức khoẻ 2 chiều, thẻ đỏ trên Tổng quan.
+- **Giao nhận tại kho**: API `/api/giao-nhan` (tra cứu song song 2 hệ gốc, việc của KTV, tạo phiếu + đẩy ngay, đẩy lại, gắn mã thùng, Kế toán / SCVP xác nhận, danh sách, chi tiết, cảnh báo), cron đẩy lại + đối chiếu Admin BH.
+- Giao diện khung 3 cột chuẩn 3T (màu cam): Tổng quan, Nhận hàng, Danh sách phiếu (bảng Excel), Chi tiết phiếu (luồng ngang + Xem chi tiết), Kết nối hệ thống, Người dùng.
+- Script `scripts/import-appsheet.mjs` chuyển phiếu AppSheet (ảnh giữ link).
+
+**Đã làm (2 hệ gốc, repo riêng):** app Bảo hành — API `ping`, `thung-dang-gui`, `phieu-gui/trang-thai`, tiếp nhận nhận `actor_email` + báo sự cố; app Đặt LK — API `ping`, `tra-hang/cho-kho`, `ly-do-cham`, Kho xác nhận nhận `actor_email` + SL thực nhận + lý do chậm (dùng đúng luật `applyTraHangLog`).
+
+**Kiểm thử:** typecheck 3 repo; migration trên DB trắng + DB có sẵn + chạy lại; local: mọi nhánh API giao nhận (tạo, trùng, bắt buộc, quyền xác nhận, hàng đợi đẩy lại, cảnh báo); khovan local ↔ app Bảo hành local qua Service Binding: tra cứu, kiểm tra kết nối, UNKNOWN_ACTOR, REQUIRE_LY_DO_CHAM → bổ sung → đã báo, app Bảo hành ghi người nhận kho = email Kho; giao diện máy tính + điện thoại (không tràn ngang, console sạch); import 5.168 phiếu AppSheet vào D1 local, chạy lại không nhân đôi. Chưa thử API app Đặt LK local (chỉ typecheck).
+
+**Việc còn dở:** admin dán khoá + kiểm tra kết nối; kết nối Google Drive (ảnh bắt buộc); tắt `KHOVAN_TAM_DUNG` ở app Đặt LK; import AppSheet lên D1 thật + lần cuối vào ngày dừng; thử thật với hàng về đầu tiên (N3); chuyển nốt nội dung các màn cũ sang khung 3T; GĐ2–GĐ4.
+
+---
+
 ## 2026-12-06 — phân tích tập trung Kho vận (chưa đổi code)
 
 **Yêu cầu nguyên văn:** "mục đích của app này là: là nơi tập trung tất cả công việc của kho vận trên tất cả các dự án hiện có về chung 1 app, chỉ cần thao tác trên app này, kho vận không cần đăng nhập app khác vẫn có đủ chức năng và công cụ. 1. Kiểm tra toàn bộ các dự án xem có các nhiệm vụ nào kho vận đang phải xử lý => lập danh sách các nhiệm vụ cần xử lý, các cảnh báo, tác vụ. => phân tích việc triển khai sang app kho vận song song 2 bên. 2. thêm chức năng giao nhận hàng tại kho theo dữ liệu tại link: (Google Sheet AppSheet hàng về kho) => thống nhất hết về 1 lần thao tác => nếu hàng về kho là hàng bảo hành => đẩy sang hệ thống bảo hành (xác nhận). nếu hàng gửi về trả hàng thì đẩy sang app đặt linh kiện. => phân tích chi tiết"

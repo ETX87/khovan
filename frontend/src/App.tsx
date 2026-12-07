@@ -1,7 +1,10 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { RequireAuth, RequireAdmin } from "./components/RequireAuth";
-import Layout from "./components/Layout";
+import AppShell from "./components/AppShell";
+import NhanHang from "./pages/GiaoNhan/NhanHang";
+import GiaoNhanDanhSach from "./pages/GiaoNhan/DanhSach";
+import GiaoNhanChiTiet from "./pages/GiaoNhan/ChiTiet";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
@@ -25,11 +28,14 @@ export default function App() {
           <Route
             element={
               <RequireAuth>
-                <Layout />
+                <AppShell />
               </RequireAuth>
             }
           >
             <Route path="/" element={<Dashboard />} />
+            <Route path="/giao-nhan" element={<GiaoNhanDanhSach />} />
+            <Route path="/giao-nhan/nhan-hang" element={<NhanHang />} />
+            <Route path="/giao-nhan/:id" element={<GiaoNhanChiTiet />} />
             <Route path="/shipments" element={<ShipmentList />} />
             <Route path="/shipments/receive" element={<ShipmentReceive />} />
             <Route path="/shipments/:id" element={<ShipmentDetail />} />

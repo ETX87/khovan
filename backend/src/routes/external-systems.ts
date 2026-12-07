@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { randomApiKey } from "../lib/crypto";
+import { pingHeGoc, type HeGoc } from "../lib/heGoc";
 
 // Settings > Hệ thống ngoài (mục 3 - nhận đơn vào; và tra cứu ngược khi nhận hàng
 // tại bến xe), khai báo mở rộng.
@@ -16,10 +17,13 @@ externalSystems.get("/", requirePermission("*"), async (c) => {
     `SELECT id, code, name, description, api_key, lookup_url, lookup_auth_header,
             (lookup_api_key IS NOT NULL AND lookup_api_key != '') as lookup_api_key_set,
             (action_api_key IS NOT NULL AND action_api_key != '') as action_api_key_set,
+            substr(lookup_api_key, -4) AS lookup_api_key_cuoi, substr(action_api_key, -4) AS action_api_key_cuoi,
+            last_inbound_ok_at, last_outbound_ok_at, last_outbound_err, last_outbound_err_at,
             active, created_at
      FROM external_systems ORDER BY created_at DESC`
-  ).all();
-  return c.json({ externalSystems: results });
+  ).all<{ api_key: string } & Record<string, unknown>>();
+  // 07/12/2026: không trả khoá đầy đủ ra giao diện nữa — chỉ 4 ký tự cuối để đối chiếu với kho khoá etx87-khoa.
+  return c.json({ externalSystems: results.map(({ api_key, ...r }) => ({ ...r, api_key_cuoi: api_key ? api_key.slice(-4) : null })) });
 });
 
 const createSchema = z.object({
@@ -70,6 +74,8 @@ const updateSchema = z.object({
   lookupAuthHeader: z.string().optional(),
   lookupApiKey: z.string().optional(), // bỏ trống = giữ nguyên key hiện tại
   actionApiKey: z.string().optional(), // bỏ trống = giữ nguyên key hiện tại
+  // 07/12/2026: khoá chiều "hệ này gọi vào khovan" do kho khoá etx87-khoa cấp (hệ gốc giữ cùng giá trị) — admin dán vào; bỏ trống = giữ nguyên.
+  apiKey: z.string().min(16).optional(),
 });
 
 externalSystems.patch("/:id", requirePermission("*"), async (c) => {
@@ -85,6 +91,7 @@ externalSystems.patch("/:id", requirePermission("*"), async (c) => {
   if (body.lookupAuthHeader !== undefined) { sets.push("lookup_auth_header = ?"); values.push(body.lookupAuthHeader || null); }
   if (body.lookupApiKey) { sets.push("lookup_api_key = ?"); values.push(body.lookupApiKey); }
   if (body.actionApiKey) { sets.push("action_api_key = ?"); values.push(body.actionApiKey); }
+  if (body.apiKey) { sets.push("api_key = ?"); values.push(body.apiKey.trim()); }
   if (sets.length === 0) return c.json({ error: "Không có gì để cập nhật" }, 400);
 
   sets.push("updated_at = ?");
@@ -96,6 +103,20 @@ externalSystems.patch("/:id", requirePermission("*"), async (c) => {
     .run();
 
   return c.json({ success: true });
+});
+
+// POST /:id/kiem-tra (07/12/2026, màn Kết nối hệ thống) — gọi thử chiều khovan → hệ gốc bằng khoá hành động (GET /ping);
+// chiều hệ gốc → khovan không tự thử được, hiện "lần cuối gọi vào thành công" (last_inbound_ok_at).
+externalSystems.post("/:id/kiem-tra", requirePermission("*"), async (c) => {
+  const sys = await c.env.DB.prepare("SELECT code, last_inbound_ok_at FROM external_systems WHERE id = ?").bind(c.req.param("id")).first<{ code: string; last_inbound_ok_at: string | null }>();
+  if (!sys) return c.json({ error: "Không tìm thấy" }, 404);
+  const he: HeGoc | null = sys.code === "suachua" ? "suachua" : sys.code === "linh_kien_app" ? "linhkien" : null;
+  if (!he) return c.json({ error: "Chỉ kiểm tra được 2 hệ suachua / linh_kien_app" }, 400);
+  const kq = await pingHeGoc(c.env, he);
+  return c.json({
+    chieu_ra: kq.ok ? { ok: true } : { ok: false, loi: kq.thongBao, ma_loi: kq.maLoi, status: kq.status },
+    chieu_vao_lan_cuoi: sys.last_inbound_ok_at,
+  });
 });
 
 externalSystems.post("/:id/rotate-key", requirePermission("*"), async (c) => {

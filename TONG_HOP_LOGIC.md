@@ -1,64 +1,71 @@
 # TỔNG HỢP LOGIC — Quản lý hàng về Kho / Điều vận (khovan)
 
 > Mô tả logic nghiệp vụ **đang chạy thật**. Khi logic đổi thì sửa đè mục tương ứng; lịch sử thay đổi ghi ở `nhat_ky_lam_viec.md`.
-> Cập nhật lần cuối: 2026-12-06 (v1.025).
+> Cập nhật lần cuối: 2026-12-07 (GĐ0 + GĐ1 Giao nhận tại kho).
 
 ## 1. Hệ thống là gì
 
 - 1 Cloudflare Worker `khovan` (Hono) + D1 `warehouse_db` + KV `TOKEN_CACHE`, vừa phục vụ giao diện React (build copy vào `backend/public/`) vừa xử lý API.
 - Địa chỉ: `https://khovan.dichvu3t.workers.dev`. Chỉ `/api/*` và `/health` chạy vào code Worker; đường dẫn khác trả file tĩnh hoặc `index.html` (SPA).
-- Vai trò trong hệ thống 3T: **trung gian tiếp nhận thông tin hàng ra/vào kho** giữa các app nghiệp vụ (gui-bao-hanh-linh-kien = Worker `suachua`, linh-kien-app = Worker `linhkien`) và nhân viên Kho/Điều vận.
+- Vai trò trong hệ thống 3T (chốt 06/12/2026, bỏ hướng "trung gian + bấm link sang hệ gốc" ngày 10/09): **nơi tập trung mọi việc của Kho vận** — Kho thao tác ngay trên khovan, khovan gọi API hệ gốc (gui-bao-hanh-linh-kien = Worker `suachua`, linh-kien-app = Worker `linhkien`). Lộ trình: `PHAN_TICH_TAP_TRUNG_KHO_VAN.md`, `KE_HOACH_GD0_GD1.md`.
+- Giao diện: khung 3 cột chuẩn 3T (skill `khung-giao-dien-3t`, màu thương hiệu cam). Đã chuyển: Tổng quan, Giao nhận (Nhận hàng, Danh sách, Chi tiết), Kết nối hệ thống, Người dùng. Các màn cũ (Đơn hàng, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) chạy trong khung mới nhưng nội dung chưa chuyển.
 
 ## 2. Đăng nhập & phân quyền
 
 - Đăng nhập Google OAuth → cookie JWT httpOnly. Mỗi request đọc lại quyền + trạng thái tài khoản từ DB (không tin JWT tĩnh).
-- Lần đầu đăng nhập Google: luôn tạo tài khoản trạng thái `pending`, vai trò `pending` (không quyền gì) cho tới khi admin gán vai trò + kích hoạt ở Settings → Người dùng. Biến `ALLOWED_EMAIL_DOMAINS` hiện được đọc nhưng không làm đổi kết quả (mọi email đều chờ duyệt). Tài khoản `disabled` bị chặn đăng nhập.
+- Lần đầu đăng nhập Google: luôn tạo tài khoản trạng thái `pending`, vai trò `pending` (không quyền gì) cho tới khi admin gán vai trò + kích hoạt ở Cài đặt › Người dùng. Biến `ALLOWED_EMAIL_DOMAINS` hiện được đọc nhưng không làm đổi kết quả (mọi email đều chờ duyệt). Tài khoản `disabled` bị chặn đăng nhập.
+- Mỗi tài khoản có **miền** (`users.mien` MB / MN / trống = cả 2) — lọc thùng app Bảo hành theo miền khi tra cứu ở màn Nhận hàng.
 - Vai trò mặc định (bảng `roles`):
 
 | Vai trò | Quyền |
 |---|---|
-| `admin` — Quản trị viên | `*` (toàn quyền, gồm Settings + Users) |
-| `kho` — Nhân viên Kho | read, write, receive, handover, respond, photo, reports:view |
-| `dieu_van` — Điều vận | read, receive, handover, reports:view (không ghi nhận phản hồi ticket) |
-| `viewer` — Xem báo cáo | read, reports:view |
+| `admin` — Quản trị viên | `*` (toàn quyền, gồm Cài đặt + Người dùng) |
+| `kho` — Nhân viên Kho | read, write, receive, handover, respond, photo, reports:view, **giao_nhan:xem / nhan** |
+| `dieu_van` — Điều vận | read, receive, handover, reports:view, giao_nhan:xem / nhan (không ghi nhận phản hồi ticket) |
+| `ke_toan` — Kế toán | read, giao_nhan:xem, **giao_nhan:xac_nhan_ke_toan** (xác nhận hàng nhập kho), reports:view |
+| `scvp` — KTV SCVP | read, giao_nhan:xem, **giao_nhan:xac_nhan_scvp** (xác nhận nhận máy), reports:view |
+| `viewer` — Xem báo cáo | read, giao_nhan:xem, reports:view |
 | `pending` — Chờ duyệt | không có |
 
-- Hệ thống ngoài và phòng ban xác thực bằng header `X-Api-Key` riêng từng bên (cấp trong Settings).
+- Hệ thống ngoài và phòng ban xác thực bằng header `X-Api-Key` riêng từng bên (cấp trong Cài đặt).
 
 ## 3. Đơn hàng (shipments) — nguồn và trạng thái
 
 **Nguồn (`source_type`):**
-- `manual_receiving` — Kho tự nhập khi nhận hàng ở bến xe/shipper (màn Nhận hàng).
+- `manual_receiving` — Kho tự nhập khi nhận hàng ở bến xe/shipper (màn Nhận hàng cũ).
 - `external_system` — hệ thống ngoài gửi vào qua `POST /api/v1/inbound/orders`. Trùng `(external_system_id, order_code)` thì trả lại đơn cũ kèm `duplicate: true`, không tạo mới.
+- `giao_nhan` — phiếu Giao nhận tại kho (mục 9), mã `GN-YYMMDD-NNN`.
+- `appsheet` — phiếu chuyển từ AppSheet "hàng về kho" (`appsheet_id` = `QLKHO-…`), chỉ để tra cứu / báo cáo.
+- Cờ `luu_tru = 1`: đơn "Chờ nhận" đẩy sang từ 9–11/2026 khi khovan chưa dùng thật — ẩn khỏi hàng đợi, không xoá.
 
 **Trạng thái thùng hàng (`box_status`):**
 
 | Mã | Nhãn | Vào trạng thái khi |
 |---|---|---|
 | `pending` | Chờ nhận | Đơn vừa được báo trước qua API |
-| `received` | Đã nhận kho | Kho bấm nhận / nhập tay khi nhận / hệ gốc báo `received` |
+| `received` | Đã nhận kho | Kho bấm nhận / nhập tay khi nhận / hệ gốc báo `received` / phiếu Giao nhận |
 | `handed_over` | Đã bàn giao | Hành động gửi/kết thúc của Kho, hoặc hệ gốc báo `handed_over` |
 | `qc_rejected` | Đã nhận — QC từ chối, chờ xử lý thủ công | linh-kien-app báo QC từ chối lô `TRA-` |
 | `damaged`, `cancelled` | Hư hỏng / Đã huỷ | Dự phòng (chưa có luồng tự động) |
 
-Mọi thay đổi ghi vào `shipment_events` (created, received, ticket_created, ticket_response, photo_uploaded, status_changed, external_action…).
+Mọi thay đổi ghi vào `shipment_events` (created, received, ticket_created, ticket_response, photo_uploaded, status_changed, external_action, day_he_goc, gan_ma_thung…).
 
-## 4. Nhận diện luồng theo tiền tố mã đơn
+## 4. Nhận diện luồng theo tiền tố mã đơn (đơn do hệ gốc đẩy sang)
 
 Tiền tố = phần trước dấu `-` đầu tiên của `order_code` (`lib/orderPrefix.ts`).
 
 | Tiền tố | Hệ gốc | Luồng | Kho thao tác ở đâu |
 |---|---|---|---|
-| `BH-` | suachua | Gửi bảo hành — Kho **nhận** hàng | Nút "Xác nhận đã nhận hàng" trong khovan → gọi suachua `.../phieu-gui/{code}/tiep-nhan` trước, thành công mới ghi `received` |
-| `TR-` | suachua | Trả bảo hành — Kho **gửi** đi | Nút trong khovan: Đóng gói / Gửi (bắt buộc mã vận đơn) / Kho xác nhận hộ kết thúc / Kết thúc không gửi |
-| `PXK-`, `PMH-`, `PCN-`, `PTL-` ("họ PXK") | linhkien | Phiếu xuất kho (mua / công nợ / trả hàng) | **Đã chuyển sang link `work_url`**: Kho bấm "Mở & xử lý trên hệ gốc", hệ gốc tự báo trạng thái về. Nút cũ trong khovan đang tạm ẩn (code + API vẫn giữ) |
-| `TRA-` | linhkien | Luồng C — KTV đề xuất trả hàng, QC kiểm | Qua link `work_url`; hệ gốc báo `received` / `qc_rejected` về |
-| Khác / nhập tay | — | Nhận hàng bến xe | Nút nhận trong khovan, không gọi hệ ngoài |
+| `BH-` | suachua | Gửi bảo hành — Kho **nhận** hàng | Từ 07/12/2026: màn **Giao nhận › Nhận hàng** (mục 9). Nút cũ ở chi tiết đơn vẫn còn |
+| `TR-` | suachua | Trả bảo hành — Kho **gửi** đi | Nút trong chi tiết đơn: Đóng gói / Gửi (bắt buộc mã vận đơn) / Kho xác nhận hộ kết thúc / Kết thúc không gửi |
+| `PXK-`, `PMH-`, `PCN-`, `PTL-` ("họ PXK") | linhkien | Phiếu xuất kho (mua / công nợ / trả hàng) | Đang qua link `work_url` ("Mở & xử lý trên hệ gốc"); nút cũ tạm ẩn — sẽ đưa về khovan ở GĐ2 |
+| `TRA-` | linhkien | Luồng C — KTV trả hàng, QC kiểm | Từ 07/12/2026: màn **Giao nhận › Nhận hàng** (mục 9) |
+| Khác / nhập tay | — | Nhận hàng bến xe | Màn Giao nhận |
 
 Quy tắc chung:
-- Hành động của Kho gọi sang hệ gốc **trước**, chỉ ghi trạng thái cục bộ khi hệ gốc trả thành công; lỗi thì báo rõ cho Kho (HTTP 409), không lệch trạng thái.
+- Hành động của Kho gọi sang hệ gốc **trước**, chỉ ghi trạng thái cục bộ khi hệ gốc trả thành công; lỗi thì báo rõ cho Kho, không lệch trạng thái.
 - `TR-` và họ PXK xuất thường (`loai_don` ≠ `tra_hang`) không có bước "Nhận hàng", nên backend chặn và UI ẩn nút nhận.
-- Gọi linhkien phải gửi **email** người thao tác trong `actor_label`; gọi suachua gửi tên hiển thị.
+- Gọi linhkien (đường cũ) gửi **email** người thao tác trong `actor_label`; gọi suachua (đường cũ) gửi tên hiển thị. Đường mới của Giao nhận gửi `actor_email` cho cả 2 hệ.
 - Cập nhật `UPDATE ... WHERE box_status='pending'` để chống bấm trùng.
 
 ## 5. Điểm nối hệ khác
@@ -68,27 +75,48 @@ Quy tắc chung:
 | Hệ ngoài → khovan | `POST /api/v1/inbound/orders` | Báo trước đơn; `sender_info` là JSON tự do (gồm `loai_don`, `work_url`) |
 | Hệ ngoài → khovan | `POST /api/v1/inbound/orders/{code}/status` | `box_status` ∈ `qc_rejected`, `received`, `handed_over` |
 | Hệ ngoài → khovan | `GET /api/v1/inbound/orders/{code}/status` | Tra trạng thái + ticket mới nhất |
-| linhkien → khovan | `POST /api/partner/sync/ktv` | Đồng bộ danh sách KTV vào `senders` (source `ktv_sync`, không sửa được từ khovan) |
-| khovan → hệ ngoài (đọc) | Tra cứu ngược `lookup_url` (thay `{code}`), key `lookup_api_key` | Gọi song song mọi hệ đã cấu hình khi quét mã ở màn Nhận hàng; hệ cùng tài khoản Cloudflare gọi qua Service Binding (`GUI_BAO_HANH_SERVICE`, `LINH_KIEN_SERVICE`) để tránh lỗi 1042 |
-| khovan → hệ ngoài (ghi) | `callPartnerAction`: origin của `lookup_url` + đường dẫn hành động, key `action_api_key` | Timeout 10 giây |
+| linhkien → khovan | `POST /api/partner/sync/ktv` | Đồng bộ danh bạ KTV vào `senders` (source `ktv_sync`, không sửa được từ khovan); lưu thêm `email`, `gmail`, `khu_vuc` |
+| khovan → hệ ngoài (đọc) | Tra cứu ngược `lookup_url` (thay `{code}`), key `lookup_api_key` | Hệ cùng tài khoản Cloudflare gọi qua Service Binding (`GUI_BAO_HANH_SERVICE`, `LINH_KIEN_SERVICE`) để tránh lỗi 1042 |
+| khovan → hệ ngoài (ghi) | `callPartnerAction` / `lib/heGoc.ts`: origin của `lookup_url` + đường dẫn, key `action_api_key` | Timeout 10 giây |
 | Phòng ban → khovan | `GET /api/v1/department/shipments`, `/tickets`, `POST /tickets/{id}/respond` | Pull + phản hồi ticket |
 | khovan → phòng ban | Webhook sự kiện `received`, `ticket_created`, ký HMAC-SHA256 (`X-Signature`) | Cron 5 phút gửi lại, backoff `min(60, 2^lần)` phút, tối đa 6 lần rồi `failed` |
 
 - Link `work_url` chỉ được hiện khi bắt đầu bằng `http://` hoặc `https://`.
+- **API "Kho" của 2 hệ gốc cho khovan** (`lib/heGoc.ts`, khoá `action_api_key`, header `lookup_auth_header`):
+  - suachua `/api/partner/kho-action`: `GET /ping`, `GET /thung-dang-gui?q=&ktv=&mien=`, `GET /phieu-gui/trang-thai?ids=`, `POST /phieu-gui/{id}/tiep-nhan` {actor_email, ly_do_cham?, bao_su_co?}.
+  - linhkien `/api/khovan-partner/kho-action`: `GET /ping`, `GET /tra-hang/cho-kho?q=&ktv=`, `GET /ly-do-cham`, `POST /tra-hang/{TRA}/kho-xac-nhan` {actor_email, so_luong_thuc_nhan?, ly_do_cham_id?}.
+  - `actor_email` phải là tài khoản Kho đang hoạt động ở hệ gốc (trả `UNKNOWN_ACTOR` nếu không) — hệ gốc ghi người nhận kho = email thật, KPI / SLA đúng người.
+- **Sức khoẻ kết nối** (Cài đặt › Kết nối hệ thống): mỗi lần gọi ghi `last_outbound_ok_at` / `last_outbound_err*`; hệ gốc gọi vào thành công ghi `last_inbound_ok_at` (tối đa 1 lần / 5 phút). Nút "Kiểm tra kết nối" gọi `GET /ping`. Khoá chỉ hiện 4 ký tự cuối; admin dán khoá do kho khoá `etx87-khoa` cấp (mỗi lần đổi khoá ở hệ gốc phải dán lại ở đây). Tổng quan hiện thẻ đỏ khi kết nối lỗi.
+- **Hiện trạng 07/12/2026:** app Đặt LK đang tạm dừng đẩy sang khovan (`KHOVAN_TAM_DUNG="1"` từ 27/11); bật lại sau khi khoá 2 chiều kiểm tra xanh.
 
 ## 6. Ticket bàn giao cho phòng ban
 
 - Kho/Điều vận (`shipments:handover`) tạo ticket: phòng ban, phương thức (`xe`, `ship`, `ktv_truc_tiep`, `khac`), mã vận đơn, giờ gửi, giờ dự kiến giao.
 - Phản hồi: `acknowledged` / `rejected` / `delivered`. Phòng ban tự gọi API, hoặc Kho ghi nhận thay (`shipments:respond`, Điều vận không có quyền này).
-- 1 đơn có thể có nhiều ticket (vd giao lại sau khi bị từ chối).
+- 1 đơn có thể có nhiều ticket. Phiếu Giao nhận dùng 3 phòng ban khai sẵn: `ADMIN_BH`, `KE_TOAN`, `SCVP` (mục 9); ticket có thêm `ma_xac_nhan`, `responded_by_user_id`.
 
 ## 7. Ảnh, báo cáo
 
-- Ảnh thùng hàng upload lên Google Drive qua 1 tài khoản admin uỷ quyền một lần; refresh token mã hoá lưu D1.
+- Ảnh thùng hàng upload lên Google Drive qua 1 tài khoản admin uỷ quyền một lần (Cài đặt › Google Drive); refresh token mã hoá lưu D1. **Chưa kết nối Drive thì không tải được ảnh** (phiếu vẫn lưu, báo lỗi ảnh).
 - Báo cáo tháng: tháng đã qua được chốt cố định vào `monthly_reports` bởi cron `0 0 1 * *` (UTC); tháng hiện tại tính trực tiếp. Gồm: tổng đơn, theo trạng thái, thời gian xử lý TB, theo đối tác / phòng ban / người gửi / loại hàng.
 
 ## 8. Phát hành
 
-- Chỉ deploy bằng `npm run release`: chặn nếu git chưa sạch → tăng `VERSION` +0.001 và commit → build frontend, copy vào `backend/public/` → `wrangler deploy` → kiểm tra production đang phục vụ đúng file JS vừa build → gắn tag `vX.XXX`.
+- Chỉ deploy bằng `npm run release`: chặn nếu git chưa sạch → tăng `VERSION` +0.001 và commit → build frontend, copy vào `backend/public/` → `wrangler d1 migrations apply --remote` → `wrangler deploy` → kiểm tra production đang phục vụ đúng file JS vừa build → gắn tag `vX.XXX`.
 - `/health` trả `{ ok, version }`.
-- Schema chỉ có `backend/src/db/schema.sql` (`CREATE TABLE IF NOT EXISTS`); thêm cột cho DB đang chạy phải tự chạy `ALTER TABLE` trên D1 remote.
+- Đổi schema = 1 file trong `backend/migrations/` (`0001_baseline` = schema.sql tại v1.025, `0002_gd0_nen`, `0003_giao_nhan`). Migration chỉ ADD COLUMN / CREATE / INSERT (code cũ vẫn chạy trên schema mới). `schema.sql` giữ làm tài liệu gốc.
+
+## 9. Giao nhận hàng tại kho — 1 lần thao tác (GĐ1, thay AppSheet "hàng về kho")
+
+- **Màn Nhận hàng** (`/giao-nhan/nhan-hang`, quyền `giao_nhan:nhan`): quét / gõ mã (thùng `BH-`, `TRA-`, mã vận đơn) → `GET /api/giao-nhan/tra-cuu` tra song song app Bảo hành (thùng `da_gui`, theo miền của Kho) + app Đặt LK (dòng trả hàng "Cho kho xac nhan") + phiếu khovan (báo trùng). Chọn KTV → `GET /viec-cua-ktv` liệt kê mọi thùng đang chờ của KTV đó để tick.
+- **Phương án** tự theo thùng đã tick: có `BH-` → `admin_bh`; có `TRA-` → `tra_hang`; không tick → Kho chọn `admin_bh` / `ke_toan_nhap_kho` / `scvp` / `tieu_huy`. Không trộn BH- và TRA- trong 1 phiếu.
+- **Bắt buộc**: người gửi, nhãn hàng, số thùng ≥ 1, ≥ 1 ảnh (kiểm ở giao diện; ảnh tải lên Drive sau khi tạo phiếu, lỗi ảnh không mất phiếu), lý do chậm khi thùng quá SLA, lý do tiêu huỷ. Hàng BH không tick thùng → phải tích "Chưa có mã thùng" (phiếu `thieu_ma_thung = 1`, gắn mã sau qua `POST /:id/gan-ma`).
+- **Bấm "Nhận hàng"** (`POST /api/giao-nhan`): tạo phiếu + `phieu_lien_ket` (1 dòng / mã gốc) + ticket theo phương án, rồi đẩy ngay từng liên kết:
+  - OK → `da_day`; hệ gốc báo đã được nhận trước (Kho bấm thẳng trên app gốc / Admin BH nhận tận tay) → `bo_qua`;
+  - lỗi nghiệp vụ (thiếu lý do chậm, Kho chưa có tài khoản ở hệ gốc, SL sai…) → `loi_nghiep_vu`, Kho bổ sung rồi đẩy lại (`POST /:id/lien-ket/:lk/day-lai`);
+  - lỗi mạng / 5xx / 401 khoá / chưa cấu hình → `cho_day`, cron 5 phút tự đẩy lại (chờ 5 · 10 · 20 · 40 · 60 phút…, tối đa 48 lần) bằng tài khoản Kho đã tạo phiếu.
+- Mã gốc đã nằm ở phiếu khác (`da_day` / `cho_day`) → chặn tạo trùng.
+- **Bên nhận**: Admin BH xác nhận trên app Bảo hành — cron 5 phút đối chiếu `GET /phieu-gui/trang-thai` → ticket `acknowledged` (Admin đã nhận) / `rejected` (Admin từ chối, thùng về nháp / huỷ). Kế toán (`ke_toan_nhap_kho`, bắt buộc mã `PNK…` / `3TDO-…`) và SCVP xác nhận / từ chối (lý do bắt buộc) trên khovan, chọn nhiều được ở danh sách. Tiêu huỷ không ai duyệt. Hàng trả `TRA-`: QC tiếp tục trên app Đặt LK.
+- **Trạng thái tổng** của phiếu: lỗi > chưa đẩy được > thiếu mã thùng > chờ bên nhận > bị từ chối > xong. **Cảnh báo** (`GET /canh-bao`, số trên menu + Tổng quan): lỗi, chưa đẩy được, thiếu mã, chờ Kế toán, chờ SCVP, chờ > 24h, nhận hôm nay, kết nối lỗi — chỉ đếm phiếu tạo trên khovan (phiếu AppSheet cũ còn "Đang chờ" không làm phình số).
+- **Danh sách** (`GET /api/giao-nhan?tu=&den=`, mặc định 90 ngày, tối đa 5000 dòng, lọc / sắp trên tiêu đề cột ở máy): gồm phiếu khovan + AppSheet; cột "Tốc độ" = Kho nhận → bên nhận xác nhận ≤ 24h ("Dưới 24h") hay không (như AppSheet).
+- **Chuyển dữ liệu AppSheet** (`scripts/import-appsheet.mjs <CSV|URL> [--remote]`): ánh xạ đối tượng / hàng / tình trạng / nhãn (tự thêm nhãn thiếu) / phương án / trạng thái Admin BH · Kế toán · SCVP → ticket; ảnh giữ đường dẫn AppSheet (`anh_appsheet`); người tạo / xác nhận cũ trong `raw_payload`. INSERT OR IGNORE theo `appsheet_id` → chạy lại được (lần cuối vào ngày dừng AppSheet). CSV không lưu vào repo.

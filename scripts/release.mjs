@@ -100,6 +100,10 @@ try {
   writeFileSync(path.join(BACKEND_PUBLIC, ".gitkeep"), "");
   console.log(`\nĐã copy frontend build vào ${path.relative(ROOT, BACKEND_PUBLIC)}/`);
 
+  // Migration D1 (từ 2026-12-07, xem backend/migrations) chạy TRƯỚC khi deploy code mới — code
+  // mới có thể đọc cột mới; migration chỉ ADD COLUMN / CREATE nên code cũ vẫn chạy được trên schema mới.
+  run(`npx wrangler d1 migrations apply warehouse_db --remote`, { cwd: path.join(ROOT, "backend") });
+
   run(
     `npm run deploy --prefix backend -- --var APP_VERSION:${next} --var FRONTEND_URL:${PRODUCTION_URL}`
   );

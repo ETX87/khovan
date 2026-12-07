@@ -10,7 +10,7 @@ users.use("*", requireAuth);
 
 users.get("/", requirePermission("*"), async (c) => {
   const { results } = await c.env.DB.prepare(
-    `SELECT u.id, u.email, u.name, u.picture, u.status, u.last_login_at, u.created_at,
+    `SELECT u.id, u.email, u.name, u.picture, u.status, u.mien, u.last_login_at, u.created_at,
             r.id as role_id, r.name as role_name, r.label as role_label
      FROM users u JOIN roles r ON r.id = u.role_id
      ORDER BY u.created_at DESC`
@@ -26,6 +26,7 @@ users.get("/roles", async (c) => {
 const updateSchema = z.object({
   roleId: z.string().optional(),
   status: z.enum(["pending", "active", "disabled"]).optional(),
+  mien: z.enum(["MB", "MN", ""]).optional(), // "" = cả 2 miền (07/12/2026)
 });
 
 users.patch("/:id", requirePermission("*"), async (c) => {
@@ -46,6 +47,10 @@ users.patch("/:id", requirePermission("*"), async (c) => {
   if (body.status) {
     sets.push("status = ?");
     values.push(body.status);
+  }
+  if (body.mien !== undefined) {
+    sets.push("mien = ?");
+    values.push(body.mien || null);
   }
   if (sets.length === 0) return c.json({ error: "Không có gì để cập nhật" }, 400);
 

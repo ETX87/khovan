@@ -1,51 +1,40 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { api, type Shipment } from "../api/client";
+import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { apiGiaoNhan } from "../api/giaoNhan";
 import { useAuth, hasPermission } from "../context/AuthContext";
-import { STATUS_LABEL, STATUS_ORDER, StatusIcon } from "../lib/shipmentStatus";
+import { useThanhTren } from "../gd/ThanhTren";
+import { Kpi } from "../gd/Khoi";
+import { ThanhViec } from "../components/ThanhViec";
 
+// TỔNG QUAN (07/12/2026, khung 3T): thẻ số cảnh báo Giao nhận tại kho — bấm thẻ mở đúng danh sách (cùng nguồn GET /canh-bao).
 export default function Dashboard() {
   const { user } = useAuth();
-  const [shipments, setShipments] = useState<Shipment[] | null>(null);
-
-  // Chỉ dùng để đếm số lượng theo trạng thái cho các thẻ dưới đây — xem danh sách
-  // chi tiết/tìm kiếm thì bấm sang trang "Đơn hàng" (tránh trùng lặp 2 nơi cùng liệt kê).
-  useEffect(() => {
-    api.shipments.list({}).then((r) => setShipments(r.shipments));
-  }, []);
-
-  const counts = (shipments ?? []).reduce<Record<string, number>>((acc, s) => {
-    acc[s.box_status] = (acc[s.box_status] ?? 0) + 1;
-    return acc;
-  }, {});
-
+  const nav = useNavigate();
+  useThanhTren({ tieuDe: "Tổng quan" }, []);
+  const xem = hasPermission(user, "giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp");
+  const cb = useQuery({ queryKey: ["giao-nhan-canh-bao"], queryFn: apiGiaoNhan.canhBao, enabled: xem });
+  const d = cb.data;
   return (
-    <div>
-      <h2>Tổng quan</h2>
-
-      {hasPermission(user, "shipments:receive") && (
-        <Link to="/shipments/receive?scan=1" className="quick-receive-card">
-          <span className="quick-receive-card-icon">📷</span>
-          <span>
-            <strong>Quét / nhập nhanh mã nhận hàng</strong>
-            <span className="muted" style={{ display: "block", fontSize: 12.5 }}>
-              Mở thẳng camera hoặc ô nhập mã — dùng khi vừa nhận kiện hàng mới
-            </span>
-          </span>
-        </Link>
+    <div className="gd-p">
+      {d?.ket_noi_loi.map((k) => (
+        <div key={k.code} className="note" style={{ marginBottom: 10, background: "var(--coral-100)", color: "var(--coral-600)" }}>
+          ⚠ Kết nối <b>{k.name}</b> đang lỗi: {k.last_outbound_err} — phiếu vẫn lưu và tự đẩy lại{hasPermission(user, "*") ? " · kiểm tra ở Cài đặt › Kết nối hệ thống" : ""}
+        </div>
+      ))}
+      {xem && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10, marginBottom: 16 }}>
+          <Kpi l="Nhận hôm nay" v={d?.hom_nay ?? "…"} onClick={() => nav("/giao-nhan")} />
+          <Kpi l="Lỗi cần bổ sung" v={d?.loi ?? "…"} cls={d?.loi ? "red" : ""} onClick={() => nav("/giao-nhan?loc=loi")} />
+          <Kpi l="Chưa đẩy được" v={d?.cho_day ?? "…"} cls={d?.cho_day ? "red" : ""} onClick={() => nav("/giao-nhan?loc=cho_day")} />
+          <Kpi l="Thiếu mã thùng" v={d?.thieu_ma ?? "…"} cls={d?.thieu_ma ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=thieu_ma")} />
+          <Kpi l="Chờ Kế toán" v={d?.cho_ke_toan ?? "…"} cls={d?.cho_ke_toan ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_ke_toan")} />
+          <Kpi l="Chờ SCVP" v={d?.cho_scvp ?? "…"} cls={d?.cho_scvp ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_scvp")} />
+          <Kpi l="Chờ xác nhận > 24h" v={d?.cho_qua_24h ?? "…"} cls={d?.cho_qua_24h ? "red" : ""} onClick={() => nav("/giao-nhan")} />
+        </div>
       )}
-
-      <div className="stat-tiles">
-        {STATUS_ORDER.map((s) => (
-          <Link key={s} to={`/shipments?status=${s}`} className="stat-tile">
-            <StatusIcon status={s} />
-            <div>
-              <div className="stat-tile-value">{counts[s] ?? 0}</div>
-              <div className="stat-tile-label">{STATUS_LABEL[s]}</div>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {hasPermission(user, "giao_nhan:nhan") && (
+        <ThanhViec buoc="Hàng về kho" vaiTro="Kho" moTa="Quét mã / chọn KTV → Nhận hàng 1 lần" chinh={{ label: "+ Nhận hàng", onClick: () => nav("/giao-nhan/nhan-hang") }} />
+      )}
     </div>
   );
 }

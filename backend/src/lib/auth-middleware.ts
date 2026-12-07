@@ -19,7 +19,7 @@ import {
 export async function loadFreshUser(db: D1Database, id: string): Promise<SessionUser | null> {
   const row = await db
     .prepare(
-      `SELECT u.id, u.email, u.name, u.picture, u.role_id, u.status,
+      `SELECT u.id, u.email, u.name, u.picture, u.role_id, u.status, u.mien,
               r.name AS role_name, r.permissions AS role_permissions
        FROM users u LEFT JOIN roles r ON r.id = u.role_id
        WHERE u.id = ?`
@@ -32,6 +32,7 @@ export async function loadFreshUser(db: D1Database, id: string): Promise<Session
       picture: string | null;
       role_id: string;
       status: string;
+      mien: string | null;
       role_name: string | null;
       role_permissions: string | null;
     }>();
@@ -46,6 +47,7 @@ export async function loadFreshUser(db: D1Database, id: string): Promise<Session
     roleId: row.role_id,
     roleName: row.role_name ?? "pending",
     permissions: row.role_permissions ? JSON.parse(row.role_permissions) : [],
+    mien: row.mien === "MB" || row.mien === "MN" ? row.mien : null,
   };
 }
 
@@ -104,6 +106,14 @@ export const requireExternalSystemApiKey = createMiddleware<
     .first<ExternalSystemRow>();
 
   if (!row) return c.json({ error: "API key không hợp lệ hoặc hệ thống đã bị vô hiệu hoá" }, 401);
+
+  // Màn Kết nối hệ thống (07/12/2026): ghi lần cuối hệ này gọi vào thành công (chiều họ → khovan), tối đa 1 lần / 5 phút.
+  const nowIso = new Date().toISOString();
+  const moc = new Date(Date.now() - 5 * 60_000).toISOString();
+  c.executionCtx.waitUntil(
+    c.env.DB.prepare("UPDATE external_systems SET last_inbound_ok_at = ? WHERE id = ? AND (last_inbound_ok_at IS NULL OR last_inbound_ok_at < ?)")
+      .bind(nowIso, row.id, moc).run().catch(() => undefined)
+  );
 
   c.set("externalSystem", row);
   await next();

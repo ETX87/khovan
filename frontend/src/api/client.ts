@@ -8,6 +8,7 @@ export type SessionUser = {
   roleId: string;
   roleName: string;
   permissions: string[];
+  mien: "MB" | "MN" | null;
 };
 
 export type GoodsType = "may" | "linh_kien" | "lan_lon" | "khong_xac_dinh";
@@ -163,7 +164,7 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",

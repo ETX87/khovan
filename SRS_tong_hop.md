@@ -5,7 +5,7 @@
 
 ## 1. Mục tiêu
 
-Ghi nhận mọi thùng hàng ra/vào kho của 3T ở một nơi: hàng nhận tại bến xe/shipper, hàng các app nghiệp vụ báo trước (bảo hành, linh kiện), bàn giao cho phòng ban, và cho các hệ khác tra cứu trạng thái. Nhân viên Kho thao tác chủ yếu trên điện thoại.
+Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (chốt 06/12/2026): *"chỉ cần thao tác trên app này, kho vận không cần đăng nhập app khác vẫn có đủ chức năng và công cụ"*. Kho thao tác trên khovan, khovan gọi API hệ gốc (app Bảo hành, app Đặt linh kiện). Nhân viên Kho thao tác chủ yếu trên điện thoại. Lộ trình GĐ0–GĐ4: `PHAN_TICH_TAP_TRUNG_KHO_VAN.md`.
 
 ## 2. Vai trò
 
@@ -14,6 +14,8 @@ Ghi nhận mọi thùng hàng ra/vào kho của 3T ở một nơi: hàng nhận 
 | Quản trị viên | Toàn quyền; duyệt tài khoản, gán vai trò; cấu hình phòng ban, hệ thống liên quan, đối tác, hãng, người gửi, Google Drive |
 | Nhân viên Kho | Xem/nhập/nhận đơn, tạo ticket bàn giao, ghi nhận phản hồi phòng ban, chụp ảnh, xem báo cáo |
 | Điều vận | Xem, nhận đơn, tạo ticket bàn giao, xem báo cáo |
+| Kế toán | Xác nhận / từ chối phiếu "Giao kế toán nhập kho" (bắt buộc mã PNK / 3TDO) |
+| KTV SCVP | Xác nhận / từ chối phiếu "Giao KTV SCVP" |
 | Xem báo cáo | Xem đơn + báo cáo |
 | Chờ duyệt | Không làm được gì cho tới khi admin duyệt |
 | Hệ thống ngoài (API key) | Báo trước đơn, cập nhật / tra trạng thái đơn của chính mình, đồng bộ KTV |
@@ -24,6 +26,10 @@ Ghi nhận mọi thùng hàng ra/vào kho của 3T ở một nơi: hàng nhận 
 | Đường dẫn | Màn | Chức năng chính |
 |---|---|---|
 | `/login` | Đăng nhập | Đăng nhập Google; nút cài app (PWA) |
+| `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần |
+| `/giao-nhan` | Phiếu giao nhận | Bảng Excel (lọc / sắp trên tiêu đề, xuất Excel); lọc nhanh theo menu: lỗi, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP; Kế toán / SCVP tick xác nhận hàng loạt |
+| `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
+| `/settings/external-systems` | Kết nối hệ thống | Sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
 | `/shipments` | Đơn hàng | Danh sách dạng card, lọc theo trạng thái, tìm theo mã |
 | `/shipments/receive` | Nhận hàng | Quét QR / nhập mã → tra cứu ngược hệ ngoài → điền tự động → bổ sung thông tin → lưu (trạng thái "Đã nhận kho") |
@@ -31,7 +37,7 @@ Ghi nhận mọi thùng hàng ra/vào kho của 3T ở một nơi: hàng nhận 
 | `/reports` | Báo cáo | Báo cáo theo tháng |
 | `/settings/*` | Cài đặt (admin) | Phòng ban, Hệ thống liên quan, Đối tác, Người gửi, Hãng, Người dùng, Google Drive |
 
-Mobile: menu dạng ngăn kéo + thanh tab đáy; nút quét mã có ở mọi màn hình; màn quét toàn màn hình.
+Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · trang), thanh trên (tiêu đề, công cụ bảng, ô tìm, BỘ LỌC), thanh việc ghim đáy. Điện thoại: thanh ứng dụng + hàng viên thuốc menu phụ + thanh việc chỉ nút chính, tấm trượt từ dưới.
 
 ## 4. Chức năng & quy tắc nhập liệu
 
@@ -52,7 +58,14 @@ Mobile: menu dạng ngăn kéo + thanh tab đáy; nút quét mã có ở mọi m
 - Ticket gồm: phòng ban, phương thức giao (Xe / Ship / KTV trực tiếp / Khác), mã vận đơn, giờ gửi, giờ dự kiến giao.
 - Phản hồi: Đã xác nhận / Từ chối / Đã giao, kèm ghi chú và người phản hồi.
 
-### 4.4 Báo cáo tháng
+### 4.4 Giao nhận tại kho — 1 lần thao tác (GĐ1, thay AppSheet "hàng về kho")
+- Phương án: Giao Admin BH (thùng BH- → app Bảo hành tiếp nhận) · Trả hàng (thùng TRA- → app Đặt LK Kho xác nhận, kèm SL thực nhận) · Giao kế toán nhập kho · Giao KTV SCVP · Tiêu huỷ.
+- Bắt buộc: người gửi, nhãn hàng, số thùng ≥ 1, ≥ 1 ảnh; lý do chậm khi thùng quá SLA; lý do tiêu huỷ; mã PNK / 3TDO khi Kế toán xác nhận; lý do khi từ chối.
+- Hàng BH mà KTV chưa có thùng: Kho chọn từ danh sách thùng đang có của KTV; không có thì tạo phiếu thủ công trước, bắt buộc gắn mã / đồng bộ ID thùng sau (chốt Q5).
+- App gốc lỗi / không trả lời: phiếu lưu tạm, tự đẩy lại, báo đỏ (chốt Q6). Không nhận trùng 1 mã thùng ở 2 phiếu.
+- Dừng AppSheet ngay khi chạy (chốt Q2); 5.168 phiếu AppSheet cũ chuyển sang, ảnh giữ link (chốt Q3). Không gồm kho CCDC (chốt Q8).
+
+### 4.5 Báo cáo tháng
 - Chọn tháng có dữ liệu; tháng đã qua là số chốt, tháng hiện tại là số tạm tính.
 
 ## 5. Yêu cầu phi chức năng
@@ -64,8 +77,6 @@ Mobile: menu dạng ngăn kéo + thanh tab đáy; nút quét mã có ở mọi m
 - Thao tác chống bấm trùng; gọi hệ ngoài có timeout 10 giây.
 - Phát hành bắt buộc qua `npm run release` (commit trước deploy, tăng phiên bản +0.001, kiểm tra bản đang chạy sau deploy).
 
-## 6. Chưa đáp ứng quy tắc chung mới (cần làm khi sửa giao diện)
+## 6. Chưa đáp ứng quy tắc chung mới (còn lại sau 07/12/2026)
 
-- Bảng kiểu Excel (lọc + sắp xếp trên tiêu đề cột), bộ lọc chọn nhiều.
-- Phong cách Apple + khung giao diện 3 cột dùng chung.
-- Luồng quy trình ngang + nút "Xem chi tiết" ở màn chi tiết đơn.
+- Các màn cũ (Đơn hàng, Chi tiết đơn, Nhận hàng cũ, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) đã nằm trong khung 3 cột nhưng nội dung chưa chuyển sang bảng Excel dùng chung / luồng ngang.
