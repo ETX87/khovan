@@ -20,7 +20,12 @@
 
 **Kiểm thử:** typecheck 3 repo; migration trên DB trắng + DB có sẵn + chạy lại; local: mọi nhánh API giao nhận (tạo, trùng, bắt buộc, quyền xác nhận, hàng đợi đẩy lại, cảnh báo); khovan local ↔ app Bảo hành local qua Service Binding: tra cứu, kiểm tra kết nối, UNKNOWN_ACTOR, REQUIRE_LY_DO_CHAM → bổ sung → đã báo, app Bảo hành ghi người nhận kho = email Kho; giao diện máy tính + điện thoại (không tràn ngang, console sạch); import 5.168 phiếu AppSheet vào D1 local, chạy lại không nhân đôi. Chưa thử API app Đặt LK local (chỉ typecheck).
 
-**Việc còn dở:** admin dán khoá + kiểm tra kết nối; kết nối Google Drive (ảnh bắt buộc); tắt `KHOVAN_TAM_DUNG` ở app Đặt LK; import AppSheet lên D1 thật + lần cuối vào ngày dừng; thử thật với hàng về đầu tiên (N3); chuyển nốt nội dung các màn cũ sang khung 3T; GĐ2–GĐ4.
+**Lên bản thật 07/12/2026:**
+- App Bảo hành v1.216 (commit `084495c`, Worker 85e2230a) và app Đặt LK v1.600 (commit `68351f6`, Worker 3059bae4) — API mới có mặt (gọi không khoá trả 401).
+- khovan v1.026 (commit bump `2d09623`, Worker 500edd38): migration 0001–0003 chạy trên D1 thật (7 vai trò, 3 phòng ban mới, 2.147 đơn "Chờ nhận" cũ gắn cờ lưu trữ); `/health` = 1.026. Script báo lỗi xác minh giả do kiểm tra ngay khi bản mới chưa lan ra edge (~15 giây sau đã đúng) → gắn tag `v1.026` tay; sửa `release.mjs` thử lại tối đa 8 × 10 giây.
+- Chuyển 5.186 phiếu AppSheet lên D1 thật (tới 07/12 15:03 giờ VN); file SQL tạm (có email) đã xoá.
+
+**Việc còn dở:** admin dán khoá + kiểm tra kết nối; kết nối Google Drive (ảnh bắt buộc); tạo tài khoản khovan cho Kho / Kế toán / SCVP (+ miền); tắt `KHOVAN_TAM_DUNG` ở app Đặt LK; import AppSheet lần cuối vào ngày dừng; thử thật với hàng về đầu tiên (N3); chuyển nốt nội dung các màn cũ sang khung 3T; GĐ2–GĐ4.
 
 ---
 

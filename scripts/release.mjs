@@ -113,7 +113,13 @@ try {
   // v1.004/v1.005 deploy nhầm bản cũ ngày 2026-09-07), không tự phát hiện được nếu
   // chỉ nhìn log deploy.
   const builtJs = readdirSync(path.join(BACKEND_PUBLIC, "assets")).find((f) => f.endsWith(".js"));
-  const liveHtml = await fetch(`${PRODUCTION_URL}/?verify=${Date.now()}`).then((r) => r.text());
+  // Bản mới cần vài giây tới ~1 phút để lan ra edge (07/12/2026: v1.026 báo lỗi giả vì kiểm tra ngay) → thử lại tối đa 8 lần × 10 giây.
+  let liveHtml = "";
+  for (let lan = 0; lan < 8; lan++) {
+    liveHtml = await fetch(`${PRODUCTION_URL}/?verify=${Date.now()}`, { headers: { "Cache-Control": "no-cache" } }).then((r) => r.text());
+    if (builtJs && liveHtml.includes(builtJs)) break;
+    await new Promise((r) => setTimeout(r, 10_000));
+  }
   if (!builtJs || !liveHtml.includes(builtJs)) {
     throw new Error(
       `Xác minh thất bại: production KHÔNG phục vụ đúng file build vừa deploy (${builtJs ?? "?"}). ` +
