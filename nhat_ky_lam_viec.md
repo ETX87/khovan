@@ -23,7 +23,9 @@
 - Q7 — Kế toán + SCVP xác nhận trên khovan; Tiêu huỷ không duyệt, bắt buộc ảnh.
 - Q8 — không gồm kho CCDC.
 
-**Việc còn dở:** lập kế hoạch chi tiết GĐ0 (nối lại kết nối, khoá, migration) + GĐ1 (Giao nhận tại kho) để chủ hệ thống duyệt trước khi code.
+**2026-12-07 — "Lập kế hoạch":** viết `KE_HOACH_GD0_GD1.md` (GĐ0: migration D1, màn kết nối + kiểm tra khoá, bật lại kênh, vai trò KT / SCVP + miền, dọn hàng đợi cũ, chuyển khung giao diện 3T; GĐ1: dữ liệu, API mới ở app Bảo hành + app Đặt LK, API + màn khovan, chuyển dữ liệu AppSheet, kiểm thử, thứ tự deploy, rủi ro). Phát hiện thêm: API tiếp nhận của app Bảo hành ghi tên hiển thị thay vì email vào người nhận kho (KPI sai người); API Kho xác nhận trả hàng của app LK tự tạo tài khoản khi email lạ và chưa nhận SL thực nhận.
+
+**Việc còn dở:** chờ duyệt kế hoạch + trả lời N1–N4.
 
 ---
 
