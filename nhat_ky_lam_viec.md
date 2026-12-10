@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-10 — Báo cáo sơ đồ luồng hệ thống (không đổi code, vẫn v1.026)
+
+**Yêu cầu nguyên văn:** "hiện tại app đang có những chức năng nào dành cho các vai trò nào? làm 1 bản báo cáo sơ đồ luồng hoạt động của toàn bộ hệ thống theo quy trình, có sơ đồ, mô tả, bản html"
+
+**Đã làm:** `BAO_CAO_SO_DO_LUONG_HE_THONG.html` (phong cách Apple, màu cam khovan): chức năng theo 7 vai trò + 2 bên API key, ma trận quyền, sơ đồ tổng thể, luồng Giao nhận tại kho (4 làn), trạng thái thùng + luồng theo tiền tố, ticket bàn giao, vòng đời tài khoản, tác vụ cron, bản đồ màn hình, 5W1H, lộ trình GĐ0–GĐ4. Dựng từ `nav.ts`, routes, migrations, TONG_HOP_LOGIC / SRS.
+
+**Kiểm thử:** mở trên trình duyệt 1440px, sửa chữ tràn trong sơ đồ. Chưa thử khổ điện thoại (sơ đồ cuộn ngang).
+
+---
+
 ## 2026-12-07 — GĐ0 + GĐ1: nền kết nối + Giao nhận tại kho 1 lần thao tác
 
 **Yêu cầu nguyên văn:** "Duyệt, làm theo" (duyệt `KE_HOACH_GD0_GD1.md`, N1–N4 theo đề xuất).
