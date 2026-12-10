@@ -15,7 +15,9 @@
 
 **Kiểm thử:** typecheck backend + frontend; local với dữ liệu mẫu (2 TR-, 2 PXK, 1 PTL trả hàng): danh sách đúng 4 phiếu (PTL bị loại), số đếm 3 chờ / 1 quá 8h, cảnh báo kênh im; Gửi khi hệ gốc không chạy → báo "HTTP 503", trạng thái giữ nguyên, không ghi sự kiện; "Đã xử lý trên app gốc" → Đã gửi + lưu mã vận đơn, số đếm giảm; Chi tiết đơn cũ PXK hiện nút gửi, PTL không hiện nút nhận; giao diện 1920 / 1366 / 1280 / 390px không tràn ngang. **Chưa thử** nhánh gửi thành công với hệ gốc thật / local (API hành động hệ gốc không đổi, đã chạy từ 09/2026). Dữ liệu mẫu đã xoá.
 
-**Việc còn dở:** phát hành (`npm run release`); bật lại kênh đẩy (Admin dán khoá, tắt `KHOVAN_TAM_DUNG` ở app Đặt LK); tìm nguyên nhân app Bảo hành không đẩy đơn từ 27/11 — chưa thông thì màn Gửi đi trống; GĐ3 / GĐ4 cần API mới ở hệ gốc.
+**Lên bản thật 10/12/2026 ("Phát hành v1.027"):** khovan v1.027 (commit bump `6e5ec7c`, tag `v1.027`, Worker cf09251f) — không có migration mới; script xác minh production phục vụ đúng file JS vừa build; `/health` = 1.027; `GET /api/gui-di/dem` chưa đăng nhập trả 401 (route có mặt). Chưa thử đăng nhập thật trên production.
+
+**Việc còn dở:** bật lại kênh đẩy (Admin dán khoá, tắt `KHOVAN_TAM_DUNG` ở app Đặt LK); tìm nguyên nhân app Bảo hành không đẩy đơn từ 27/11 — chưa thông thì màn Gửi đi trống; GĐ3 / GĐ4 cần API mới ở hệ gốc.
 
 ---
 
