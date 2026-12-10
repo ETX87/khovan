@@ -112,7 +112,7 @@ svg .ard{stroke:#8e8e93;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
 
 <!-- ============ HERO ============ -->
 <div class="hero" id="tong-quan">
-  <div class="lab">Báo cáo hiện trạng · 10/12/2026</div>
+  <div class="lab">Báo cáo hiện trạng · 10/12/2026 (cập nhật GĐ2)</div>
   <h1>Quản lý hàng về Kho / Điều vận (khovan) — chức năng theo vai trò &amp; sơ đồ luồng</h1>
   <p>khovan là <b>nơi tập trung mọi việc của Kho vận</b> trong hệ thống 3T: Kho thao tác ngay trên khovan, khovan tự gọi API sang hệ gốc
     (app Bảo hành <code>suachua</code>, app Đặt linh kiện <code>linhkien</code>) — Kho không phải đăng nhập app khác. Báo cáo dựng từ mã nguồn và tài liệu
@@ -407,8 +407,8 @@ svg .ard{stroke:#8e8e93;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
     <thead><tr><th>Tiền tố</th><th>Hệ gốc</th><th>Luồng</th><th>Kho thao tác</th></tr></thead>
     <tbody>
       <tr><td><code>BH-</code></td><td>App Bảo hành</td><td>Gửi bảo hành — Kho <b>nhận</b></td><td><span class="pill g">Giao nhận › Nhận hàng</span></td></tr>
-      <tr><td><code>TR-</code></td><td>App Bảo hành</td><td>Trả bảo hành — Kho <b>gửi đi</b></td><td>Nút trong chi tiết đơn: Đóng gói · Gửi (bắt buộc mã vận đơn) · Kho xác nhận hộ kết thúc (có cảnh báo) · Kết thúc không gửi</td></tr>
-      <tr><td><code>PXK- PMH- PCN- PTL-</code></td><td>App Đặt LK</td><td>Phiếu xuất kho</td><td><span class="pill a">Mở &amp; xử lý trên hệ gốc</span> — đưa về khovan ở GĐ2</td></tr>
+      <tr><td><code>TR-</code></td><td>App Bảo hành</td><td>Trả bảo hành — Kho <b>gửi đi</b></td><td><span class="pill g">Gửi đi</span> (GĐ2); nút cũ trong chi tiết đơn: Đóng gói · Gửi (bắt buộc mã vận đơn) · Kho xác nhận hộ kết thúc (có cảnh báo) · Kết thúc không gửi</td></tr>
+      <tr><td><code>PXK- PMH- PCN- PTL-</code></td><td>App Đặt LK</td><td>Phiếu xuất kho</td><td><span class="pill g">Gửi đi</span> (GĐ2) — link hệ gốc giữ dự phòng</td></tr>
       <tr><td><code>TRA-</code></td><td>App Đặt LK</td><td>KTV trả hàng, QC kiểm</td><td><span class="pill g">Giao nhận › Nhận hàng</span></td></tr>
       <tr><td>Khác / nhập tay</td><td>—</td><td>Hàng về bến xe, shipper</td><td>Giao nhận (mới) hoặc Đơn hàng › Nhận hàng (cũ)</td></tr>
     </tbody>
@@ -502,6 +502,8 @@ svg .ard{stroke:#8e8e93;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
       <tr><td>Chờ Kế toán · Chờ SCVP</td><td>Tick chọn nhiều → xác nhận / từ chối</td><td>Mọi vai trò có quyền xem (thao tác: KT / SCVP)</td><td><span class="pill g">Khung mới</span></td></tr>
       <tr><td>Tất cả phiếu</td><td>Bảng Excel: lọc / sắp trên tiêu đề cột, xuất Excel; mặc định 90 ngày, gồm phiếu AppSheet cũ</td><td>Mọi vai trò có quyền xem</td><td><span class="pill g">Khung mới</span></td></tr>
       <tr><td>Chi tiết phiếu</td><td>Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); đẩy lại, gắn mã, xác nhận</td><td>Mọi vai trò có quyền xem</td><td><span class="pill g">Khung mới</span></td></tr>
+      <tr><td rowspan="2">Gửi đi <span class="pill a">GĐ2</span></td><td>Chờ gửi · Quá 8h · Đã gửi · Đã kết thúc · Tất cả</td><td>Bảng Excel phiếu trả BH TR- + phiếu xuất LK do hệ gốc đẩy sang; cảnh báo khi hệ gốc im &gt; 24h</td><td>Admin, Kho, Điều vận</td><td><span class="pill g">Khung mới</span></td></tr>
+      <tr><td>Chi tiết gửi đi</td><td>Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc; Gửi (bắt buộc mã vận đơn, ảnh tuỳ chọn), Kết thúc không gửi, Kho xác nhận hộ, Đã xử lý trên app gốc</td><td>Admin, Kho, Điều vận</td><td><span class="pill g">Khung mới</span></td></tr>
       <tr><td rowspan="3">Đơn hàng</td><td>Danh sách đơn</td><td>Thẻ đơn, lọc trạng thái, tìm mã</td><td>Mọi vai trò</td><td><span class="pill a">Nội dung cũ</span></td></tr>
       <tr><td>Nhận hàng (cũ)</td><td>Quét QR → tra cứu ngược hệ ngoài → điền tự động → lưu</td><td>Admin, Kho, Điều vận</td><td><span class="pill a">Nội dung cũ</span></td></tr>
       <tr><td>Chi tiết đơn</td><td>Hàng hoá, ảnh, ticket, nhật ký; nút theo luồng; "Mở &amp; xử lý trên hệ gốc"</td><td>Mọi vai trò</td><td><span class="pill a">Nội dung cũ</span></td></tr>
@@ -532,8 +534,8 @@ svg .ard{stroke:#8e8e93;stroke-width:1.4;fill:none;stroke-dasharray:5 4}
   <div class="steps">
     <div class="st d"><div class="dot">0</div><div class="n">GĐ0 · Nền kết nối</div><div class="s">khoá, kiểm tra kết nối, vai trò KT/SCVP, khung 3T</div></div>
     <div class="st d"><div class="dot">1</div><div class="n">GĐ1 · Giao nhận tại kho</div><div class="s">thay AppSheet — lên bản thật 07/12</div></div>
-    <div class="st c"><div class="dot">2</div><div class="n">GĐ2 · Gửi đi</div><div class="s">phiếu trả BH, phiếu xuất LK — bỏ "bấm link"</div></div>
-    <div class="st"><div class="dot">3</div><div class="n">GĐ3 · Thiếu hàng</div><div class="s">thiếu hàng LK + hàng sắp về từ EO</div></div>
+    <div class="st d"><div class="dot">2</div><div class="n">GĐ2 · Gửi đi</div><div class="s">menu Gửi đi: phiếu trả BH, phiếu xuất LK (code 10/12)</div></div>
+    <div class="st c"><div class="dot">3</div><div class="n">GĐ3 · Thiếu hàng</div><div class="s">thiếu hàng LK + hàng sắp về từ EO</div></div>
     <div class="st"><div class="dot">4</div><div class="n">GĐ4 · Ngoại lệ</div><div class="s">giải trình, báo cáo Kho tổng hợp</div></div>
   </div>
   <h3>Việc cần làm để chạy thật GĐ1 (theo nhật ký 07/12/2026)</h3>

@@ -1,0 +1,87 @@
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, thongTinGui, TRANG_THAI_GUI, type DonGui } from "../../api/guiDi";
+import { useThanhTren } from "../../gd/ThanhTren";
+import { BangDemo, type CotBang } from "../../gd/Bang";
+import { ThanhViec } from "../../components/ThanhViec";
+import { gioVN } from "../GiaoNhan/DanhSach";
+
+const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
+const gioTxt = (h: number) => (h < 1 ? `${Math.max(0, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`);
+
+// Lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /api/gui-di/dem.
+export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) => boolean }> = {
+  cho_gui: { l: "Chờ gửi", f: (r) => r.trang_thai === "cho_gui" },
+  qua_8h: { l: "Quá 8h chưa gửi", f: (r, sla) => r.trang_thai === "cho_gui" && gioCho(r) > sla },
+  da_gui: { l: "Đã gửi — chờ người nhận", f: (r) => r.trang_thai === "da_gui" },
+  ket_thuc: { l: "Đã kết thúc", f: (r) => r.trang_thai === "ket_thuc" },
+};
+
+/**
+ * DANH SÁCH GỬI ĐI (GĐ2, 10/12/2026) — phiếu trả BH (TR-) + phiếu xuất LK (họ PXK) do hệ gốc đẩy sang, Kho gửi đi trên khovan.
+ * Bảng Excel dùng chung (lọc / sắp trên tiêu đề cột, xuất Excel); bấm 1 dòng → chi tiết để thao tác.
+ */
+export default function DanhSach() {
+  const nav = useNavigate();
+  const [sp, setSp] = useSearchParams();
+  const loc = sp.get("loc") ?? "";
+  const [khoang, setKhoang] = useState<"90" | "365" | "all">("90");
+  const tu = khoang === "all" ? "2000-01-01" : new Date(Date.now() - Number(khoang) * 86400_000).toISOString().slice(0, 10);
+  const ds = useQuery({ queryKey: ["gui-di-ds", tu], queryFn: () => apiGuiDi.ds(tu) });
+  const dem = useQuery({ queryKey: ["gui-di-dem"], queryFn: apiGuiDi.dem });
+  const sla = ds.data?.sla_gio ?? 8;
+
+  const dong = useMemo(() => {
+    const all = ds.data?.don ?? [];
+    return LOC_GUI[loc] ? all.filter((r) => LOC_GUI[loc].f(r, sla)) : all;
+  }, [ds.data, loc, sla]);
+
+  useThanhTren({
+    tieuDe: LOC_GUI[loc]?.l ?? "Gửi đi",
+    phu: loc ? "Gửi đi" : undefined,
+    sau: <div className="seg">{([["90", "90 ngày"], ["365", "1 năm"], ["all", "Tất cả"]] as const).map(([k, l]) =>
+      <button key={k} className={khoang === k ? "on" : ""} onClick={() => setKhoang(k)}>{l}</button>)}</div>,
+  }, [loc, khoang]);
+
+  const cot: CotBang<DonGui>[] = [
+    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.order_code, r: (r) => <b>{r.order_code}</b> },
+    { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_GUI[r.trang_thai]?.[0] ?? r.trang_thai,
+      r: (r) => { const [l, c] = TRANG_THAI_GUI[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : ""}`}>{l}</span>; } },
+    { k: "luong", l: "Luồng", t: "set", v: (r) => luongGui(r) },
+    { k: "sender_name", l: "Người nhận / ghi chú hệ gốc", t: "text", m: "sub", v: (r) => r.sender_name ?? "" },
+    { k: "ngay", l: "Hệ gốc báo", t: "date", m: "meta", v: (r) => ngayVNIso(r.info_received_at), r: (r) => gioVN(r.info_received_at) },
+    { k: "cho", l: "Đã chờ", t: "num", al: "r", v: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r) * 10) / 10 : null),
+      r: (r) => (r.trang_thai === "cho_gui" ? <span className={gioCho(r) > sla ? "badge b-err" : ""}>{gioTxt(gioCho(r))}</span> : ""), x: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r)) : "") },
+    { k: "tracking_code", l: "Mã vận đơn", t: "text", v: (r) => r.tracking_code ?? "" },
+    { k: "he_goc", l: "Hệ gốc", t: "set", v: (r) => r.he_goc ?? (laTraBH(r) ? "App Bảo hành" : "App Đặt LK") },
+    { k: "mien", l: "Kho xuất", t: "set", v: (r) => MIEN[thongTinGui(r).mien_xuat ?? ""] ?? "" },
+    { k: "export_slip_code", l: "Mã phiếu xuất", t: "text", v: (r) => r.export_slip_code ?? "" },
+    { k: "so_anh", l: "Ảnh", t: "num", al: "r", v: (r) => r.so_anh },
+    { k: "note", l: "Ghi chú", t: "text", v: (r) => r.note ?? "", r: (r) => <span className="o-gon" title={r.note ?? ""}>{r.note ?? ""}</span> },
+  ];
+
+  const choGui = (ds.data?.don ?? []).filter((r) => r.trang_thai === "cho_gui");
+  const qua = choGui.filter((r) => gioCho(r) > sla).length;
+  const kenhIm = dem.data?.kenh_im ?? [];
+
+  return (
+    <div className="gd-p">
+      {kenhIm.length > 0 && (
+        <div className="note" style={{ marginBottom: 10 }}>
+          ⚠ {kenhIm.map((k) => k.name).join(", ")} chưa gửi dữ liệu sang khovan hơn 24 giờ — danh sách có thể thiếu phiếu.
+          Admin kiểm tra ở Cài đặt › Kết nối hệ thống (khoá, kênh đẩy) hoặc xử lý tạm trên app gốc.
+        </div>
+      )}
+      {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
+      {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
+        <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
+          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" anMacDinh={["export_slip_code", "so_anh", "note", "he_goc"]}
+          trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"} />
+      )}
+      <ThanhViec buoc="Gửi đi" vaiTro="Kho" buocXanh={false}
+        moTa={choGui.length ? `${choGui.length} phiếu chờ gửi${qua ? ` · ${qua} quá ${sla}h` : ""} — bấm 1 dòng để gửi` : "Không còn phiếu chờ gửi"}
+        chinh={choGui.length && loc !== "cho_gui" ? { label: "Xem phiếu chờ gửi", onClick: () => setSp({ loc: "cho_gui" }) } : null} />
+    </div>
+  );
+}

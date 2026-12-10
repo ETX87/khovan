@@ -29,6 +29,8 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần |
 | `/giao-nhan` | Phiếu giao nhận | Bảng Excel (lọc / sắp trên tiêu đề, xuất Excel); lọc nhanh theo menu: lỗi, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP; Kế toán / SCVP tick xác nhận hàng loạt |
 | `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
+| `/gui-di` | Gửi đi (GĐ2) | Bảng Excel phiếu trả BH `TR-` + phiếu xuất LK họ PXK do hệ gốc đẩy sang; lọc nhanh theo menu: Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc; cảnh báo khi hệ gốc im quá 24h |
+| `/gui-di/:id` | Chi tiết gửi đi | Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc + "▾ Xem chi tiết" (hàng hoá, nhật ký, ảnh); thanh việc: Gửi (mã vận đơn, ảnh tuỳ chọn), Lưu ảnh, Kết thúc không gửi / Hàng trừ kho, Kho xác nhận hộ, Đã xử lý trên app gốc, Mở trên app gốc |
 | `/settings/external-systems` | Kết nối hệ thống | Sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
 | `/shipments` | Đơn hàng | Danh sách dạng card, lọc theo trạng thái, tìm theo mã |
@@ -64,6 +66,12 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Hàng BH mà KTV chưa có thùng: Kho chọn từ danh sách thùng đang có của KTV; không có thì tạo phiếu thủ công trước, bắt buộc gắn mã / đồng bộ ID thùng sau (chốt Q5).
 - App gốc lỗi / không trả lời: phiếu lưu tạm, tự đẩy lại, báo đỏ (chốt Q6). Không nhận trùng 1 mã thùng ở 2 phiếu.
 - Dừng AppSheet ngay khi chạy (chốt Q2); 5.168 phiếu AppSheet cũ chuyển sang, ảnh giữ link (chốt Q3). Không gồm kho CCDC (chốt Q8).
+
+### 4.6 Kho gửi hàng đi (GĐ2, chốt 10/12/2026)
+- Danh sách lấy từ đơn hệ gốc tự đẩy sang (G1); không làm API kéo. Hệ gốc im quá 24h → cảnh báo trên màn.
+- Gửi bắt buộc mã vận đơn; ảnh đóng gói không bắt buộc (G3). Kho xác nhận hộ phải qua hộp cảnh báo.
+- Người thao tác ghi sang hệ gốc giữ cách cũ (G2). Nút Kho trên 2 hệ gốc giữ làm dự phòng (G4); bấm bên đó mà khovan chưa cập nhật → "Đã xử lý trên app gốc" (bắt buộc ghi chú).
+- SLA gửi 8 giờ (B6 / L4), hiện đỏ khi quá.
 
 ### 4.5 Báo cáo tháng
 - Chọn tháng có dữ liệu; tháng đã qua là số chốt, tháng hiện tại là số tạm tính.

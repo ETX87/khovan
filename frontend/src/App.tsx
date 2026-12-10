@@ -5,6 +5,8 @@ import AppShell from "./components/AppShell";
 import NhanHang from "./pages/GiaoNhan/NhanHang";
 import GiaoNhanDanhSach from "./pages/GiaoNhan/DanhSach";
 import GiaoNhanChiTiet from "./pages/GiaoNhan/ChiTiet";
+import GuiDiDanhSach from "./pages/GuiDi/DanhSach";
+import GuiDiChiTiet from "./pages/GuiDi/ChiTiet";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
@@ -36,6 +38,8 @@ export default function App() {
             <Route path="/giao-nhan" element={<GiaoNhanDanhSach />} />
             <Route path="/giao-nhan/nhan-hang" element={<NhanHang />} />
             <Route path="/giao-nhan/:id" element={<GiaoNhanChiTiet />} />
+            <Route path="/gui-di" element={<GuiDiDanhSach />} />
+            <Route path="/gui-di/:id" element={<GuiDiChiTiet />} />
             <Route path="/shipments" element={<ShipmentList />} />
             <Route path="/shipments/receive" element={<ShipmentReceive />} />
             <Route path="/shipments/:id" element={<ShipmentDetail />} />

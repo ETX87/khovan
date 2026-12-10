@@ -234,7 +234,9 @@ export default function ShipmentDetail() {
   // (external-action, receive callback) - CHUA xoa - chi tam an phan da co the thay bang link.
   const isBhPrefix = orderPrefix === "BH";
   const isTrPrefix = orderPrefix === "TR"; // tra bao hanh (suachua) - khac "TRA-" (Luong C, linh-kien-app)
-  const PXK_FAMILY_MIGRATED_TO_LINK = true;
+  const PXK_FAMILY_MIGRATED_TO_LINK = true; // vẫn chặn nút "Nhận hàng" cũ cho họ PXK / TRA- (nhận hàng trả đã chuyển sang Giao nhận ở GĐ1)
+  // GĐ2 (10/12/2026, KE_HOACH_GD2.md): Kho GỬI họ PXK ngay trên khovan (màn Gửi đi) → bỏ tạm ẩn riêng nút gửi đi; link hệ gốc giữ làm dự phòng.
+  const PXK_GUI_DI_TREN_KHOVAN = true;
 
   // TR- (trả bảo hành) và PXK- xuất thường (loai_don khác 'tra_hang') là luồng Kho GỬI đi,
   // không có bước "nhận hàng" (khớp guard ở backend routes/shipments.ts POST /:id/receive) —
@@ -247,7 +249,7 @@ export default function ShipmentDetail() {
   // canHandover rieng cho TR- (suachua, CHUA migrate - giu nut cu) va PXK- (linh-kien-app, DA
   // migrate - an nut, dung link work_url o tren thay the).
   const canHandoverTr = hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
-  const canHandoverPxk = !PXK_FAMILY_MIGRATED_TO_LINK && hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
+  const canHandoverPxk = PXK_GUI_DI_TREN_KHOVAN && hasPermission(user, "shipments:handover") && shipment.box_status === "pending";
   const showTraBhActions = canHandoverTr && isTrPrefix;
   const showPxkActions = canHandoverPxk && isPxkPrefix && loaiDon !== "tra_hang";
 
@@ -267,7 +269,7 @@ export default function ShipmentDetail() {
       })
   );
   const showKhoDaKetThucPxk =
-    !PXK_FAMILY_MIGRATED_TO_LINK &&
+    PXK_GUI_DI_TREN_KHOVAN &&
     hasPermission(user, "shipments:handover") &&
     isPxkPrefix &&
     loaiDon !== "tra_hang" &&

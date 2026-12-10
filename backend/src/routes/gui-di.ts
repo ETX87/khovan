@@ -1,0 +1,103 @@
+import { Hono } from "hono";
+import { z } from "zod";
+import { nanoid } from "nanoid";
+import type { AppEnv } from "../types";
+import { requireAuth, requirePermission } from "../lib/auth-middleware";
+
+// GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
+//   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
+//   PXK- PMH- PCN- PTL- app Đặt LK  — phiếu xuất thường (loai_don ≠ tra_hang / tra_hang_qc): Đóng gói · Đang gửi KTV · Hàng trừ kho · Kho đã kết thúc
+// Thao tác vẫn đi qua POST /api/shipments/:id/external-action (gọi hệ gốc trước, OK mới ghi). File này chỉ thêm danh sách, chi tiết, số đếm
+// và "đánh dấu đã xử lý trên hệ gốc" (Kho bấm nút dự phòng bên hệ gốc mà hệ gốc không báo về — chốt G4).
+const guiDi = new Hono<AppEnv>();
+guiDi.use("*", requireAuth);
+
+const QUYEN = ["shipments:handover", "shipments:read"];
+export const SLA_GUI_GIO = 8; // B6 / L4 — SLA Kho gửi 8h (tính giờ đồng hồ, chưa trừ ngoài giờ làm việc)
+
+// Điều kiện "đơn gửi đi": tiền tố + nguồn hệ ngoài + không lưu trữ + không phải nhánh nhận hàng trả của app Đặt LK.
+const LA_GUI_DI = `s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0
+  AND substr(s.order_code, 1, instr(s.order_code, '-') - 1) IN ('TR', 'PXK', 'PMH', 'PCN', 'PTL')
+  AND NOT (json_valid(s.sender_info) AND COALESCE(json_extract(s.sender_info, '$.loai_don'), '') IN ('tra_hang', 'tra_hang_qc'))`;
+const HANH_DONG = `(SELECT group_concat(json_extract(e.data, '$.action'), ',') FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action')`;
+const TRANG_THAI_GUI = `CASE
+  WHEN s.box_status = 'pending' THEN 'cho_gui'
+  WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,kho_da_ket_thuc,*' THEN 'ket_thuc'
+  WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,ket_thuc_khong_gui,*' THEN 'ket_thuc'
+  WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,hang_tru_kho,*' THEN 'ket_thuc'
+  WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,danh_dau_ket_thuc,*' THEN 'ket_thuc'
+  WHEN s.box_status = 'handed_over' THEN 'da_gui'
+  ELSE 'khac' END`;
+const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
+  s.info_received_at, s.updated_at, es.name AS he_goc, es.code AS he_goc_code,
+  (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh`;
+
+// GET /?tu= — danh sách (mặc định 90 ngày theo giờ hệ gốc báo; tối đa 5000 dòng, lọc / sắp ở máy như Giao nhận).
+guiDi.get("/", requirePermission(...QUYEN), async (c) => {
+  const tu = c.req.query("tu") || new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10);
+  const { results } = await c.env.DB.prepare(
+    `WITH x AS (SELECT s.*, ${HANH_DONG} AS hd FROM shipments s WHERE ${LA_GUI_DI} AND (s.box_status = 'pending' OR s.info_received_at >= ?))
+     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai
+       FROM x s LEFT JOIN external_systems es ON es.id = s.external_system_id
+      ORDER BY s.info_received_at DESC LIMIT 5000`
+  ).bind(tu).all();
+  return c.json({ don: results, tu, sla_gio: SLA_GUI_GIO });
+});
+
+// GET /dem — số đếm menu + cảnh báo kênh đẩy (chốt G1: kênh đứt = hàng đợi trống mà không ai biết → báo khi hệ gốc im quá 24h).
+guiDi.get("/dem", requirePermission(...QUYEN), async (c) => {
+  const mocSla = new Date(Date.now() - SLA_GUI_GIO * 3600_000).toISOString();
+  const row = await c.env.DB.prepare(
+    `SELECT COUNT(*) AS cho_gui, SUM(CASE WHEN s.info_received_at < ? THEN 1 ELSE 0 END) AS cho_gui_qua_8h
+       FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'pending'`
+  ).bind(mocSla).first<{ cho_gui: number; cho_gui_qua_8h: number | null }>();
+  const ht = await c.env.DB.prepare(
+    "SELECT code, name, last_inbound_ok_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
+  ).all<{ code: string; name: string; last_inbound_ok_at: string | null }>();
+  const moc24h = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const kenhIm = ht.results.filter((h) => !h.last_inbound_ok_at || h.last_inbound_ok_at < moc24h);
+  return c.json({ cho_gui: row?.cho_gui ?? 0, cho_gui_qua_8h: row?.cho_gui_qua_8h ?? 0, kenh_im: kenhIm });
+});
+
+// GET /:id — chi tiết 1 đơn gửi đi (+ nhật ký, ảnh).
+guiDi.get("/:id", requirePermission(...QUYEN), async (c) => {
+  const id = c.req.param("id");
+  const don = await c.env.DB.prepare(
+    `WITH x AS (SELECT s.*, ${HANH_DONG} AS hd FROM shipments s WHERE s.id = ? AND ${LA_GUI_DI})
+     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai FROM x s LEFT JOIN external_systems es ON es.id = s.external_system_id`
+  ).bind(id).first();
+  if (!don) return c.json({ error: "Không tìm thấy đơn gửi đi" }, 404);
+  const [items, events, attachments] = await Promise.all([
+    c.env.DB.prepare("SELECT * FROM shipment_items WHERE shipment_id = ? ORDER BY rowid").bind(id).all(),
+    c.env.DB.prepare(
+      `SELECT e.id, e.event_type, e.data, e.created_at, e.actor_label, u.name AS actor_name, u.email AS actor_email
+         FROM shipment_events e LEFT JOIN users u ON u.id = e.actor_user_id WHERE e.shipment_id = ? ORDER BY e.created_at`
+    ).bind(id).all(),
+    c.env.DB.prepare("SELECT id, drive_view_url, file_name, created_at FROM attachments WHERE shipment_id = ? ORDER BY created_at").bind(id).all(),
+  ]);
+  return c.json({ don, items: items.results, events: events.results, attachments: attachments.results, sla_gio: SLA_GUI_GIO });
+});
+
+// POST /:id/danh-dau — Kho đã bấm trên hệ gốc (nút dự phòng) mà hệ gốc không báo về: ghi nhận tay, bắt buộc ghi chú.
+// Không gọi hệ gốc (hệ gốc đã ở trạng thái sau — gọi lại sẽ bị WRONG_STATE).
+const danhDauSchema = z.object({ ket_qua: z.enum(["da_gui", "ket_thuc"]), ghi_chu: z.string().trim().min(1).max(500), tracking_code: z.string().trim().max(100).optional() });
+guiDi.post("/:id/danh-dau", requirePermission("shipments:handover"), async (c) => {
+  const id = c.req.param("id");
+  const user = c.get("user");
+  const parsed = danhDauSchema.safeParse(await c.req.json().catch(() => ({})));
+  if (!parsed.success) return c.json({ error: "Nhập ghi chú (vd: đã gửi trên app gốc lúc mấy giờ, ai gửi)" }, 400);
+  const b = parsed.data;
+  const s = await c.env.DB.prepare(`SELECT s.id, s.box_status FROM shipments s WHERE s.id = ? AND ${LA_GUI_DI}`).bind(id).first<{ id: string; box_status: string }>();
+  if (!s) return c.json({ error: "Không tìm thấy đơn gửi đi" }, 404);
+  if (b.ket_qua === "da_gui" && s.box_status !== "pending") return c.json({ error: "Đơn không còn ở trạng thái Chờ gửi" }, 409);
+  const now = new Date().toISOString();
+  await c.env.DB.batch([
+    c.env.DB.prepare("UPDATE shipments SET box_status = 'handed_over', tracking_code = COALESCE(?, tracking_code), updated_at = ? WHERE id = ?")
+      .bind(b.tracking_code || null, now, id),
+    c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'external_action', ?, ?, ?)")
+      .bind(nanoid(), id, user.id, JSON.stringify({ action: b.ket_qua === "da_gui" ? "danh_dau_da_gui" : "danh_dau_ket_thuc", note: b.ghi_chu, tracking_code: b.tracking_code ?? null }), now),
+  ]);
+  return c.json({ ok: true });
+});
+
+export default guiDi;

@@ -1,14 +1,14 @@
 # TỔNG HỢP LOGIC — Quản lý hàng về Kho / Điều vận (khovan)
 
 > Mô tả logic nghiệp vụ **đang chạy thật**. Khi logic đổi thì sửa đè mục tương ứng; lịch sử thay đổi ghi ở `nhat_ky_lam_viec.md`.
-> Cập nhật lần cuối: 2026-12-07 (GĐ0 + GĐ1 Giao nhận tại kho).
+> Cập nhật lần cuối: 2026-12-10 (GĐ2 Kho gửi hàng đi; sửa khung không full màn laptop).
 
 ## 1. Hệ thống là gì
 
 - 1 Cloudflare Worker `khovan` (Hono) + D1 `warehouse_db` + KV `TOKEN_CACHE`, vừa phục vụ giao diện React (build copy vào `backend/public/`) vừa xử lý API.
 - Địa chỉ: `https://khovan.dichvu3t.workers.dev`. Chỉ `/api/*` và `/health` chạy vào code Worker; đường dẫn khác trả file tĩnh hoặc `index.html` (SPA).
 - Vai trò trong hệ thống 3T (chốt 06/12/2026, bỏ hướng "trung gian + bấm link sang hệ gốc" ngày 10/09): **nơi tập trung mọi việc của Kho vận** — Kho thao tác ngay trên khovan, khovan gọi API hệ gốc (gui-bao-hanh-linh-kien = Worker `suachua`, linh-kien-app = Worker `linhkien`). Lộ trình: `PHAN_TICH_TAP_TRUNG_KHO_VAN.md`, `KE_HOACH_GD0_GD1.md`.
-- Giao diện: khung 3 cột chuẩn 3T (skill `khung-giao-dien-3t`, màu thương hiệu cam). Đã chuyển: Tổng quan, Giao nhận (Nhận hàng, Danh sách, Chi tiết), Kết nối hệ thống, Người dùng. Các màn cũ (Đơn hàng, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) chạy trong khung mới nhưng nội dung chưa chuyển.
+- Giao diện: khung 3 cột chuẩn 3T (skill `khung-giao-dien-3t`, màu thương hiệu cam). Đã chuyển: Tổng quan, Giao nhận (Nhận hàng, Danh sách, Chi tiết), Gửi đi (Danh sách, Chi tiết), Kết nối hệ thống, Người dùng. Vùng chính khung mới không giới hạn bề ngang (CSS `.main` cũ của `index.css` bị ghi đè trong `gd/khovan.css`). Các màn cũ (Đơn hàng, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) chạy trong khung mới nhưng nội dung chưa chuyển.
 
 ## 2. Đăng nhập & phân quyền
 
@@ -57,8 +57,8 @@ Tiền tố = phần trước dấu `-` đầu tiên của `order_code` (`lib/or
 | Tiền tố | Hệ gốc | Luồng | Kho thao tác ở đâu |
 |---|---|---|---|
 | `BH-` | suachua | Gửi bảo hành — Kho **nhận** hàng | Từ 07/12/2026: màn **Giao nhận › Nhận hàng** (mục 9). Nút cũ ở chi tiết đơn vẫn còn |
-| `TR-` | suachua | Trả bảo hành — Kho **gửi** đi | Nút trong chi tiết đơn: Đóng gói / Gửi (bắt buộc mã vận đơn) / Kho xác nhận hộ kết thúc / Kết thúc không gửi |
-| `PXK-`, `PMH-`, `PCN-`, `PTL-` ("họ PXK") | linhkien | Phiếu xuất kho (mua / công nợ / trả hàng) | Đang qua link `work_url` ("Mở & xử lý trên hệ gốc"); nút cũ tạm ẩn — sẽ đưa về khovan ở GĐ2 |
+| `TR-` | suachua | Trả bảo hành — Kho **gửi** đi | Từ 10/12/2026: màn **Gửi đi** (mục 10). Nút cũ ở chi tiết đơn vẫn còn: Đóng gói / Gửi (bắt buộc mã vận đơn) / Kho xác nhận hộ kết thúc / Kết thúc không gửi |
+| `PXK-`, `PMH-`, `PCN-`, `PTL-` ("họ PXK") | linhkien | Phiếu xuất kho (mua / công nợ / trả hàng) | Xuất thường: từ 10/12/2026 màn **Gửi đi** (mục 10), nút ở chi tiết đơn bỏ tạm ẩn; link `work_url` giữ dự phòng. `loai_don = tra_hang` (nhận hàng trả) không vào Gửi đi |
 | `TRA-` | linhkien | Luồng C — KTV trả hàng, QC kiểm | Từ 07/12/2026: màn **Giao nhận › Nhận hàng** (mục 9) |
 | Khác / nhập tay | — | Nhận hàng bến xe | Màn Giao nhận |
 
@@ -120,3 +120,15 @@ Quy tắc chung:
 - **Trạng thái tổng** của phiếu: lỗi > chưa đẩy được > thiếu mã thùng > chờ bên nhận > bị từ chối > xong. **Cảnh báo** (`GET /canh-bao`, số trên menu + Tổng quan): lỗi, chưa đẩy được, thiếu mã, chờ Kế toán, chờ SCVP, chờ > 24h, nhận hôm nay, kết nối lỗi — chỉ đếm phiếu tạo trên khovan (phiếu AppSheet cũ còn "Đang chờ" không làm phình số).
 - **Danh sách** (`GET /api/giao-nhan?tu=&den=`, mặc định 90 ngày, tối đa 5000 dòng, lọc / sắp trên tiêu đề cột ở máy): gồm phiếu khovan + AppSheet; cột "Tốc độ" = Kho nhận → bên nhận xác nhận ≤ 24h ("Dưới 24h") hay không (như AppSheet).
 - **Chuyển dữ liệu AppSheet** (`scripts/import-appsheet.mjs <CSV|URL> [--remote]`): ánh xạ đối tượng / hàng / tình trạng / nhãn (tự thêm nhãn thiếu) / phương án / trạng thái Admin BH · Kế toán · SCVP → ticket; ảnh giữ đường dẫn AppSheet (`anh_appsheet`); người tạo / xác nhận cũ trong `raw_payload`. INSERT OR IGNORE theo `appsheet_id` → chạy lại được (lần cuối vào ngày dừng AppSheet). CSV không lưu vào repo.
+
+## 10. Kho gửi hàng đi (GĐ2, 10/12/2026 — `KE_HOACH_GD2.md`)
+
+- **Nguồn việc:** đơn hệ gốc tự đẩy sang (`POST /api/v1/inbound/orders`, chốt G1 — không có API kéo). Gồm `TR-` và họ PXK, trừ `loai_don` `tra_hang` / `tra_hang_qc`, trừ đơn `luu_tru`.
+- **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc`).
+- **Thao tác** (quyền `shipments:handover`, gọi hệ gốc trước qua `POST /api/shipments/:id/external-action`, OK mới ghi):
+  - Gửi: `TR-` → `gui`, họ PXK → `dang_gui_ktv`; **bắt buộc mã vận đơn**; ảnh đóng gói **không bắt buộc** (chốt G3) — có ảnh thì tải lên Drive (`shipments:photo`) rồi gọi `dong_goi` trước khi gửi.
+  - Lưu ảnh đóng gói (`dong_goi`) · Kết thúc không gửi (`ket_thuc_khong_gui`; PXK = "Hàng trừ kho") · Kho xác nhận hộ kết thúc (`kho_da_ket_thuc`, sau khi đã gửi, có hộp cảnh báo).
+  - **Đã xử lý trên app gốc** (`POST /api/gui-di/:id/danh-dau`, bắt buộc ghi chú): Kho bấm nút dự phòng bên hệ gốc (chốt G4) mà hệ gốc không báo về → khovan ghi nhận tay, **không gọi hệ gốc**. Hệ gốc trả `WRONG_STATE` / `INVALID_STATE` khi bấm trên khovan → màn hình gợi ý dùng nút này.
+- Người thao tác gửi hệ gốc giữ như cũ (chốt G2): app Bảo hành nhận tên hiển thị; app Đặt LK nhận email (tự tạo tài khoản nếu email lạ).
+- **Số đếm / cảnh báo** (`GET /api/gui-di/dem`, menu Gửi đi): chờ gửi, chờ gửi quá **8 giờ** (giờ đồng hồ, chưa trừ ngoài giờ làm việc); `kenh_im` = hệ gốc chưa gọi vào khovan quá 24h (`last_inbound_ok_at`) → màn Gửi đi hiện cảnh báo "danh sách có thể thiếu phiếu".
+- Không đổi schema.

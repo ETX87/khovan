@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-10 — GĐ2 Kho gửi hàng đi + sửa giao diện không full màn laptop (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "1. tiếp các gđ còn chưa xong 2. Giao diện đang không full màn hình laptop" → chốt G1–G4 (xem `KE_HOACH_GD2.md`: dựa vào hệ gốc tự đẩy · giữ cách ghi người thao tác cũ · ảnh không bắt buộc · giữ nút hệ gốc dự phòng) → "Duyệt, làm GĐ2".
+
+**Đã làm:**
+- Giao diện: `index.css` cũ có `.main{max-width:1200px;padding:24px 32px}` trùng tên vùng chính khung 3 cột → màn rộng bị bó 1200px, laptop 1366px bị thụt lề + thanh trên tràn (nút BỘ LỌC bị cắt, trang cuộn ngang 31px). Ghi đè trong `gd/khovan.css`.
+- GĐ2 (chỉ khovan, không đổi schema, không đụng 2 hệ gốc): API `routes/gui-di.ts` (danh sách, số đếm + cảnh báo hệ gốc im > 24h, chi tiết, ghi nhận "đã xử lý trên app gốc"); menu **Gửi đi** (Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc, Tất cả) có số đếm; màn Danh sách (bảng Excel dùng chung) + Chi tiết (luồng ngang + Xem chi tiết, thanh việc: Gửi / Lưu ảnh / Kết thúc không gửi / Kho xác nhận hộ / Đã xử lý trên app gốc / Mở app gốc); bỏ tạm ẩn nút gửi họ PXK ở Chi tiết đơn cũ (giữ chặn nút "Nhận hàng" cũ cho TRA- / PXK trả hàng).
+- Tài liệu: TONG_HOP_LOGIC (mục 1, 4, mục 10 mới), SRS (màn hình, 4.6), KE_HOACH_GD2, báo cáo HTML (lộ trình, bản đồ màn hình).
+
+**Kiểm thử:** typecheck backend + frontend; local với dữ liệu mẫu (2 TR-, 2 PXK, 1 PTL trả hàng): danh sách đúng 4 phiếu (PTL bị loại), số đếm 3 chờ / 1 quá 8h, cảnh báo kênh im; Gửi khi hệ gốc không chạy → báo "HTTP 503", trạng thái giữ nguyên, không ghi sự kiện; "Đã xử lý trên app gốc" → Đã gửi + lưu mã vận đơn, số đếm giảm; Chi tiết đơn cũ PXK hiện nút gửi, PTL không hiện nút nhận; giao diện 1920 / 1366 / 1280 / 390px không tràn ngang. **Chưa thử** nhánh gửi thành công với hệ gốc thật / local (API hành động hệ gốc không đổi, đã chạy từ 09/2026). Dữ liệu mẫu đã xoá.
+
+**Việc còn dở:** phát hành (`npm run release`); bật lại kênh đẩy (Admin dán khoá, tắt `KHOVAN_TAM_DUNG` ở app Đặt LK); tìm nguyên nhân app Bảo hành không đẩy đơn từ 27/11 — chưa thông thì màn Gửi đi trống; GĐ3 / GĐ4 cần API mới ở hệ gốc.
+
+---
+
 ## 2026-12-10 — Báo cáo sơ đồ luồng hệ thống (không đổi code, vẫn v1.026)
 
 **Yêu cầu nguyên văn:** "hiện tại app đang có những chức năng nào dành cho các vai trò nào? làm 1 bản báo cáo sơ đồ luồng hoạt động của toàn bộ hệ thống theo quy trình, có sơ đồ, mô tả, bản html"

@@ -7,6 +7,7 @@ import { NAV, type NavItem, type NavCon } from "../lib/nav";
 import { I } from "../lib/icons";
 import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { apiGiaoNhan } from "../api/giaoNhan";
+import { apiGuiDi } from "../api/guiDi";
 
 const so = (v: number) => (v > 999 ? "999+" : String(v));
 const chuDau = (n: string) => n.split(" ").filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
@@ -39,9 +40,14 @@ export default function AppShell() {
     queryKey: ["giao-nhan-canh-bao"], queryFn: apiGiaoNhan.canhBao, enabled: coQuyen(NAV[1].quyen),
     refetchInterval: 120_000, refetchIntervalInBackground: false,
   });
+  // GĐ2: số đếm menu "Gửi đi" (cùng nguồn với danh sách /gui-di khi bấm vào).
+  const demGui = useQuery({
+    queryKey: ["gui-di-dem"], queryFn: apiGuiDi.dem, enabled: hasPermission(user, "shipments:handover"),
+    refetchInterval: 120_000, refetchIntervalInBackground: false,
+  });
   const demCua = (k?: string): number | null => {
-    if (!k || !canhBao.data) return null;
-    const v = (canhBao.data as unknown as Record<string, unknown>)[k];
+    if (!k || (!canhBao.data && !demGui.data)) return null;
+    const v = ({ ...(canhBao.data ?? {}), ...(demGui.data ?? {}) } as unknown as Record<string, unknown>)[k];
     return typeof v === "number" ? v : null;
   };
 
@@ -62,13 +68,14 @@ export default function AppShell() {
   const c2Tat = c2An || !coC2;
   const doiC2 = () => setC2An((v) => { localStorage.setItem("c2-an", v ? "0" : "1"); return !v; });
   const tongViec = (demCua("loi") ?? 0) + (demCua("cho_day") ?? 0) + (demCua("thieu_ma") ?? 0);
+  const viecGui = demCua("cho_gui") ?? 0;
   const uName = user?.name ?? user?.email ?? "—";
 
   const ctx = useMemo(() => ({ datTren: setTren, q, datQ: setQ, datDock, toast }), [q, datDock, toast]);
 
   const mucGoc = (n: NavItem) => {
     const Icon = I[n.icon];
-    const v = n.to === "/giao-nhan" ? tongViec : 0;
+    const v = n.to === "/giao-nhan" ? tongViec : n.to === "/gui-di" ? viecGui : 0;
     return (
       <Link key={n.to} to={n.children?.length ? (n.children.find((c) => coQuyen(c.quyen))?.to ?? n.to) : n.to} className={n === goc ? "on" : ""} title={n.label}>
         <Icon />{n.label}{v > 0 && <span className="bd">{so(v)}</span>}
@@ -85,7 +92,7 @@ export default function AppShell() {
             <b>{goc?.label ?? "Kho vận"}</b>
             <button className="ib" aria-label="Chuyển mục" onClick={() => setTam("luoi")}>
               <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>
-              {tongViec > 0 && <span className="bd">{tongViec > 99 ? "99+" : tongViec}</span>}
+              {tongViec + viecGui > 0 && <span className="bd">{tongViec + viecGui > 99 ? "99+" : tongViec + viecGui}</span>}
             </button>
             <span className="av" role="button" onClick={() => setTam("taikhoan")}>{chuDau(uName)}</span>
           </div>

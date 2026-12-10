@@ -7,3 +7,6 @@
 /* CSS cũ của app (index.css) đặt input/select rộng 100% + padding → ô tick / chọn file phình to trong khung mới. */
 .gd input[type=checkbox],.gd input[type=radio]{width:auto;height:auto;padding:0;margin:0;flex:none;accent-color:var(--brand)}
 .gd input[type=file]{width:auto;padding:0;border:0;background:none}
+/* index.css cũ có .main{max-width:1200px;padding:24px 32px} (khung cũ Layout.tsx) trùng tên vùng chính khung 3 cột
+   → màn rộng bị bó 1200px, laptop bị thụt lề + thanh trên tràn (10/12/2026). Khung mới không dùng giới hạn đó. */
+.gd .main{max-width:none;padding:0}
