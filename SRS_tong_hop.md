@@ -33,7 +33,7 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
 | `/gui-di` | Gửi đi (GĐ2) | Bảng Excel phiếu trả BH `TR-` + phiếu xuất LK họ PXK do hệ gốc đẩy sang; lọc nhanh theo menu: Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc; cảnh báo khi hệ gốc im quá 24h |
 | `/gui-di/:id` | Chi tiết gửi đi | Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc + "▾ Xem chi tiết" (hàng hoá, nhật ký, ảnh); thanh việc: Gửi (mã vận đơn, ảnh tuỳ chọn), Lưu ảnh, Kết thúc không gửi / Hàng trừ kho, Kho xác nhận hộ, Đã xử lý trên app gốc, Mở trên app gốc |
-| `/settings/external-systems` | Kết nối hệ thống | Thẻ rà soát đêm (App Bảo hành + App Đặt LK: kết quả gần nhất theo nhóm + nút "Rà soát ngay", admin); mỗi hệ: sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối |
+| `/settings/external-systems` | Kết nối hệ thống | Thẻ rà soát đêm (App Bảo hành + App Đặt LK: kết quả gần nhất theo nhóm, admin); mỗi hệ 1 thẻ: sức khoẻ 2 chiều, khoá (4 ký tự cuối). Bấm thẻ để chọn hệ (mặc định thẻ đang lỗi đầu tiên, thẻ chọn có viền màu thương hiệu + nhãn "Đang chọn"); thanh việc đáy thao tác trên hệ đang chọn: chính **Kiểm tra kết nối**, phụ Sửa / dán khoá · Tắt (hỏi xác nhận) / Bật · Rà soát ngay · + Thêm hệ thống (điện thoại: nút chính + ⋯ tấm trượt) |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
 | `/shipments` | Đơn hàng | Bảng Excel 1.000 đơn mới nhất (lọc chọn nhiều / sắp xếp trên tiêu đề: Trạng thái, Khu vực mặc định miền tài khoản…); ô tìm thanh trên lọc bảng, Enter = tìm trên máy chủ (đơn cũ hơn); `?status=` (link cũ, từ Báo cáo) mở sẵn lọc Trạng thái |
 | `/shipments/receive` | (bỏ 14/12/2026) | Chuyển thẳng sang `/giao-nhan/nhan-hang` |
@@ -95,4 +95,4 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 ## 6. Chưa đáp ứng quy tắc chung mới (còn lại sau 07/12/2026)
 
 - (Đã xong 14/12/2026) Mọi màn cũ đã chuyển sang bảng Excel dùng chung / luồng ngang / thanh việc; màn Nhận hàng cũ `/shipments/receive` bỏ (chuyển hướng Giao nhận › Nhận hàng).
-- Kết nối hệ thống: nút thao tác (Rà soát ngay, Kiểm tra kết nối, Sửa / dán khoá, Tắt) vẫn nằm trong từng thẻ hệ thống (mỗi thẻ 1 hệ, không phải bảng).
+- Kết nối hệ thống (đã xử lý 14/12/2026): nút thao tác chuyển hết xuống thanh việc đáy, thao tác trên thẻ hệ đang chọn.

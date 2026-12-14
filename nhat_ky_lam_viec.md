@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-14 — Kết nối hệ thống: nút thao tác xuống thanh việc đáy (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "tiếp tục công việc còn dở" → chọn "Làm việc 3" (việc còn dở v1.031: "Kết nối hệ thống giữ nút trong từng thẻ hệ thống").
+
+**Đã làm (`pages/Settings/ExternalSystems.tsx`):** bỏ nút trong từng thẻ và nút "Rà soát ngay" trong thẻ rà soát; bấm thẻ (hoặc Enter / Space) để chọn hệ — mặc định thẻ đang lỗi đầu tiên, không có thì thẻ đầu; thẻ chọn có viền màu thương hiệu + nhãn "Đang chọn". Thanh việc đáy: bước = tên hệ đang chọn, mô tả theo tình trạng (tốt / lỗi / tắt), chính "Kiểm tra kết nối", phụ Sửa / dán khoá · Tắt (hỏi xác nhận — mới) / Bật · Rà soát ngay · + Thêm hệ thống; chưa có hệ nào thì nút chính là "+ Thêm hệ thống". Đang kiểm tra hiện ghi chú trong thẻ. Form thêm hệ xoá trắng sau khi thêm; lời nhắc sau khi thêm chỉ đúng chỗ nút mới.
+
+**Kiểm thử (local, tài khoản test admin, 2 hệ thử tạo bằng chính nút "+ Thêm hệ thống", đã xoá sau khi thử):** trạng thái trống; thêm hệ qua thanh việc và qua ⋯; bấm thẻ đổi hệ đang chọn → thanh việc đổi theo; Kiểm tra kết nối hiện kết quả lỗi trong thẻ; Tắt → hộp xác nhận, bấm Huỷ thì không tắt; điện thoại 375px: nút chính + ⋯ mở tấm trượt đủ 4 thao tác. Typecheck + build frontend qua.
+
+**Việc còn dở:** phát hành khi chủ hệ thống cho phép.
+
 ## 2026-12-14 — v1.033: Tìm nhanh toàn hệ thống ở ô tìm thanh trên
 
 **Yêu cầu nguyên văn:** "sao đơn này bên linh kiện app đã ấn gửi ktv rồi mà bên kho vận vẫn không có thông tin? "PMH-004305"" → "tìm ở nút tìm kiếm tổng không ra" → duyệt kế hoạch: "Duyệt, làm đi".
