@@ -48,3 +48,24 @@ export async function apTrangThaiHeGoc(
   }
   return doi;
 }
+
+// 14/12/2026: bổ sung khu vực / PXK / mã sự cố còn thiếu cho 1 đơn (hệ gốc báo lại, rà soát đêm). Chỉ điền ô đang trống — không đè dữ liệu đã có
+// (riêng mã sự cố: thay bằng danh sách mới nhất hệ gốc gửi, lưu sender_info.ma_su_co). Trả true nếu có ghi.
+export async function boSungThongTin(
+  env: Env,
+  s: { id: string },
+  p: { mien?: string | null; export_slip_code?: string | null; ma_su_co?: string[] | null }
+): Promise<boolean> {
+  const sc = p.ma_su_co?.length ? JSON.stringify(p.ma_su_co) : null;
+  if (!p.mien && !p.export_slip_code && !sc) return false;
+  const r = await env.DB.prepare(
+    `UPDATE shipments SET mien = COALESCE(mien, ?1), export_slip_code = COALESCE(NULLIF(export_slip_code, ''), ?2),
+            sender_info = CASE WHEN ?3 IS NULL THEN sender_info
+                               WHEN json_valid(sender_info) THEN json_set(sender_info, '$.ma_su_co', json(?3))
+                               ELSE json_object('ma_su_co', json(?3)) END
+      WHERE id = ?4 AND ((?1 IS NOT NULL AND mien IS NULL)
+                      OR (?2 IS NOT NULL AND COALESCE(export_slip_code, '') = '')
+                      OR (?3 IS NOT NULL AND (NOT json_valid(sender_info) OR COALESCE(json_extract(sender_info, '$.ma_su_co'), '[]') <> json(?3))))`
+  ).bind(p.mien ?? null, p.export_slip_code || null, sc, s.id).run();
+  return r.meta.changes > 0;
+}

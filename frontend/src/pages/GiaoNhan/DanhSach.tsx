@@ -5,6 +5,7 @@ import {
   apiGiaoNhan, DOI_TUONG_NHAN, HANG_NHAN, PHUONG_AN_NHAN, TINH_TRANG_NHAN, TRANG_THAI_NHAN, type PhieuDong,
 } from "../../api/giaoNhan";
 import { useAuth, hasPermission } from "../../context/AuthContext";
+import { locMienMacDinh } from "../../lib/tenGon";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
@@ -74,7 +75,7 @@ export default function DanhSach() {
     { k: "ma_xac_nhan", l: "Mã xác nhận", t: "text", v: (r) => r.ma_xac_nhan ?? "" },
     { k: "toc_do", l: "Tốc độ", t: "set", v: (r) => tocDo(r) },
     { k: "theo_doi_xac", l: "Theo dõi xác", t: "set", v: (r) => (r.theo_doi_xac ? "Có" : "Không") },
-    { k: "mien", l: "Miền", t: "set", v: (r) => r.mien ?? "" },
+    { k: "mien", l: "Khu vực", t: "set", v: (r) => r.mien ?? "" },
     { k: "so_anh", l: "Ảnh", t: "num", al: "r", v: (r) => r.so_anh },
     { k: "note", l: "Ghi chú", t: "text", v: (r) => r.note ?? r.ly_do_tieu_huy ?? "", r: (r) => <span className="o-gon" title={r.note ?? ""}>{r.note ?? r.ly_do_tieu_huy ?? ""}</span> },
     { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.source_type === "appsheet" ? "AppSheet (cũ)" : "khovan") },
@@ -103,7 +104,7 @@ export default function DanhSach() {
     <div className="gd-p">
       {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : (
-        <BangDemo id="giao-nhan-ds" cot={cot} dong={dong} tieuDe="Phiếu giao nhận" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
+        <BangDemo id="giao-nhan-ds" cot={cot} dong={dong} tieuDe="Phiếu giao nhận" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]} locMacDinh={locMienMacDinh(user?.mien)}
           chon={choToi.length ? chon : undefined} onChon={choToi.length ? setChon : undefined}
           bam={(r) => nav(`/giao-nhan/${r.id}`)} tenFile="phieu-giao-nhan"
           anMacDinh={["item_condition", "carrier_name", "shipping_cost", "theo_doi_xac", "mien", "so_anh", "ma_xac_nhan", "xac_nhan_boi", "nguon"]}

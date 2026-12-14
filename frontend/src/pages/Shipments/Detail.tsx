@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { tenGon } from "../../lib/tenGon";
 import { useParams } from "react-router-dom";
 import {
   api,
@@ -533,7 +534,7 @@ export default function ShipmentDetail() {
             <li key={e.id}>
               <strong>{EVENT_LABEL[e.event_type] ?? e.event_type}</strong>{" "}
               <span className="muted">{new Date(e.created_at).toLocaleString("vi-VN")}</span>
-              {e.actor_label && <div className="muted">{e.actor_label}</div>}
+              {e.actor_label && <div className="muted">{tenGon(e.actor_label)}</div>}
             </li>
           ))}
         </ul>

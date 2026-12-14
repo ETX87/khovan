@@ -21,6 +21,13 @@ shipments.get("/", requirePermission("shipments:read"), async (c) => {
   const conditions: string[] = [];
   const values: unknown[] = [];
   if (status) { conditions.push("box_status = ?"); values.push(status); }
+  // 14/12/2026: lọc khu vực — ?mien=MB|MN (nhiều giá trị nối "|", "trong" = chưa rõ khu vực). Không gửi = tất cả.
+  const mienQ = (c.req.query("mien") ?? "").split("|").filter((x) => ["MB", "MN", "trong"].includes(x));
+  if (mienQ.length) {
+    const or = mienQ.map((x) => (x === "trong" ? "mien IS NULL" : "mien = ?"));
+    conditions.push(`(${or.join(" OR ")})`);
+    values.push(...mienQ.filter((x) => x !== "trong"));
+  }
   if (search) {
     conditions.push("(order_code LIKE ? OR export_slip_code LIKE ? OR receiver_name LIKE ? OR tracking_code LIKE ?)");
     values.push(`%${search}%`, `%${search}%`, `%${search}%`, `%${search}%`);

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
+import { sqlMien } from "../lib/mien";
 
 // GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
 //   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
@@ -31,7 +32,7 @@ const TRANG_THAI_GUI = `CASE
   WHEN s.box_status = 'cancelled' THEN 'da_huy'
   ELSE 'khac' END`;
 const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
-  s.info_received_at, s.updated_at, es.name AS he_goc, es.code AS he_goc_code,
+  s.info_received_at, s.updated_at, s.mien, es.name AS he_goc, es.code AS he_goc_code,
   (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh`;
 
 // GET /?tu= — danh sách (mặc định 90 ngày theo giờ hệ gốc báo; tối đa 5000 dòng, lọc / sắp ở máy như Giao nhận).
@@ -49,10 +50,12 @@ guiDi.get("/", requirePermission(...QUYEN), async (c) => {
 // GET /dem — số đếm menu + cảnh báo kênh đẩy (chốt G1: kênh đứt = hàng đợi trống mà không ai biết → báo khi hệ gốc im quá 24h).
 guiDi.get("/dem", requirePermission(...QUYEN), async (c) => {
   const mocSla = new Date(Date.now() - SLA_GUI_GIO * 3600_000).toISOString();
+  // 14/12/2026: số đếm theo miền tài khoản (+ đơn chưa rõ khu vực); tài khoản không đặt miền đếm cả 2.
+  const m = sqlMien("s.mien", c.get("user").mien);
   const row = await c.env.DB.prepare(
     `SELECT COUNT(*) AS cho_gui, SUM(CASE WHEN s.info_received_at < ? THEN 1 ELSE 0 END) AS cho_gui_qua_8h
-       FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'pending'`
-  ).bind(mocSla).first<{ cho_gui: number; cho_gui_qua_8h: number | null }>();
+       FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'pending'${m.sql}`
+  ).bind(mocSla, ...m.binds).first<{ cho_gui: number; cho_gui_qua_8h: number | null }>();
   const ht = await c.env.DB.prepare(
     "SELECT code, name, last_inbound_ok_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_inbound_ok_at: string | null }>();

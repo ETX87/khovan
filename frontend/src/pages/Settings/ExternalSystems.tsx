@@ -12,8 +12,8 @@ type HeThong = {
   active: number; created_at: string;
 };
 type KetQuaRaSoat = {
-  luc: string; nguon: string; xong_luc?: string; bh: { xet: number; doi: number }; tr: { xet: number; doi: number };
-  them: number; khong_thay: number; loi: string[];
+  luc: string; nguon: string; xong_luc?: string; nhom: Record<string, { xet: number; doi: number }>;
+  them: number; bo_sung: number; khong_thay: number; loi: string[];
 };
 type KetQuaKiemTra = { chieu_ra: { ok: boolean; loi?: string; ma_loi?: string; status?: number }; chieu_vao_lan_cuoi: string | null };
 
@@ -36,7 +36,8 @@ export default function ExternalSystemsSettings() {
     try {
       const r = await request<{ ket_qua: KetQuaRaSoat }>("/api/external-systems/ra-soat", { method: "POST" });
       qc.setQueryData(["ra-soat"], r); qc.invalidateQueries({ queryKey: ["external-systems"] });
-      toast(r.ket_qua.loi.length ? "Rà soát xong nhưng có lỗi — xem trong thẻ" : `Rà soát xong: sửa ${r.ket_qua.bh.doi + r.ket_qua.tr.doi}, thêm ${r.ket_qua.them}`);
+      const sua = Object.values(r.ket_qua.nhom).reduce((t, n) => t + n.doi, 0);
+      toast(r.ket_qua.loi.length ? "Rà soát xong nhưng có lỗi — xem trong thẻ" : `Rà soát xong: sửa ${sua}, thêm ${r.ket_qua.them}, bổ sung ${r.ket_qua.bo_sung}`);
     } catch (e) { toast((e as Error).message); } finally { setDangRaSoat(false); }
   }
   const [moi, setMoi] = useState({ code: "", name: "", lookupUrl: "", lookupAuthHeader: "X-Khovan-Key" });
@@ -76,6 +77,10 @@ export default function ExternalSystemsSettings() {
         Khoá lấy từ kho khoá <b>etx87-khoa</b> (cùng giá trị đã nạp ở app Bảo hành / app Đặt linh kiện). Khovan chỉ hiện 4 ký tự cuối để đối chiếu.
         Sau mỗi lần đổi khoá ở hệ gốc phải dán khoá mới vào đây rồi bấm <b>Kiểm tra kết nối</b>.
       </div>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <RaSoat kq={raSoat.data?.ket_qua ?? null} />
+        <div style={{ marginTop: 10 }}><button className="btn sm pri" disabled={dangRaSoat} onClick={raSoatNgay}>{dangRaSoat ? "Đang rà soát…" : "Rà soát ngay"}</button></div>
+      </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 14 }}>
         {(ds.data?.externalSystems ?? []).map((h) => { const k = kq[h.id]; return (
           <div key={h.id} className="card">
@@ -94,9 +99,7 @@ export default function ExternalSystemsSettings() {
             </div>
             {k && k !== "dang" && <div className={`note${k.chieu_ra.ok ? " blue" : ""}`} style={{ marginTop: 10 }}>
               {k.chieu_ra.ok ? "✓ khovan gọi sang được (khoá hành động đúng)." : `✗ Không gọi được: ${k.chieu_ra.loi}`}</div>}
-            {h.code === "suachua" && <RaSoat kq={raSoat.data?.ket_qua ?? null} />}
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-              {h.code === "suachua" && <button className="btn sm" disabled={dangRaSoat} onClick={raSoatNgay}>{dangRaSoat ? "Đang rà soát…" : "Rà soát ngay"}</button>}
               <button className="btn sm pri" disabled={k === "dang"} onClick={() => kiemTra(h)}>{k === "dang" ? "Đang kiểm tra…" : "Kiểm tra kết nối"}</button>
               <button className="btn sm" onClick={() => { setSua(h); setF({ lookupUrl: h.lookup_url ?? "", lookupAuthHeader: h.lookup_auth_header ?? "", lookupApiKey: "", actionApiKey: "", apiKey: "" }); }}>Sửa / dán khoá</button>
               <button className="btn sm" onClick={async () => { await api.externalSystems.update(h.id, { active: !h.active }); qc.invalidateQueries({ queryKey: ["external-systems"] }); }}>{h.active ? "Tắt" : "Bật"}</button>
@@ -132,14 +135,15 @@ export default function ExternalSystemsSettings() {
   );
 }
 
-/** Kết quả rà soát khovan ↔ app Bảo hành gần nhất (tự chạy 00:00 giờ VN; admin bấm "Rà soát ngay"). */
+/** Kết quả rà soát khovan ↔ 2 hệ gốc gần nhất (tự chạy 00:00 giờ VN; admin bấm "Rà soát ngay"). */
 function RaSoat({ kq }: { kq: KetQuaRaSoat | null }) {
   return (
     <div className={`note${kq?.loi.length ? "" : " blue"}`} style={{ marginTop: 10, fontSize: 12.5 }}>
-      <b>Rà soát đơn tồn BH- / TR-</b> (tự chạy 00:00 hằng đêm){" "}
+      <b>Rà soát đơn tồn với App Bảo hành + App Đặt LK</b> (tự chạy 00:00 hằng đêm){" "}
       {!kq ? <span>— chưa chạy lần nào.</span> : <>
         <div>Lần gần nhất {gioVN(kq.luc)} · {kq.nguon === "cron" ? "tự động" : kq.nguon}</div>
-        <div>Thùng BH-: xét {kq.bh.xet}, sửa {kq.bh.doi} · Phiếu TR-: xét {kq.tr.xet}, sửa {kq.tr.doi} · Thêm bổ sung {kq.them}{kq.khong_thay ? ` · Không thấy bên app Bảo hành ${kq.khong_thay}` : ""}</div>
+        <div>{Object.entries(kq.nhom).map(([k, n]) => `${k}: xét ${n.xet}, sửa ${n.doi}`).join(" · ")}</div>
+        <div>Thêm bổ sung {kq.them} · Bổ sung khu vực / PXK / mã sự cố {kq.bo_sung ?? 0}{kq.khong_thay ? ` · Không thấy bên hệ gốc ${kq.khong_thay}` : ""}</div>
         {kq.loi.map((l, i) => <div key={i} style={{ color: "var(--coral-600)" }}>✗ {l}</div>)}
       </>}
     </div>

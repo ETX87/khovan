@@ -6,6 +6,8 @@ import { useThanhTren } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { useAuth } from "../../context/AuthContext";
+import { locMienMacDinh, tenGon } from "../../lib/tenGon";
 
 const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
 const gioTxt = (h: number) => (h < 1 ? `${Math.max(0, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`);
@@ -24,6 +26,7 @@ export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) =>
  */
 export default function DanhSach() {
   const nav = useNavigate();
+  const { user } = useAuth();
   const [sp, setSp] = useSearchParams();
   const loc = sp.get("loc") ?? "";
   const [khoang, setKhoang] = useState<"90" | "365" | "all">("90");
@@ -54,9 +57,11 @@ export default function DanhSach() {
     { k: "cho", l: "Đã chờ", t: "num", al: "r", v: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r) * 10) / 10 : null),
       r: (r) => (r.trang_thai === "cho_gui" ? <span className={gioCho(r) > sla ? "badge b-err" : ""}>{gioTxt(gioCho(r))}</span> : ""), x: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r)) : "") },
     { k: "tracking_code", l: "Mã vận đơn", t: "text", v: (r) => r.tracking_code ?? "" },
-    { k: "he_goc", l: "Hệ gốc", t: "set", v: (r) => r.he_goc ?? (laTraBH(r) ? "App Bảo hành" : "App Đặt LK") },
-    { k: "mien", l: "Kho xuất", t: "set", v: (r) => MIEN[thongTinGui(r).mien_xuat ?? ""] ?? "" },
-    { k: "export_slip_code", l: "Mã phiếu xuất", t: "text", v: (r) => r.export_slip_code ?? "" },
+    { k: "mien", l: "Khu vực", t: "set", v: (r) => r.mien ?? "" },
+    { k: "export_slip_code", l: "PXK", t: "text", v: (r) => r.export_slip_code ?? "" },
+    { k: "ma_su_co", l: "Mã sự cố", t: "text", v: (r) => (thongTinGui(r).ma_su_co ?? []).join(" "), r: (r) => <span className="o-gon" title={(thongTinGui(r).ma_su_co ?? []).join(", ")}>{(thongTinGui(r).ma_su_co ?? []).join(", ")}</span> },
+    { k: "he_goc", l: "Hệ gốc", t: "set", v: (r) => tenGon(r.he_goc) || (laTraBH(r) ? "App Bảo hành" : "App Đặt LK") },
+    { k: "kho_xuat", l: "Kho xuất", t: "set", v: (r) => MIEN[thongTinGui(r).mien_xuat ?? ""] ?? "" },
     { k: "so_anh", l: "Ảnh", t: "num", al: "r", v: (r) => r.so_anh },
     { k: "note", l: "Ghi chú", t: "text", v: (r) => r.note ?? "", r: (r) => <span className="o-gon" title={r.note ?? ""}>{r.note ?? ""}</span> },
   ];
@@ -76,7 +81,7 @@ export default function DanhSach() {
       {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
-          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" anMacDinh={["export_slip_code", "so_anh", "note", "he_goc"]}
+          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
           trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"} />
       )}
       <ThanhViec buoc="Gửi đi" vaiTro="Kho" buocXanh={false}

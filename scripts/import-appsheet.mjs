@@ -7,6 +7,8 @@
 //   - Chạy lại được nhiều lần: INSERT OR IGNORE theo appsheet_id (phiếu đã có không bị ghi đè — lần cuối chạy vào ngày dừng AppSheet);
 //     riêng trạng thái xác nhận: AppSheet đã xác nhận / từ chối mà khovan còn "pending" thì cập nhật theo AppSheet.
 //   - Sheet công khai: .../pub?gid=0&single=true&output=csv (tab "Data").
+//   - 14/12/2026: khu vực MB / MN theo người tạo phiếu: --map <file "email,MB|MN"> (file ngoài repo — có email), không có trong file
+//     thì lấy miền tài khoản khovan cùng email. Dùng: node scripts/import-appsheet.mjs <CSV|URL> --remote --map <file>
 //   - Ảnh không chép: lưu đường dẫn ảnh AppSheet cũ (anh_appsheet). Phiếu chuyển sang không đẩy sang hệ gốc, chỉ để tra cứu / báo cáo.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -17,6 +19,12 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const nguon = process.argv[2];
 const remote = process.argv.includes("--remote");
+const mapIdx = process.argv.indexOf("--map");
+const mienNguoi = new Map();
+if (mapIdx > 0) for (const dong of readFileSync(process.argv[mapIdx + 1], "utf8").split(/\r?\n/)) {
+  const [e, m] = dong.split(/[,\t;]/).map((x) => (x ?? "").trim());
+  if (e?.includes("@") && /^(MB|MN)$/i.test(m ?? "")) mienNguoi.set(e.toLowerCase(), m.toUpperCase());
+}
 if (!nguon) { console.error("Thiếu đường dẫn / URL CSV"); process.exit(1); }
 
 const text = nguon.startsWith("http") ? await (await fetch(nguon)).text() : readFileSync(nguon, "utf8");
@@ -86,13 +94,17 @@ for (const r of data) {
   const sid = "as_" + id;
   out.push(`INSERT OR IGNORE INTO shipments (id, order_code, source_type, appsheet_id, loai_doi_tuong, sender_name, sender_ma, goods_type, item_condition, brand_id,
     so_thung, po_eo_code, request_code, inquiry_code, phuong_an, note, theo_doi_xac, carrier_name, tracking_code, shipping_cost, ly_do_tieu_huy, anh_appsheet,
-    raw_payload, info_received_at, goods_received_at, box_status, luu_tru, created_at, updated_at) VALUES (
+    raw_payload, info_received_at, goods_received_at, box_status, luu_tru, created_at, updated_at, mien) VALUES (
     ${sq(sid)}, ${sq(id)}, 'appsheet', ${sq(id)}, ${sq(MAP_DT[g("Loại đối tượng")] ?? null)}, ${sq(nguoiGui)}, ${sq(maKtv)}, ${sq(MAP_HANG[g("Phân loại hàng hóa")] ?? null)},
     ${sq(MAP_TT[g("Tình trạng")] ?? null)}, (SELECT id FROM brands WHERE lower(name) = lower(${sq(nhanHang)}) LIMIT 1),
     ${Number(g("Số lượng thùng hàng")) || "NULL"}, ${sq(po && po.toLowerCase() !== "ko" ? po : null)}, ${sq(g("Đánh giá kiểm soát đầu vào"))}, ${sq(g("Mã truy vấn (nếu có)"))},
     ${sq(pa)}, ${sq(g("Ghi chú"))}, ${g("Theo dõi xác") === "TRUE" ? 1 : 0}, ${sq(g("Đơn vị vận chuyển"))}, ${sq(g("Mã vận chuyển") || g("Quét mã (tùy chọn)"))},
     ${chiPhi > 0 ? chiPhi : "NULL"}, ${pa === "tieu_huy" ? sq(g("Ghi chú") || "Chuyển từ AppSheet") : "NULL"}, ${sq(anh.length ? JSON.stringify(anh) : null)},
-    ${sq(JSON.stringify(raw))}, ${sq(tao)}, ${sq(tao)}, 'received', 0, ${sq(tao)}, ${sq(tao)});`);
+    ${sq(JSON.stringify(raw))}, ${sq(tao)}, ${sq(tao)}, 'received', 0, ${sq(tao)}, ${sq(tao)},
+    COALESCE(${sq(mienNguoi.get(g("Người tạo").toLowerCase()) ?? null)}, (SELECT mien FROM users WHERE lower(email) = lower(${sq(g("Người tạo"))}))));`);
+  // phiếu đã chuyển trước đó mà còn trống khu vực → điền theo người tạo
+  out.push(`UPDATE shipments SET mien = COALESCE(${sq(mienNguoi.get(g("Người tạo").toLowerCase()) ?? null)}, (SELECT mien FROM users WHERE lower(email) = lower(${sq(g("Người tạo"))})))
+    WHERE id = ${sq(sid)} AND mien IS NULL;`);
   if (pa && DEPT[pa]) {
     const [dept, cotTT] = DEPT[pa];
     const tt = MAP_XN[g(cotTT)] ?? "pending";

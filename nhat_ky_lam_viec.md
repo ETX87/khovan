@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-14 — v1.030: bật lại app Đặt LK + khu vực MB / MN + PXK / mã sự cố đơn trả + tên nguồn gọn + nút cài app
+
+**Yêu cầu nguyên văn:** "1. Bật lại đẩy app Đặt LK sang khovan 2. Cập nhật các tài liệu 3. Các dữ liệu mặc định filter theo khu vực được setup của tài khoản đó. các data về có thêm khu vực MB, MN" + "4. Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx" + "rút gọn tên nguồn gửi. Ds khu vực theo người thao tác: (13 email → MB / MN, không ghi vào repo)" + "thêm nút cài đặt vào điện thoại". Chốt: "Rà soát đêm cả app LK"; ý 4 = "Cả hai" (khu vực + hiện / tìm theo PXK, mã sự cố) → "Duyệt, làm theo". (Bỏ qua câu hỏi phạm vi màn lọc → áp cả Giao nhận, Gửi đi, số đếm / Tổng quan, Đơn hàng cũ.)
+
+**Đã làm (khovan):** `lib/mien.ts` (chuẩn hoá miền; đơn trả: PXK → mã sự cố → khu vực KTV, hỏi app Bảo hành theo mã sự cố); `POST /orders` + `/status` nhận khu vực / PXK / mã sự cố (chỉ điền ô trống); rà soát đêm 4 nhóm (BH-, TR-, phiếu xuất, TRA-) cho 2 hệ + bổ sung thông tin; migration `0004` tên gọn "App Bảo hành" / "App Đặt LK"; số đếm Gửi đi / Giao nhận theo miền tài khoản (+ đơn chưa rõ khu vực); bảng dùng chung có `locMacDinh`; cột Khu vực / PXK / Mã sự cố; Nhận hàng khớp TRA- theo PXK / mã sự cố; Đơn hàng cũ lọc Khu vực; nút cài app (bắt sự kiện cài đặt ngay lúc nạp trang — trước đây nút không bao giờ hiện trong khung mới); thẻ rà soát riêng ở Kết nối hệ thống; `scripts/bu-khu-vuc.mjs` (bù đơn cũ, chạy 1 lần), `import-appsheet.mjs --map`.
+
+**Đã làm (2 hệ gốc, repo riêng):** app Bảo hành v1.236 — gửi kèm khu vực / PXK / mã sự cố khi đẩy + báo trạng thái, API `GET /ra-soat/mien-case`, API rà soát trả thêm khu vực / PXK / mã sự cố. App Đặt LK v1.620 — `KHOVAN_TAM_DUNG="0"`, đẩy TRA- kèm PXK / mã sự cố / khu vực, API `GET /ra-soat/trang-thai`, `GET /ra-soat/dang-mo`, tra cứu TRA- theo PXK / mã sự cố.
+
+**Kiểm thử (local 3 Worker nối nhau, cấu hình tạm không trỏ production):** API mới 2 hệ trả đúng; rà soát: phiếu xuất KTV đã nhận / Hàng trừ kho → Đã kết thúc, TRA- TN đã duyệt → Đã nhận, tạo bổ sung phiếu đang mở; khu vực TRA- theo mã sự cố (MB) thắng khu vực KTV, theo PXK (MN); đẩy PXK kho "bac" → MB; Gửi đi mở sẵn lọc "Khu vực: MB +1" (3/6 dòng); nút cài app trên khổ điện thoại + tấm hướng dẫn (sửa chữ đậm bị trắng); Kết nối hệ thống hiện tên gọn; console sạch. Chạy khô `bu-khu-vuc.mjs` trên dữ liệu thật: điền được khu vực 9.233 / 10.798 đơn, PXK 906, mã sự cố 1.431, còn 1.565 chưa rõ.
+
+**Sự cố khi dọn môi trường thử:** thư mục D1 local của khovan đang bị dev server của phiên khác giữ → lệnh khôi phục bản chụp dừng giữa chừng, bản chụp đã bị xoá → **D1 local khovan mất dữ liệu thử** (bản thật không ảnh hưởng). Dựng lại: `wrangler d1 migrations apply warehouse_db --local` + import AppSheet local.
+
+---
+
 ## 2026-12-14 — v1.029: ghi giờ đăng nhập ngay lần đầu
 
 **Yêu cầu nguyên văn:** "bug:" (ảnh màn "Đang chờ duyệt" của 1 tài khoản mới) → "Cho phép tra production" → "Có, sửa đi".

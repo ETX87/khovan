@@ -15,6 +15,8 @@ export type DonGui = {
   id: string; order_code: string; export_slip_code: string | null; sender_name: string | null; sender_info: string | null;
   tracking_code: string | null; note: string | null; box_status: string; info_received_at: string; updated_at: string;
   he_goc: string | null; he_goc_code: string | null; so_anh: number; hanh_dong: string | null; trang_thai: TrangThaiGui;
+  /** 14/12/2026: khu vực MB / MN (null = chưa rõ) */
+  mien: string | null;
 };
 export type SuKienGui = { id: string; event_type: string; data: string | null; created_at: string; actor_label: string | null; actor_name: string | null; actor_email: string | null };
 
@@ -22,7 +24,7 @@ export type HanhDongGui = "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" |
 
 // Luồng theo tiền tố + loại đơn (sender_info.loai_don do app Đặt LK gửi).
 export const laTraBH = (d: Pick<DonGui, "order_code">) => d.order_code.toUpperCase().startsWith("TR-");
-export function thongTinGui(d: Pick<DonGui, "sender_info">): { loai_don?: string; work_url?: string; mien_xuat?: string; creator_email?: string } {
+export function thongTinGui(d: Pick<DonGui, "sender_info">): { loai_don?: string; work_url?: string; mien_xuat?: string; creator_email?: string; ma_su_co?: string[] } {
   try {
     const x = d.sender_info ? JSON.parse(d.sender_info) : {};
     const url = typeof x.work_url === "string" && /^https?:\/\//i.test(x.work_url.trim()) ? x.work_url.trim() : undefined; // chỉ link http(s)

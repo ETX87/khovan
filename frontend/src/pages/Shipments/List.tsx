@@ -2,25 +2,30 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, type Shipment } from "../../api/client";
 import { STATUS_LABEL, STATUS_ORDER, StatusIcon } from "../../lib/shipmentStatus";
+import { useAuth } from "../../context/AuthContext";
+import { ChonNhieu, noiDs } from "../../components/ChonNhieu";
 
 export default function ShipmentList() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [shipments, setShipments] = useState<Shipment[] | null>(null);
   const status = searchParams.get("status") ?? "";
   const [q, setQ] = useState("");
+  const { user } = useAuth();
+  // 14/12/2026: lọc Khu vực (chọn nhiều) — mặc định miền tài khoản + chưa rõ khu vực; không đặt miền = tất cả.
+  const [mien, setMien] = useState<string[]>(() => (user?.mien ? [user.mien, "trong"] : []));
 
   function setStatus(s: string) {
     setSearchParams(s ? { status: s } : {});
   }
 
   function load() {
-    api.shipments.list({ status: status || undefined, q: q || undefined }).then((r) => setShipments(r.shipments));
+    api.shipments.list({ status: status || undefined, q: q || undefined, mien: mien.length ? noiDs(mien) : undefined }).then((r) => setShipments(r.shipments));
   }
 
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status]);
+  }, [status, mien.join("|")]);
 
   return (
     <div>
@@ -33,6 +38,11 @@ export default function ShipmentList() {
         onKeyDown={(e) => e.key === "Enter" && load()}
         style={{ marginBottom: 12 }}
       />
+      <div style={{ marginBottom: 12 }}>
+        <ChonNhieu value={mien} onChange={setMien} placeholder="Khu vực: tất cả" title="Khu vực"
+          options={[{ v: "MB", l: "Miền Bắc (MB)" }, { v: "MN", l: "Miền Nam (MN)" }, { v: "trong", l: "Chưa rõ khu vực" }]}
+          nhan={(v) => ({ MB: "MB", MN: "MN", trong: "Chưa rõ" } as Record<string, string>)[v] ?? v} />
+      </div>
 
       <div className="status-pills">
         <button className={`status-pill ${status === "" ? "active" : ""}`} onClick={() => setStatus("")}>

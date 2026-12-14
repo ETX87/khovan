@@ -32,6 +32,8 @@ export type ThungBH = {
 export type DongTra = {
   id: string; ma_thung_tra: string; nguoi_tao: string; ma_lk: string; ten_lk_snapshot: string; so_luong_de_xuat: number;
   so_luong_thuc_xuat: number | null; ma_ktv: string | null; ten_ktv: string | null; qua_han: boolean; qua_10_ngay: number;
+  /** 14/12/2026: PXK gốc + mã sự cố SC… / TSC… */
+  ma_xuat_kho?: string | null; ma_yeu_cau_su_co?: string | null;
 };
 export type KetQuaTra = { thung: ThungBH[]; tra_hang: DongTra[]; trung?: { id: string; order_code: string; created_at: string; ma_goc: string }[]; loi: { suachua: string | null; linhkien: string | null } };
 

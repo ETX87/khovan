@@ -8,6 +8,7 @@ import { I } from "../lib/icons";
 import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { apiGiaoNhan } from "../api/giaoNhan";
 import { apiGuiDi } from "../api/guiDi";
+import InstallAppButton from "./InstallAppButton";
 
 const so = (v: number) => (v > 999 ? "999+" : String(v));
 const chuDau = (n: string) => n.split(" ").filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
@@ -94,6 +95,7 @@ export default function AppShell() {
               <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>
               {tongViec + viecGui > 0 && <span className="bd">{tongViec + viecGui > 99 ? "99+" : tongViec + viecGui}</span>}
             </button>
+            <InstallAppButton kieu="nho" />
             <span className="av" role="button" onClick={() => setTam("taikhoan")}>{chuDau(uName)}</span>
           </div>
 
@@ -169,6 +171,7 @@ export default function AppShell() {
               <div><b style={{ fontSize: 16 }}>{uName}</b><div className="muted">{user?.roleName}{user?.mien ? ` · Miền ${user.mien === "MB" ? "Bắc" : "Nam"}` : ""}</div>
                 <div className="muted" style={{ fontSize: 12.5 }}>{user?.email}</div></div>
             </div>
+            <div style={{ marginTop: 14 }}><InstallAppButton /></div>
             <div className="muted" style={{ marginTop: 14, fontSize: 12.5 }}>Phiên bản v{__APP_VERSION__} — Kho vận 3T</div>
           </TamTruot>
         )}

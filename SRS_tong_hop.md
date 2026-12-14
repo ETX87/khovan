@@ -26,14 +26,15 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | Đường dẫn | Màn | Chức năng chính |
 |---|---|---|
 | `/login` | Đăng nhập | Đăng nhập Google; nút cài app (PWA) |
+| (mọi màn, điện thoại) | Cài app | Biểu tượng ⤓ trên thanh trên + nút trong tấm Tài khoản (chốt 14/12/2026 "thêm nút cài đặt vào điện thoại") |
 | `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần |
 | `/giao-nhan` | Phiếu giao nhận | Bảng Excel (lọc / sắp trên tiêu đề, xuất Excel); lọc nhanh theo menu: lỗi, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP; Kế toán / SCVP tick xác nhận hàng loạt |
 | `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
 | `/gui-di` | Gửi đi (GĐ2) | Bảng Excel phiếu trả BH `TR-` + phiếu xuất LK họ PXK do hệ gốc đẩy sang; lọc nhanh theo menu: Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc; cảnh báo khi hệ gốc im quá 24h |
 | `/gui-di/:id` | Chi tiết gửi đi | Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc + "▾ Xem chi tiết" (hàng hoá, nhật ký, ảnh); thanh việc: Gửi (mã vận đơn, ảnh tuỳ chọn), Lưu ảnh, Kết thúc không gửi / Hàng trừ kho, Kho xác nhận hộ, Đã xử lý trên app gốc, Mở trên app gốc |
-| `/settings/external-systems` | Kết nối hệ thống | Sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối; thẻ app Bảo hành: kết quả rà soát đêm gần nhất + nút "Rà soát ngay" (admin) |
+| `/settings/external-systems` | Kết nối hệ thống | Thẻ rà soát đêm (App Bảo hành + App Đặt LK: kết quả gần nhất theo nhóm + nút "Rà soát ngay", admin); mỗi hệ: sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
-| `/shipments` | Đơn hàng | Danh sách dạng card, lọc theo trạng thái, tìm theo mã |
+| `/shipments` | Đơn hàng | Danh sách dạng card, lọc theo trạng thái + Khu vực (chọn nhiều, mặc định miền tài khoản), tìm theo mã |
 | `/shipments/receive` | Nhận hàng | Quét QR / nhập mã → tra cứu ngược hệ ngoài → điền tự động → bổ sung thông tin → lưu (trạng thái "Đã nhận kho") |
 | `/shipments/:id` | Chi tiết đơn | Thông tin, hàng hoá, ảnh, ticket, nhật ký; nút nhận / hành động Kho theo luồng; link "Mở & xử lý trên hệ gốc" |
 | `/reports` | Báo cáo | Báo cáo theo tháng |
@@ -55,7 +56,10 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Thao tác của Kho theo tiền tố mã đơn (chi tiết ở `TONG_HOP_LOGIC.md` mục 4): BH- nhận trong khovan; TR- dùng nút hành động trong khovan; họ PXK và TRA- xử lý trên hệ gốc qua link, hệ gốc báo trạng thái về.
 - Hành động gửi đi bắt buộc nhập mã vận đơn. "Kho xác nhận hộ kết thúc" phải hiện cảnh báo trước khi thực hiện.
 - Hệ gốc từ chối hành động thì báo lỗi rõ cho Kho, không đổi trạng thái trong khovan.
-- Trạng thái BH- / TR- trên khovan phải khớp app Bảo hành (chốt 14/12/2026 "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát"): app Bảo hành chủ động báo mỗi bước; 00:00 hằng đêm khovan rà soát 1 lượt đơn tồn + tạo bổ sung đơn bị lỡ; admin chạy tay được bằng "Rà soát ngay". App Đặt LK chưa áp dụng (đang tạm dừng đẩy).
+- **Khu vực MB / MN** (chốt 14/12/2026 "Các dữ liệu mặc định filter theo khu vực được setup của tài khoản đó. các data về có thêm khu vực MB, MN"): mọi đơn có khu vực; bảng Giao nhận / Gửi đi có cột Khu vực, mở sẵn lọc = miền tài khoản + chưa rõ khu vực (bỏ lọc được); số đếm menu / cảnh báo theo cùng phạm vi; tài khoản không đặt miền thấy cả 2. Phiếu AppSheet cũ lấy khu vực theo người thao tác (danh sách chủ hệ thống cung cấp, lưu ngoài repo).
+- **Đơn trả** (TR-, TRA-, chốt 14/12/2026 "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx" → "Cả hai"): khu vực lấy theo kho xuất của PXK → mã sự cố → khu vực KTV; hiện cột PXK + Mã sự cố, tìm / lọc được; màn Nhận hàng quét / gõ PXK hoặc mã sự cố ra thùng TRA-.
+- Tên nguồn gửi hiển thị gọn: "App Bảo hành", "App Đặt LK" (chốt 14/12/2026 "rút gọn tên nguồn gửi").
+- Trạng thái BH- / TR- trên khovan phải khớp app Bảo hành (chốt 14/12/2026 "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát"): app Bảo hành chủ động báo mỗi bước; 00:00 hằng đêm khovan rà soát 1 lượt đơn tồn + tạo bổ sung đơn bị lỡ; admin chạy tay được bằng "Rà soát ngay". App Đặt LK bật lại đẩy cùng ngày (chốt "Bật lại đẩy app Đặt LK sang khovan" + "Rà soát đêm cả app LK"): phiếu xuất + TRA- cũng được rà soát đêm như trên.
 
 ### 4.3 Bàn giao phòng ban
 - Ticket gồm: phòng ban, phương thức giao (Xe / Ship / KTV trực tiếp / Khác), mã vận đơn, giờ gửi, giờ dự kiến giao.

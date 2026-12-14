@@ -83,7 +83,9 @@ export default function NhanHang() {
       if (kq.trung?.length) toast(`Mã ${q} đã được nhận ở phiếu ${kq.trung[0].order_code}`);
       // khớp đúng 1 thùng → tick sẵn + điền KTV
       const bhKhop = kq.thung.filter((t) => t.id.toUpperCase() === q.toUpperCase() || (t.ma_van_don ?? "").toUpperCase() === q.toUpperCase());
-      const traKhop = kq.tra_hang.filter((d) => d.ma_thung_tra.toUpperCase() === q.toUpperCase());
+      const Q = q.toUpperCase();
+      // 14/12/2026: đơn trả khớp cả theo PXK gốc / mã sự cố SC… TSC… (chủ hệ thống: "Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố")
+      const traKhop = kq.tra_hang.filter((d) => [d.ma_thung_tra, d.ma_xuat_kho, d.ma_yeu_cau_su_co].some((x) => (x ?? "").toUpperCase() === Q));
       if (bhKhop.length === 1) { tickBH(bhKhop[0], true); datKtv(bhKhop[0].ma_ktv, bhKhop[0].ten_ktv); if (bhKhop[0].ma_van_don) setMaVc(bhKhop[0].ma_van_don); }
       else if (traKhop.length === 1) { tickTra(traKhop[0], true); datKtv(traKhop[0].ma_ktv, traKhop[0].ten_ktv); }
       else if (!kq.thung.length && !kq.tra_hang.length) setMaVc(q);
@@ -235,7 +237,8 @@ export default function NhanHang() {
               <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
                 <input type="checkbox" checked={!!c} onChange={(e) => tickTra(d, e.target.checked)} style={{ marginTop: 3 }} />
                 <span style={{ flex: 1 }}><b>{d.ma_thung_tra}</b> <span className="badge b-warn">Trả hàng</span>{d.qua_han && <span className="badge b-err" style={{ marginLeft: 4 }}>Quá hạn</span>}
-                  <div className="muted" style={{ fontSize: 12.5 }}>{d.ten_ktv ?? d.nguoi_tao} · {d.ma_lk} {d.ten_lk_snapshot} × {d.so_luong_de_xuat}</div></span>
+                  <div className="muted" style={{ fontSize: 12.5 }}>{d.ten_ktv ?? d.nguoi_tao} · {d.ma_lk} {d.ten_lk_snapshot} × {d.so_luong_de_xuat}</div>
+                  {(d.ma_xuat_kho || d.ma_yeu_cau_su_co) && <div className="muted" style={{ fontSize: 12.5 }}>{d.ma_xuat_kho && <>PXK <b className="mono">{d.ma_xuat_kho}</b></>}{d.ma_xuat_kho && d.ma_yeu_cau_su_co && " · "}{d.ma_yeu_cau_su_co && <>Sự cố <b className="mono">{d.ma_yeu_cau_su_co}</b></>}</div>}</span>
               </label>
               {c && <div className="fg" style={{ marginTop: 8, paddingLeft: 26 }}>
                 <div><span className="fl">SL thực nhận</span>

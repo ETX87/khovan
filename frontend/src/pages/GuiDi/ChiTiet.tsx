@@ -7,6 +7,7 @@ import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { tenGon } from "../../lib/tenGon";
 
 const TEN_HD: Record<string, string> = {
   dong_goi: "Đóng gói (lưu ảnh)", gui: "Gửi hàng", dang_gui_ktv: "Gửi cho KTV", hang_tru_kho: "Hàng trừ kho", ket_thuc_khong_gui: "Kết thúc không gửi",
@@ -59,10 +60,10 @@ export default function ChiTiet() {
   const evKt = evHd("kho_da_ket_thuc") ?? evHd("danh_dau_ket_thuc") ?? evHd("ktv_da_nhan") ?? evHd("ket_thuc_khong_gui") ?? evHd("hang_tru_kho");
   const evDg = evHd("dong_goi");
   const tg = (iso?: string | null) => (iso ? gioVN(iso).slice(5) : undefined);
-  const nguoi = (e?: { actor_name: string | null; actor_email: string | null; actor_label: string | null }) => (e ? e.actor_name ?? e.actor_email ?? e.actor_label ?? "" : "");
+  const nguoi = (e?: { actor_name: string | null; actor_email: string | null; actor_label: string | null }) => (e ? e.actor_name ?? e.actor_email ?? tenGon(e.actor_label) : "");
   const daQuaGui = d.trang_thai !== "cho_gui";
   const moc: MocLuong[] = [
-    { k: "1", l: `${d.he_goc ?? (tr ? "App Bảo hành" : "App Đặt LK")} báo`, tt: "done", ngay: tg(d.info_received_at), tip: `Phiếu chờ Kho gửi · ${gioVN(d.info_received_at)}` },
+    { k: "1", l: `${tenGon(d.he_goc) || (tr ? "App Bảo hành" : "App Đặt LK")} báo`, tt: "done", ngay: tg(d.info_received_at), tip: `Phiếu chờ Kho gửi · ${gioVN(d.info_received_at)}` },
     { k: "2", l: evDg ? "Đóng gói" : daQuaGui ? "Đóng gói (bỏ qua)" : "Đóng gói", tt: evDg ? "done" : "", ngay: tg(evDg?.created_at),
       tip: evDg ? `${nguoi(evDg)} · ${gioVN(evDg.created_at)}` : "Không bắt buộc — lưu ảnh đóng gói khi gửi" },
     { k: "3", l: khongGui ? "Không gửi" : "Gửi", tt: daQuaGui ? "done" : "cur", ngay: tg(evGui?.created_at ?? (daQuaGui ? evHeGoc?.created_at : undefined)),
@@ -136,10 +137,12 @@ export default function ChiTiet() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
         <TheHop tieuDe="Thông tin phiếu" dong={[
           ["Mã phiếu", d.order_code, "big"],
-          ["Luồng", `${luongGui(d)} · ${d.he_goc ?? (tr ? "App Bảo hành" : "App Đặt LK")}`],
+          ["Luồng", `${luongGui(d)} · ${tenGon(d.he_goc) || (tr ? "App Bảo hành" : "App Đặt LK")}`],
           ["Người nhận / ghi chú hệ gốc", d.sender_name ?? "—"],
           ...(info.mien_xuat ? [["Kho xuất", MIEN[info.mien_xuat] ?? info.mien_xuat] as [string, string]] : []),
-          ...(d.export_slip_code ? [["Mã phiếu xuất", d.export_slip_code] as [string, string]] : []),
+          ["Khu vực", d.mien ? MIEN[d.mien] ?? d.mien : "Chưa rõ"],
+          ...(d.export_slip_code ? [["PXK", d.export_slip_code] as [string, string]] : []),
+          ...(info.ma_su_co?.length ? [["Mã sự cố", info.ma_su_co.join(", ")] as [string, string]] : []),
           ["Hệ gốc báo lúc", gioVN(d.info_received_at)],
           ["Mã vận đơn", d.tracking_code ?? "—"],
           ...(d.note ? [["Ghi chú", d.note] as [string, string]] : []),

@@ -312,16 +312,19 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
 // GET /canh-bao — số đếm cho thẻ cảnh báo + menu.
 giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"), async (c) => {
   const moc24h = new Date(Date.now() - 24 * 3600_000).toISOString();
+  // 14/12/2026: đếm theo miền tài khoản (+ phiếu chưa rõ khu vực); không đặt miền = cả 2.
+  const mien = c.get("user").mien;
+  const M = mien ? ` AND (s.mien IS NULL OR s.mien = '${mien}')` : "";
   const row = await c.env.DB.prepare(
     `SELECT
-       (SELECT COUNT(*) FROM shipments WHERE source_type = 'giao_nhan' AND thieu_ma_thung = 1) AS thieu_ma,
-       (SELECT COUNT(DISTINCT shipment_id) FROM phieu_lien_ket WHERE trang_thai_day = 'cho_day') AS cho_day,
-       (SELECT COUNT(DISTINCT shipment_id) FROM phieu_lien_ket WHERE trang_thai_day = 'loi_nghiep_vu') AS loi,
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'giao_nhan' AND s.thieu_ma_thung = 1${M}) AS thieu_ma,
+       (SELECT COUNT(DISTINCT l.shipment_id) FROM phieu_lien_ket l JOIN shipments s ON s.id = l.shipment_id WHERE l.trang_thai_day = 'cho_day'${M}) AS cho_day,
+       (SELECT COUNT(DISTINCT l.shipment_id) FROM phieu_lien_ket l JOIN shipments s ON s.id = l.shipment_id WHERE l.trang_thai_day = 'loi_nghiep_vu'${M}) AS loi,
        -- Chỉ đếm phiếu tạo trên khovan (phiếu chuyển từ AppSheet còn "Đang chờ" cũ không làm phình số việc; vẫn xác nhận được trong danh sách).
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_ke_toan' AND t.response_status = 'pending') AS cho_ke_toan,
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_scvp' AND t.response_status = 'pending') AS cho_scvp,
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.response_status = 'pending' AND t.created_at < ?) AS cho_qua_24h,
-       (SELECT COUNT(*) FROM shipments WHERE source_type = 'giao_nhan' AND created_at >= date('now', '+7 hours', 'start of day', '-7 hours')) AS hom_nay`
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_ke_toan' AND t.response_status = 'pending'${M}) AS cho_ke_toan,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_scvp' AND t.response_status = 'pending'${M}) AS cho_scvp,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.response_status = 'pending' AND t.created_at < ?${M}) AS cho_qua_24h,
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'giao_nhan' AND s.created_at >= date('now', '+7 hours', 'start of day', '-7 hours')${M}) AS hom_nay`
   ).bind(moc24h).first();
   const ketNoi = await c.env.DB.prepare(
     "SELECT code, name, last_outbound_ok_at, last_outbound_err, last_outbound_err_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"

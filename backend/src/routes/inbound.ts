@@ -3,7 +3,8 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import type { AppEnv, ExternalSystemRow, ShipmentRow } from "../types";
 import { requireExternalSystemApiKey } from "../lib/auth-middleware";
-import { apTrangThaiHeGoc, BOX_STATUS_HE_GOC } from "../lib/trangThaiHeGoc";
+import { apTrangThaiHeGoc, boSungThongTin, BOX_STATUS_HE_GOC } from "../lib/trangThaiHeGoc";
+import { dsMaSuCo, tinhMien } from "../lib/mien";
 
 // Mục 3: Tiếp nhận thông tin gửi hàng từ các hệ thống khác (App bảo hành, ...).
 // Hệ thống ngoài POST đơn hàng vào đây, chúng ta lưu lại và phản hồi ngay:
@@ -21,6 +22,10 @@ const orderSchema = z.object({
   carrier_name: z.string().optional(),
   carrier_info: z.record(z.any()).optional(),
   slip_created_at: z.string().optional(), // ISO datetime từ hệ thống gửi
+  // 14/12/2026: khu vực MB / MN (hoặc 'bac' / 'nam' / mã khu vực KTV) + mã sự cố SC… / TSC… (đơn trả). Có thể gửi trong sender_info
+  // (mien_xuat, mien_pxk, khu_vuc_ma, ma_su_co) — xem lib/mien.ts tinhMien.
+  mien: z.string().max(20).optional(),
+  ma_su_co: z.union([z.string(), z.array(z.string())]).optional(),
   // Chi tiết hàng hóa bên trong đơn (tuỳ chọn)
   items: z
     .array(
@@ -47,6 +52,10 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
 
   const id = nanoid();
   const now = new Date().toISOString();
+  const si = (body.sender_info ?? {}) as Record<string, unknown>;
+  const maSuCo = dsMaSuCo(body.ma_su_co ?? si.ma_su_co);
+  if (maSuCo.length) body.sender_info = { ...si, ma_su_co: maSuCo };
+  const mien = await tinhMien(c.env, { mien: body.mien ?? si.mien, mien_pxk: si.mien_pxk ?? si.mien_xuat, ma_su_co: maSuCo, khu_vuc: si.khu_vuc_ma });
 
   try {
     await c.env.DB.prepare(
@@ -54,8 +63,8 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
         id, order_code, export_slip_code, source_type, external_system_id,
         sender_name, sender_info, receiver_name, receiver_address, receiver_phone,
         carrier_name, carrier_info, slip_created_at, info_received_at,
-        box_status, raw_payload, created_at, updated_at
-      ) VALUES (?, ?, ?, 'external_system', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
+        box_status, raw_payload, created_at, updated_at, mien
+      ) VALUES (?, ?, ?, 'external_system', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`
     )
       .bind(
         id,
@@ -73,7 +82,8 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
         now,
         JSON.stringify(json),
         now,
-        now
+        now,
+        mien
       )
       .run();
   } catch (err: any) {
@@ -89,6 +99,7 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
       .first<ShipmentRow>();
     if (!existing) throw err;
 
+    await boSungThongTin(c.env, existing, { mien, export_slip_code: body.export_slip_code, ma_su_co: maSuCo });
     // 14/12/2026: hệ gốc báo lại 1 đơn đã "Đã huỷ" (thùng về nháp rồi gửi lại, phiếu trả bị Kế toán trả về rồi duyệt lại) → mở lại "chờ".
     if (existing.box_status === "cancelled") {
       await apTrangThaiHeGoc(c.env, existing, { box_status: "pending", note: "Hệ gốc báo lại đơn đã huỷ — mở lại" }, `Hệ thống: ${system.name}`);
@@ -153,6 +164,12 @@ const statusUpdateSchema = z.object({
   buoc: z.string().regex(/^[a-z_]{2,40}$/).optional(),
   tracking_code: z.string().max(100).optional(),
   note: z.string().optional(),
+  // 14/12/2026: bổ sung khu vực / PXK / mã sự cố nếu khovan còn thiếu (không đè ô đã có).
+  mien: z.string().max(20).optional(),
+  mien_pxk: z.string().max(20).optional(),
+  khu_vuc_ma: z.string().max(20).optional(),
+  export_slip_code: z.string().max(100).optional(),
+  ma_su_co: z.union([z.string(), z.array(z.string())]).optional(),
 });
 
 inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {
@@ -172,6 +189,12 @@ inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c
 
   // "received" qua đường này không có goods_received_by (người xác nhận là tài khoản bên hệ gốc, không phải user khovan).
   const doi = await apTrangThaiHeGoc(c.env, shipment, parsed.data, `Hệ thống: ${system.name}`);
+  const d = parsed.data;
+  if (d.mien || d.mien_pxk || d.khu_vuc_ma || d.export_slip_code || d.ma_su_co) {
+    const maSuCo = dsMaSuCo(d.ma_su_co);
+    const mien = shipment.mien ? null : await tinhMien(c.env, { mien: d.mien, mien_pxk: d.mien_pxk, ma_su_co: maSuCo, khu_vuc: d.khu_vuc_ma });
+    await boSungThongTin(c.env, shipment, { mien, export_slip_code: d.export_slip_code, ma_su_co: maSuCo });
+  }
   return c.json({ success: true, order_code: orderCode, box_status: parsed.data.box_status, changed: doi });
 });
 

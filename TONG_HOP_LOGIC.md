@@ -1,13 +1,14 @@
 # TỔNG HỢP LOGIC — Quản lý hàng về Kho / Điều vận (khovan)
 
 > Mô tả logic nghiệp vụ **đang chạy thật**. Khi logic đổi thì sửa đè mục tương ứng; lịch sử thay đổi ghi ở `nhat_ky_lam_viec.md`.
-> Cập nhật lần cuối: 2026-12-14 (app Bảo hành báo mọi bước về khovan + rà soát nửa đêm).
+> Cập nhật lần cuối: 2026-12-14 (bật lại app Đặt LK + rà soát đêm 2 hệ; khu vực MB / MN; PXK + mã sự cố đơn trả; tên nguồn gọn; nút cài app).
 
 ## 1. Hệ thống là gì
 
 - 1 Cloudflare Worker `khovan` (Hono) + D1 `warehouse_db` + KV `TOKEN_CACHE`, vừa phục vụ giao diện React (build copy vào `backend/public/`) vừa xử lý API.
 - Địa chỉ: `https://khovan.dichvu3t.workers.dev`. Chỉ `/api/*` và `/health` chạy vào code Worker; đường dẫn khác trả file tĩnh hoặc `index.html` (SPA).
 - Vai trò trong hệ thống 3T (chốt 06/12/2026, bỏ hướng "trung gian + bấm link sang hệ gốc" ngày 10/09): **nơi tập trung mọi việc của Kho vận** — Kho thao tác ngay trên khovan, khovan gọi API hệ gốc (gui-bao-hanh-linh-kien = Worker `suachua`, linh-kien-app = Worker `linhkien`). Lộ trình: `PHAN_TICH_TAP_TRUNG_KHO_VAN.md`, `KE_HOACH_GD0_GD1.md`.
+- Nút **cài app vào điện thoại** (PWA, 14/12/2026): thanh trên điện thoại (biểu tượng ⤓) + tấm Tài khoản; Android Chrome mở hộp cài của trình duyệt, iOS / trình duyệt khác hiện hướng dẫn "Thêm vào màn hình chính"; đã cài / máy tính thì ẩn.
 - Giao diện: khung 3 cột chuẩn 3T (skill `khung-giao-dien-3t`, màu thương hiệu cam). Đã chuyển: Tổng quan, Giao nhận (Nhận hàng, Danh sách, Chi tiết), Gửi đi (Danh sách, Chi tiết), Kết nối hệ thống, Người dùng. Vùng chính khung mới không giới hạn bề ngang (CSS `.main` cũ của `index.css` bị ghi đè trong `gd/khovan.css`). Các màn cũ (Đơn hàng, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) chạy trong khung mới nhưng nội dung chưa chuyển.
 
 ## 2. Đăng nhập & phân quyền
@@ -48,6 +49,10 @@
 | `qc_rejected` | Đã nhận — QC từ chối, chờ xử lý thủ công | linh-kien-app báo QC từ chối lô `TRA-` |
 | `damaged`, `cancelled` | Hư hỏng / Đã huỷ | Dự phòng (chưa có luồng tự động) |
 
+**Khu vực MB / MN** (`shipments.mien`, 14/12/2026 — `lib/mien.ts`): hệ gốc gửi kèm khi đẩy (`mien`, hoặc `sender_info.mien_xuat` / `mien_pxk` bac-nam, `khu_vuc_ma` MBx-MNx). **Đơn trả** (TR-, TRA-): miền kho xuất của PXK → miền theo mã sự cố SC… / TSC… (khovan hỏi app Bảo hành `GET /ra-soat/mien-case`) → khu vực KTV. BH- / TR- lấy miền thùng / phiếu trả của app Bảo hành; phiếu xuất LK lấy miền kho xuất hiệu lực; AppSheet theo người tạo phiếu (bảng người thao tác ngoài repo + miền tài khoản khovan); phiếu Giao nhận = miền người nhận. Đơn cũ bù 1 lần bằng `scripts/bu-khu-vuc.mjs`. **PXK** của đơn trả lưu `export_slip_code` (TR-: mã MISA "PXK…"; TRA-: phiếu PTL- của dòng trả), **mã sự cố** lưu `sender_info.ma_su_co` (mảng).
+
+**Lọc theo khu vực tài khoản** (`users.mien`): bảng Giao nhận / Gửi đi mở sẵn lọc cột Khu vực = miền tài khoản + "(Trống)" (chưa rõ khu vực — không để sót việc), bỏ lọc được, bộ lọc mặc định người dùng tự lưu thắng; số đếm menu / cảnh báo / Tổng quan (`/api/giao-nhan/canh-bao`, `/api/gui-di/dem`) đếm cùng phạm vi; màn Đơn hàng cũ có ô chọn nhiều Khu vực (`?mien=MB|MN|trong`). Tài khoản không đặt miền thấy / đếm cả 2.
+
 Mọi thay đổi ghi vào `shipment_events` (created, received, ticket_created, ticket_response, photo_uploaded, status_changed, external_action, day_he_goc, gan_ma_thung…).
 
 ## 4. Nhận diện luồng theo tiền tố mã đơn (đơn do hệ gốc đẩy sang)
@@ -73,7 +78,7 @@ Quy tắc chung:
 | Chiều | Endpoint / cơ chế | Ghi chú |
 |---|---|---|
 | Hệ ngoài → khovan | `POST /api/v1/inbound/orders` | Báo trước đơn; `sender_info` là JSON tự do (gồm `loai_don`, `work_url`) |
-| Hệ ngoài → khovan | `POST /api/v1/inbound/orders/{code}/status` | `box_status` ∈ `pending` (hệ gốc rút lại bước), `received`, `handed_over`, `qc_rejected`, `cancelled`; tuỳ chọn `buoc` (bước hệ gốc đã làm, vd `ktv_da_nhan`, `ket_thuc_khong_gui` → sự kiện `external_action`), `tracking_code`. Chỉ ghi khi đổi (gọi lặp không sinh sự kiện), đổi kiểu CAS; về `pending` thì bỏ mã vận đơn cũ |
+| Hệ ngoài → khovan | `POST /api/v1/inbound/orders/{code}/status` | `box_status` ∈ `pending` (hệ gốc rút lại bước), `received`, `handed_over`, `qc_rejected`, `cancelled`; tuỳ chọn `buoc` (bước hệ gốc đã làm, vd `ktv_da_nhan`, `ket_thuc_khong_gui` → sự kiện `external_action`), `tracking_code`. Chỉ ghi khi đổi (gọi lặp không sinh sự kiện), đổi kiểu CAS; về `pending` thì bỏ mã vận đơn cũ. Tuỳ chọn `mien` / `mien_pxk` / `khu_vuc_ma` / `export_slip_code` / `ma_su_co` → chỉ điền ô còn trống |
 | Hệ ngoài → khovan | `GET /api/v1/inbound/orders/{code}/status` | Tra trạng thái + ticket mới nhất |
 | linhkien → khovan | `POST /api/partner/sync/ktv` | Đồng bộ danh bạ KTV vào `senders` (source `ktv_sync`, không sửa được từ khovan); lưu thêm `email`, `gmail`, `khu_vuc` |
 | khovan → hệ ngoài (đọc) | Tra cứu ngược `lookup_url` (thay `{code}`), key `lookup_api_key` | Hệ cùng tài khoản Cloudflare gọi qua Service Binding (`GUI_BAO_HANH_SERVICE`, `LINH_KIEN_SERVICE`) để tránh lỗi 1042 |
@@ -88,8 +93,9 @@ Quy tắc chung:
   - `actor_email` phải là tài khoản Kho đang hoạt động ở hệ gốc (trả `UNKNOWN_ACTOR` nếu không) — hệ gốc ghi người nhận kho = email thật, KPI / SLA đúng người.
 - **Sức khoẻ kết nối** (Cài đặt › Kết nối hệ thống): mỗi lần gọi ghi `last_outbound_ok_at` / `last_outbound_err*`; hệ gốc gọi vào thành công ghi `last_inbound_ok_at` (tối đa 1 lần / 5 phút). Nút "Kiểm tra kết nối" gọi `GET /ping`. Khoá chỉ hiện 4 ký tự cuối; admin dán khoá do kho khoá `etx87-khoa` cấp (mỗi lần đổi khoá ở hệ gốc phải dán lại ở đây). Tổng quan hiện thẻ đỏ khi kết nối lỗi.
 - **App Bảo hành báo trạng thái về** (14/12/2026, cách B): sau mỗi bước đổi trạng thái thùng BH- / phiếu TR- (Kho tiếp nhận / báo sự cố, huỷ / mở lại / gửi lại thùng, Kho gửi / huỷ gửi / kết thúc không gửi / xác nhận thay, KTV nhận, Kế toán trừ công nợ) app Bảo hành đọc trạng thái hiện tại rồi gọi `.../status` (best-effort). Ánh xạ — BH-: `da_gui`→pending, `da_tiep_nhan`→received (Admin BH đã nhận → handed_over), `nhap` / `da_huy`→cancelled; TR-: `da_duyet_ke_toan`→pending, `da_gui` / khiếu nại / gửi thất bại→handed_over, `ktv_da_nhan`→handed_over + bước `ktv_da_nhan`, `ket_thuc_khong_gui`→handed_over + bước, `nhap` / `cho_ke_toan_duyet`→cancelled. Đơn "Đã huỷ" được hệ gốc báo lại (`POST /orders` trùng) → mở lại "chờ". Cron tự đóng của app Bảo hành (KTV không bấm nhận 14 ngày, tự huỷ thùng) không báo — để rà soát đêm vá.
-- **Rà soát nửa đêm** (`lib/raSoatDem.ts`, cron `0 17 * * *` = 00:00 giờ VN; admin bấm **"Rà soát ngay"** ở Kết nối hệ thống): (1) mọi BH- (pending / received / cancelled) và TR- (pending / handed_over / cancelled, chưa có bước kết thúc) không lưu trữ → hỏi app Bảo hành `GET /phieu-gui/trang-thai`, `GET /phieu-tra/trang-thai` (50 mã / lần) → áp cùng bảng ánh xạ; (2) `GET /ra-soat/dang-mo` (thùng `da_gui` + phiếu trả `da_duyet_ke_toan`) → mã khovan chưa có thì tạo bổ sung. Kết quả lần gần nhất lưu KV `ra_soat_dem` (xét / sửa / thêm / lỗi), hiện ở thẻ app Bảo hành.
-- **Hiện trạng 07/12/2026:** app Đặt LK đang tạm dừng đẩy sang khovan (`KHOVAN_TAM_DUNG="1"` từ 27/11); bật lại sau khi khoá 2 chiều kiểm tra xanh.
+- **App Đặt LK đẩy sang khovan** (tạm dừng 27/11 → **bật lại 14/12/2026**, `KHOVAN_TAM_DUNG="0"`): phiếu xuất lúc "Đã chốt xong đơn xuất" (kèm kho xuất bac / nam), thùng TRA- lúc Kế toán duyệt mềm (kèm PXK, mã sự cố, khu vực KTV — **lỗi khovan thì chặn Kế toán duyệt**, sự cố khoá → đặt lại "1" + deploy app Đặt LK), các bước Kho làm thẳng trên app Đặt LK báo `received` / `handed_over`.
+- **Rà soát nửa đêm** (`lib/raSoatDem.ts`, cron `0 17 * * *` = 00:00 giờ VN; admin bấm **"Rà soát ngay"** ở Kết nối hệ thống, thẻ riêng đầu màn): (1) đơn không lưu trữ chưa xong — BH- (pending / received / cancelled), TR- và phiếu xuất PXK / PMH / PCN / PTL (pending / handed_over / cancelled, chưa có bước kết thúc), TRA- (pending / cancelled) → hỏi trạng thái thật (app Bảo hành `GET /phieu-gui/trang-thai`, `/phieu-tra/trang-thai`; app Đặt LK `GET /ra-soat/trang-thai`; 50 mã / lần) → áp bảng ánh xạ + bổ sung khu vực / PXK / mã sự cố còn trống; (2) `GET /ra-soat/dang-mo` của 2 hệ (thùng `da_gui`, phiếu trả `da_duyet_ke_toan`, phiếu xuất "Da chot xong don xuat", TRA- "Cho kho xac nhan") → mã khovan chưa có thì tạo bổ sung. Ánh xạ app Đặt LK — phiếu xuất: chốt xong→pending, Đang gửi KTV→handed_over, KTV đã nhận / Hàng trừ kho / Kho đã kết thúc→handed_over + bước tương ứng, Kế toán huỷ / quay lại Kế toán→cancelled (loại trả hàng: chốt xong→pending, Kho đã nhận hàng trả→received); TRA-: chờ Kho→pending, chờ QC / TN đã duyệt→received, Từ chối→qc_rejected, Đã huỷ→cancelled. Kết quả lần gần nhất lưu KV `ra_soat_dem` (theo nhóm: xét / sửa; thêm; bổ sung; lỗi).
+- **Tên nguồn gọn** (migration `0004`): `external_systems.name` = "App Bảo hành" / "App Đặt LK"; nhãn sự kiện cũ còn tên dài được thay khi hiển thị (`frontend/src/lib/tenGon.ts`).
 
 ## 6. Ticket bàn giao cho phòng ban
 

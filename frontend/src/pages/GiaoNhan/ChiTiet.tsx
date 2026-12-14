@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { tenGon } from "../../lib/tenGon";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -142,7 +143,7 @@ export default function ChiTiet() {
             <div key={e.id} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
               <span className="muted tnum" style={{ minWidth: 120 }}>{gioVN(e.created_at)}</span>
               <span style={{ flex: 1 }}><b>{SU_KIEN[e.event_type] ?? e.event_type}</b> {d.ma_goc ? `${d.ma_goc} → ${String(d.ket_qua ?? "")}` : ""}{d.loi ? ` — ${d.loi}` : ""}{d.note ? ` — ${d.note}` : ""}{d.ghi_chu ? ` — ${d.ghi_chu}` : ""}</span>
-              <span className="muted">{e.actor_name ?? e.actor_label ?? ""}</span>
+              <span className="muted">{e.actor_name ?? tenGon(e.actor_label)}</span>
             </div>); })}
         </div>
         <div className="card" style={{ marginBottom: 14 }}>
