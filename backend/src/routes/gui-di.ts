@@ -26,7 +26,9 @@ const TRANG_THAI_GUI = `CASE
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,ket_thuc_khong_gui,*' THEN 'ket_thuc'
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,hang_tru_kho,*' THEN 'ket_thuc'
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,danh_dau_ket_thuc,*' THEN 'ket_thuc'
+  WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,ktv_da_nhan,*' THEN 'ket_thuc'
   WHEN s.box_status = 'handed_over' THEN 'da_gui'
+  WHEN s.box_status = 'cancelled' THEN 'da_huy'
   ELSE 'khac' END`;
 const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
   s.info_received_at, s.updated_at, es.name AS he_goc, es.code AS he_goc_code,

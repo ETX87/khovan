@@ -21,6 +21,7 @@ import guiDi from "./routes/gui-di";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
+import { raSoatDem } from "./lib/raSoatDem";
 
 const app = new Hono<AppEnv>();
 
@@ -81,6 +82,9 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     if (event.cron === "0 0 1 * *") {
       ctx.waitUntil(finalizePreviousMonth(env));
+    } else if (event.cron === "0 17 * * *") {
+      // 00:00 giờ VN (14/12/2026): rà soát 1 lượt đơn tồn BH- / TR- với app Bảo hành (lib/raSoatDem.ts).
+      ctx.waitUntil(raSoatDem(env, "cron").then(() => undefined).catch((e) => console.error("[raSoatDem]", e)));
     } else {
       ctx.waitUntil(flushPendingWebhooks(env));
       // Giao nhận tại kho (07/12/2026): đẩy lại liên kết hệ gốc đến hạn (chốt Q6) + đối chiếu Admin BH đã nhận thùng.

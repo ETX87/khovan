@@ -3,6 +3,7 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import type { AppEnv, ExternalSystemRow, ShipmentRow } from "../types";
 import { requireExternalSystemApiKey } from "../lib/auth-middleware";
+import { apTrangThaiHeGoc, BOX_STATUS_HE_GOC } from "../lib/trangThaiHeGoc";
 
 // Mục 3: Tiếp nhận thông tin gửi hàng từ các hệ thống khác (App bảo hành, ...).
 // Hệ thống ngoài POST đơn hàng vào đây, chúng ta lưu lại và phản hồi ngay:
@@ -88,6 +89,12 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
       .first<ShipmentRow>();
     if (!existing) throw err;
 
+    // 14/12/2026: hệ gốc báo lại 1 đơn đã "Đã huỷ" (thùng về nháp rồi gửi lại, phiếu trả bị Kế toán trả về rồi duyệt lại) → mở lại "chờ".
+    if (existing.box_status === "cancelled") {
+      await apTrangThaiHeGoc(c.env, existing, { box_status: "pending", note: "Hệ gốc báo lại đơn đã huỷ — mở lại" }, `Hệ thống: ${system.name}`);
+      existing.box_status = "pending";
+    }
+
     return c.json({
       success: true,
       shipment_id: existing.id,
@@ -138,8 +145,13 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
 // nhận THẲNG trên chính hệ đó qua link (work_url, xem POST /orders) thay vì qua nút trong khovan —
 // "received" cho bước Kho nhận thùng hàng trả vật lý (TRA-), "handed_over" cho các bước Kho gửi/kết
 // thúc 1 PXK (PMH-/PCN-/PTL-) — xem lib/receiveCallback.ts + lib/khovanPushClient.ts bên linh-kien-app.
+// 14/12/2026 (cách B — app Bảo hành chủ động báo mọi bước về): thêm "pending" (hệ gốc rút lại bước trước: huỷ được hoàn tác,
+// rút lệnh gửi), "cancelled" (thùng huỷ / về nháp), `buoc` (bước hệ gốc đã làm, vd ktv_da_nhan, ket_thuc_khong_gui → Gửi đi
+// xếp "Đã kết thúc"), `tracking_code` (mã vận đơn khi Kho gửi trên hệ gốc). Gọi lặp không ghi thừa (lib/trangThaiHeGoc.ts).
 const statusUpdateSchema = z.object({
-  box_status: z.enum(["qc_rejected", "received", "handed_over"]),
+  box_status: z.enum(BOX_STATUS_HE_GOC),
+  buoc: z.string().regex(/^[a-z_]{2,40}$/).optional(),
+  tracking_code: z.string().max(100).optional(),
   note: z.string().optional(),
 });
 
@@ -158,28 +170,9 @@ inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c
     .first<ShipmentRow>();
   if (!shipment) return c.json({ error: "Không tìm thấy đơn hàng" }, 404);
 
-  const now = new Date().toISOString();
-  // "received" qua duong nay khong co goods_received_by (nguoi xac nhan la tai khoan ben linh-kien-
-  // app, khong phai 1 user noi bo cua khovan - cot nay REFERENCES users(id), khong the gan bua) -
-  // van ghi goods_received_at de UI hien dung thoi diem nhan, chi thieu "ai nhan" (chap nhan duoc,
-  // xem da note trong shipment_events ben duoi).
-  if (parsed.data.box_status === "received") {
-    await c.env.DB.prepare("UPDATE shipments SET box_status = ?, goods_received_at = ?, updated_at = ? WHERE id = ?")
-      .bind(parsed.data.box_status, now, now, shipment.id)
-      .run();
-  } else {
-    await c.env.DB.prepare("UPDATE shipments SET box_status = ?, updated_at = ? WHERE id = ?")
-      .bind(parsed.data.box_status, now, shipment.id)
-      .run();
-  }
-  await c.env.DB.prepare(
-    `INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at)
-     VALUES (?, ?, 'status_changed', ?, ?, ?)`
-  )
-    .bind(nanoid(), shipment.id, `Hệ thống: ${system.name}`, JSON.stringify({ box_status: parsed.data.box_status, note: parsed.data.note ?? null }), now)
-    .run();
-
-  return c.json({ success: true, order_code: orderCode, box_status: parsed.data.box_status });
+  // "received" qua đường này không có goods_received_by (người xác nhận là tài khoản bên hệ gốc, không phải user khovan).
+  const doi = await apTrangThaiHeGoc(c.env, shipment, parsed.data, `Hệ thống: ${system.name}`);
+  return c.json({ success: true, order_code: orderCode, box_status: parsed.data.box_status, changed: doi });
 });
 
 inbound.get("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {

@@ -5,6 +5,7 @@ import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { randomApiKey } from "../lib/crypto";
 import { pingHeGoc, type HeGoc } from "../lib/heGoc";
+import { ketQuaRaSoatGanNhat, raSoatDem } from "../lib/raSoatDem";
 
 // Settings > Hệ thống ngoài (mục 3 - nhận đơn vào; và tra cứu ngược khi nhận hàng
 // tại bến xe), khai báo mở rộng.
@@ -107,6 +108,13 @@ externalSystems.patch("/:id", requirePermission("*"), async (c) => {
 
 // POST /:id/kiem-tra (07/12/2026, màn Kết nối hệ thống) — gọi thử chiều khovan → hệ gốc bằng khoá hành động (GET /ping);
 // chiều hệ gốc → khovan không tự thử được, hiện "lần cuối gọi vào thành công" (last_inbound_ok_at).
+// Rà soát khovan ↔ app Bảo hành (14/12/2026): kết quả lần gần nhất + chạy ngay (admin). Tự chạy mỗi 00:00 giờ VN.
+externalSystems.get("/ra-soat", requirePermission("*"), async (c) => c.json({ ket_qua: await ketQuaRaSoatGanNhat(c.env) }));
+externalSystems.post("/ra-soat", requirePermission("*"), async (c) => {
+  const user = c.get("user");
+  return c.json({ ket_qua: await raSoatDem(c.env, `admin: ${user.email}`) });
+});
+
 externalSystems.post("/:id/kiem-tra", requirePermission("*"), async (c) => {
   const sys = await c.env.DB.prepare("SELECT code, last_inbound_ok_at FROM external_systems WHERE id = ?").bind(c.req.param("id")).first<{ code: string; last_inbound_ok_at: string | null }>();
   if (!sys) return c.json({ error: "Không tìm thấy" }, 404);

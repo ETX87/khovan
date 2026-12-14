@@ -11,9 +11,10 @@ import { gioVN } from "../GiaoNhan/DanhSach";
 const TEN_HD: Record<string, string> = {
   dong_goi: "Đóng gói (lưu ảnh)", gui: "Gửi hàng", dang_gui_ktv: "Gửi cho KTV", hang_tru_kho: "Hàng trừ kho", ket_thuc_khong_gui: "Kết thúc không gửi",
   kho_da_ket_thuc: "Kho xác nhận hộ kết thúc", danh_dau_da_gui: "Ghi nhận: đã gửi trên app gốc", danh_dau_ket_thuc: "Ghi nhận: đã kết thúc trên app gốc",
+  ktv_da_nhan: "KTV đã nhận (app gốc báo)",
 };
 const SU_KIEN: Record<string, string> = { created: "Hệ gốc báo phiếu", status_changed: "Hệ gốc báo trạng thái", received: "Nhận hàng", photo_uploaded: "Tải ảnh" };
-const BOX: Record<string, string> = { handed_over: "đã bàn giao / đã gửi", received: "đã nhận", pending: "chờ xử lý", qc_rejected: "QC từ chối" };
+const BOX: Record<string, string> = { handed_over: "đã bàn giao / đã gửi", received: "đã nhận", pending: "chờ xử lý", qc_rejected: "QC từ chối", cancelled: "đã huỷ" };
 
 type Form = null | "gui" | "khong_gui" | "anh" | "xac_nhan_ho" | "danh_dau";
 
@@ -55,7 +56,7 @@ export default function ChiTiet() {
   // ---- Luồng ngang ----
   const khongGui = hd.has("ket_thuc_khong_gui") || hd.has("hang_tru_kho");
   const evGui = evHd("gui") ?? evHd("dang_gui_ktv") ?? evHd("danh_dau_da_gui") ?? evHd("ket_thuc_khong_gui") ?? evHd("hang_tru_kho");
-  const evKt = evHd("kho_da_ket_thuc") ?? evHd("danh_dau_ket_thuc") ?? evHd("ket_thuc_khong_gui") ?? evHd("hang_tru_kho");
+  const evKt = evHd("kho_da_ket_thuc") ?? evHd("danh_dau_ket_thuc") ?? evHd("ktv_da_nhan") ?? evHd("ket_thuc_khong_gui") ?? evHd("hang_tru_kho");
   const evDg = evHd("dong_goi");
   const tg = (iso?: string | null) => (iso ? gioVN(iso).slice(5) : undefined);
   const nguoi = (e?: { actor_name: string | null; actor_email: string | null; actor_label: string | null }) => (e ? e.actor_name ?? e.actor_email ?? e.actor_label ?? "" : "");

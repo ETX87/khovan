@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-14 — v1.028: app Bảo hành báo trạng thái về + rà soát nửa đêm
+
+**Yêu cầu nguyên văn:** "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát" → "Duyệt, làm theo" (kế hoạch: app Bảo hành chủ động báo + khovan rà soát 00:00 + tự tạo đơn thiếu + nút "Rà soát ngay").
+
+**Đã làm (khovan):**
+- `lib/trangThaiHeGoc.ts`: áp trạng thái hệ gốc báo — chỉ ghi khi đổi, CAS, bước kết thúc thành sự kiện `external_action`, về "chờ" thì bỏ mã vận đơn cũ.
+- `POST /api/v1/inbound/orders/:code/status` nhận thêm `pending`, `cancelled`, `buoc`, `tracking_code`; `POST /orders` trùng với đơn "Đã huỷ" → mở lại "chờ".
+- `lib/raSoatDem.ts` + cron `0 17 * * *` (00:00 VN) + `GET/POST /api/external-systems/ra-soat` (admin); kết quả lưu KV.
+- Gửi đi: bước `ktv_da_nhan` = Đã kết thúc; trạng thái mới "Đã huỷ (app gốc)". Kết nối hệ thống: thẻ kết quả rà soát + nút "Rà soát ngay".
+
+**Đã làm (app Bảo hành, repo riêng):** `baoThungKhovan` / `baoPhieuTraKhovan` gọi ở mọi bước Kho / KTV / Kế toán đổi trạng thái; API `GET /phieu-tra/trang-thai`, `GET /ra-soat/dang-mo`.
+
+**Kiểm thử (local, khovan ↔ app Bảo hành qua Service Binding, cấu hình tạm không trỏ production):** rà soát sửa đúng 7/7 đơn lệch theo bảng ánh xạ + tạo 3 đơn thiếu; chạy lần 2 = 0 thay đổi; app Bảo hành báo về: Kho tiếp nhận BH- → Đã nhận; Kho gửi TR- → Đã gửi + mã vận đơn; huỷ gửi → Chờ gửi (bỏ mã vận đơn); kết thúc không gửi / xác nhận thay → Đã kết thúc; huỷ thùng → Đã huỷ, mở lại → Chờ nhận; báo lại đơn đã huỷ → mở lại; trạng thái lạ → 422. Màn Kết nối hệ thống + nút Rà soát ngay, màn Gửi đi hiển thị đúng, console sạch. D1 local 2 repo đã khôi phục bản trước khi thử.
+
 ## 2026-12-14 — Đối chiếu chéo khovan ↔ app Bảo hành ↔ app Đặt LK (chỉ đọc, không đổi code)
 
 **Yêu cầu nguyên văn:** "1. mai sẽ đồng bộ nốt. 2. Check chéo giữa các hệ thống xem nhận trả, đã đồng bộ ok chưa?"

@@ -53,7 +53,8 @@ ALLOWED_EMAIL_DOMAINS = ""
 
 [triggers]
 # */5: flush webhook đang chờ. "0 0 1 * *": chốt báo cáo tháng vừa kết thúc (00:00 UTC ngày 1 hàng tháng).
-crons = ["*/5 * * * *", "0 0 1 * *"]
+# "0 17 * * *": 00:00 giờ VN — rà soát đơn tồn BH- / TR- với app Bảo hành (src/lib/raSoatDem.ts, 14/12/2026).
+crons = ["*/5 * * * *", "0 0 1 * *", "0 17 * * *"]
 
 # Service Binding tới Worker "suachua" (repo gui-bao-hanh-linh-kien, cùng tài khoản Cloudflare) — dùng
 # khi tra cứu ngược (lib/lookup.ts) thay vì fetch() thường tới URL public, vì 2 Worker cùng account sẽ

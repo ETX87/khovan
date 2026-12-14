@@ -1,7 +1,7 @@
 # TỔNG HỢP LOGIC — Quản lý hàng về Kho / Điều vận (khovan)
 
 > Mô tả logic nghiệp vụ **đang chạy thật**. Khi logic đổi thì sửa đè mục tương ứng; lịch sử thay đổi ghi ở `nhat_ky_lam_viec.md`.
-> Cập nhật lần cuối: 2026-12-10 (GĐ2 Kho gửi hàng đi; sửa khung không full màn laptop).
+> Cập nhật lần cuối: 2026-12-14 (app Bảo hành báo mọi bước về khovan + rà soát nửa đêm).
 
 ## 1. Hệ thống là gì
 
@@ -73,7 +73,7 @@ Quy tắc chung:
 | Chiều | Endpoint / cơ chế | Ghi chú |
 |---|---|---|
 | Hệ ngoài → khovan | `POST /api/v1/inbound/orders` | Báo trước đơn; `sender_info` là JSON tự do (gồm `loai_don`, `work_url`) |
-| Hệ ngoài → khovan | `POST /api/v1/inbound/orders/{code}/status` | `box_status` ∈ `qc_rejected`, `received`, `handed_over` |
+| Hệ ngoài → khovan | `POST /api/v1/inbound/orders/{code}/status` | `box_status` ∈ `pending` (hệ gốc rút lại bước), `received`, `handed_over`, `qc_rejected`, `cancelled`; tuỳ chọn `buoc` (bước hệ gốc đã làm, vd `ktv_da_nhan`, `ket_thuc_khong_gui` → sự kiện `external_action`), `tracking_code`. Chỉ ghi khi đổi (gọi lặp không sinh sự kiện), đổi kiểu CAS; về `pending` thì bỏ mã vận đơn cũ |
 | Hệ ngoài → khovan | `GET /api/v1/inbound/orders/{code}/status` | Tra trạng thái + ticket mới nhất |
 | linhkien → khovan | `POST /api/partner/sync/ktv` | Đồng bộ danh bạ KTV vào `senders` (source `ktv_sync`, không sửa được từ khovan); lưu thêm `email`, `gmail`, `khu_vuc` |
 | khovan → hệ ngoài (đọc) | Tra cứu ngược `lookup_url` (thay `{code}`), key `lookup_api_key` | Hệ cùng tài khoản Cloudflare gọi qua Service Binding (`GUI_BAO_HANH_SERVICE`, `LINH_KIEN_SERVICE`) để tránh lỗi 1042 |
@@ -87,6 +87,8 @@ Quy tắc chung:
   - linhkien `/api/khovan-partner/kho-action`: `GET /ping`, `GET /tra-hang/cho-kho?q=&ktv=`, `GET /ly-do-cham`, `POST /tra-hang/{TRA}/kho-xac-nhan` {actor_email, so_luong_thuc_nhan?, ly_do_cham_id?}.
   - `actor_email` phải là tài khoản Kho đang hoạt động ở hệ gốc (trả `UNKNOWN_ACTOR` nếu không) — hệ gốc ghi người nhận kho = email thật, KPI / SLA đúng người.
 - **Sức khoẻ kết nối** (Cài đặt › Kết nối hệ thống): mỗi lần gọi ghi `last_outbound_ok_at` / `last_outbound_err*`; hệ gốc gọi vào thành công ghi `last_inbound_ok_at` (tối đa 1 lần / 5 phút). Nút "Kiểm tra kết nối" gọi `GET /ping`. Khoá chỉ hiện 4 ký tự cuối; admin dán khoá do kho khoá `etx87-khoa` cấp (mỗi lần đổi khoá ở hệ gốc phải dán lại ở đây). Tổng quan hiện thẻ đỏ khi kết nối lỗi.
+- **App Bảo hành báo trạng thái về** (14/12/2026, cách B): sau mỗi bước đổi trạng thái thùng BH- / phiếu TR- (Kho tiếp nhận / báo sự cố, huỷ / mở lại / gửi lại thùng, Kho gửi / huỷ gửi / kết thúc không gửi / xác nhận thay, KTV nhận, Kế toán trừ công nợ) app Bảo hành đọc trạng thái hiện tại rồi gọi `.../status` (best-effort). Ánh xạ — BH-: `da_gui`→pending, `da_tiep_nhan`→received (Admin BH đã nhận → handed_over), `nhap` / `da_huy`→cancelled; TR-: `da_duyet_ke_toan`→pending, `da_gui` / khiếu nại / gửi thất bại→handed_over, `ktv_da_nhan`→handed_over + bước `ktv_da_nhan`, `ket_thuc_khong_gui`→handed_over + bước, `nhap` / `cho_ke_toan_duyet`→cancelled. Đơn "Đã huỷ" được hệ gốc báo lại (`POST /orders` trùng) → mở lại "chờ". Cron tự đóng của app Bảo hành (KTV không bấm nhận 14 ngày, tự huỷ thùng) không báo — để rà soát đêm vá.
+- **Rà soát nửa đêm** (`lib/raSoatDem.ts`, cron `0 17 * * *` = 00:00 giờ VN; admin bấm **"Rà soát ngay"** ở Kết nối hệ thống): (1) mọi BH- (pending / received / cancelled) và TR- (pending / handed_over / cancelled, chưa có bước kết thúc) không lưu trữ → hỏi app Bảo hành `GET /phieu-gui/trang-thai`, `GET /phieu-tra/trang-thai` (50 mã / lần) → áp cùng bảng ánh xạ; (2) `GET /ra-soat/dang-mo` (thùng `da_gui` + phiếu trả `da_duyet_ke_toan`) → mã khovan chưa có thì tạo bổ sung. Kết quả lần gần nhất lưu KV `ra_soat_dem` (xét / sửa / thêm / lỗi), hiện ở thẻ app Bảo hành.
 - **Hiện trạng 07/12/2026:** app Đặt LK đang tạm dừng đẩy sang khovan (`KHOVAN_TAM_DUNG="1"` từ 27/11); bật lại sau khi khoá 2 chiều kiểm tra xanh.
 
 ## 6. Ticket bàn giao cho phòng ban
@@ -124,7 +126,7 @@ Quy tắc chung:
 ## 10. Kho gửi hàng đi (GĐ2, 10/12/2026 — `KE_HOACH_GD2.md`)
 
 - **Nguồn việc:** đơn hệ gốc tự đẩy sang (`POST /api/v1/inbound/orders`, chốt G1 — không có API kéo). Gồm `TR-` và họ PXK, trừ `loai_don` `tra_hang` / `tra_hang_qc`, trừ đơn `luu_tru`.
-- **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc`).
+- **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc` / `ktv_da_nhan`); **Đã huỷ (app gốc)** (`cancelled`, phiếu trả quay lại chờ Kế toán duyệt). TR- giữ khớp app Bảo hành nhờ mục 5 "App Bảo hành báo trạng thái về" + rà soát đêm.
 - **Thao tác** (quyền `shipments:handover`, gọi hệ gốc trước qua `POST /api/shipments/:id/external-action`, OK mới ghi):
   - Gửi: `TR-` → `gui`, họ PXK → `dang_gui_ktv`; **bắt buộc mã vận đơn**; ảnh đóng gói **không bắt buộc** (chốt G3) — có ảnh thì tải lên Drive (`shipments:photo`) rồi gọi `dong_goi` trước khi gửi.
   - Lưu ảnh đóng gói (`dong_goi`) · Kết thúc không gửi (`ket_thuc_khong_gui`; PXK = "Hàng trừ kho") · Kho xác nhận hộ kết thúc (`kho_da_ket_thuc`, sau khi đã gửi, có hộp cảnh báo).

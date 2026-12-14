@@ -2,11 +2,12 @@ import { request, api } from "./client";
 
 // API "Kho gửi hàng đi" (GĐ2, 10/12/2026) — backend routes/gui-di.ts. Thao tác gọi hệ gốc dùng chung api.shipments.externalAction.
 
-export type TrangThaiGui = "cho_gui" | "da_gui" | "ket_thuc" | "khac";
+export type TrangThaiGui = "cho_gui" | "da_gui" | "ket_thuc" | "da_huy" | "khac";
 export const TRANG_THAI_GUI: Record<TrangThaiGui, [string, "ok" | "cam" | "red" | ""]> = {
   cho_gui: ["Chờ gửi", "cam"],
   da_gui: ["Đã gửi — chờ người nhận", ""],
   ket_thuc: ["Đã kết thúc", "ok"],
+  da_huy: ["Đã huỷ (app gốc)", "red"],
   khac: ["Khác", ""],
 };
 

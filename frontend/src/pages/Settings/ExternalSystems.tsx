@@ -11,6 +11,10 @@ type HeThong = {
   last_inbound_ok_at: string | null; last_outbound_ok_at: string | null; last_outbound_err: string | null; last_outbound_err_at: string | null;
   active: number; created_at: string;
 };
+type KetQuaRaSoat = {
+  luc: string; nguon: string; xong_luc?: string; bh: { xet: number; doi: number }; tr: { xet: number; doi: number };
+  them: number; khong_thay: number; loi: string[];
+};
 type KetQuaKiemTra = { chieu_ra: { ok: boolean; loi?: string; ma_loi?: string; status?: number }; chieu_vao_lan_cuoi: string | null };
 
 /**
@@ -25,6 +29,16 @@ export default function ExternalSystemsSettings() {
   const [f, setF] = useState({ lookupUrl: "", lookupAuthHeader: "", lookupApiKey: "", actionApiKey: "", apiKey: "" });
   const [kq, setKq] = useState<Record<string, KetQuaKiemTra | "dang">>({});
   const [them, setThem] = useState(false);
+  const raSoat = useQuery({ queryKey: ["ra-soat"], queryFn: () => request<{ ket_qua: KetQuaRaSoat | null }>("/api/external-systems/ra-soat") });
+  const [dangRaSoat, setDangRaSoat] = useState(false);
+  async function raSoatNgay() {
+    setDangRaSoat(true);
+    try {
+      const r = await request<{ ket_qua: KetQuaRaSoat }>("/api/external-systems/ra-soat", { method: "POST" });
+      qc.setQueryData(["ra-soat"], r); qc.invalidateQueries({ queryKey: ["external-systems"] });
+      toast(r.ket_qua.loi.length ? "Rà soát xong nhưng có lỗi — xem trong thẻ" : `Rà soát xong: sửa ${r.ket_qua.bh.doi + r.ket_qua.tr.doi}, thêm ${r.ket_qua.them}`);
+    } catch (e) { toast((e as Error).message); } finally { setDangRaSoat(false); }
+  }
   const [moi, setMoi] = useState({ code: "", name: "", lookupUrl: "", lookupAuthHeader: "X-Khovan-Key" });
   useThanhTren({ tieuDe: "Kết nối hệ thống", phu: "Cài đặt" }, []);
 
@@ -80,7 +94,9 @@ export default function ExternalSystemsSettings() {
             </div>
             {k && k !== "dang" && <div className={`note${k.chieu_ra.ok ? " blue" : ""}`} style={{ marginTop: 10 }}>
               {k.chieu_ra.ok ? "✓ khovan gọi sang được (khoá hành động đúng)." : `✗ Không gọi được: ${k.chieu_ra.loi}`}</div>}
+            {h.code === "suachua" && <RaSoat kq={raSoat.data?.ket_qua ?? null} />}
             <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+              {h.code === "suachua" && <button className="btn sm" disabled={dangRaSoat} onClick={raSoatNgay}>{dangRaSoat ? "Đang rà soát…" : "Rà soát ngay"}</button>}
               <button className="btn sm pri" disabled={k === "dang"} onClick={() => kiemTra(h)}>{k === "dang" ? "Đang kiểm tra…" : "Kiểm tra kết nối"}</button>
               <button className="btn sm" onClick={() => { setSua(h); setF({ lookupUrl: h.lookup_url ?? "", lookupAuthHeader: h.lookup_auth_header ?? "", lookupApiKey: "", actionApiKey: "", apiKey: "" }); }}>Sửa / dán khoá</button>
               <button className="btn sm" onClick={async () => { await api.externalSystems.update(h.id, { active: !h.active }); qc.invalidateQueries({ queryKey: ["external-systems"] }); }}>{h.active ? "Tắt" : "Bật"}</button>
@@ -112,6 +128,20 @@ export default function ExternalSystemsSettings() {
           <span className="fl">Header xác thực</span><input className="inp" value={moi.lookupAuthHeader} onChange={(e) => setMoi({ ...moi, lookupAuthHeader: e.target.value })} />
         </TamTruot>
       )}
+    </div>
+  );
+}
+
+/** Kết quả rà soát khovan ↔ app Bảo hành gần nhất (tự chạy 00:00 giờ VN; admin bấm "Rà soát ngay"). */
+function RaSoat({ kq }: { kq: KetQuaRaSoat | null }) {
+  return (
+    <div className={`note${kq?.loi.length ? "" : " blue"}`} style={{ marginTop: 10, fontSize: 12.5 }}>
+      <b>Rà soát đơn tồn BH- / TR-</b> (tự chạy 00:00 hằng đêm){" "}
+      {!kq ? <span>— chưa chạy lần nào.</span> : <>
+        <div>Lần gần nhất {gioVN(kq.luc)} · {kq.nguon === "cron" ? "tự động" : kq.nguon}</div>
+        <div>Thùng BH-: xét {kq.bh.xet}, sửa {kq.bh.doi} · Phiếu TR-: xét {kq.tr.xet}, sửa {kq.tr.doi} · Thêm bổ sung {kq.them}{kq.khong_thay ? ` · Không thấy bên app Bảo hành ${kq.khong_thay}` : ""}</div>
+        {kq.loi.map((l, i) => <div key={i} style={{ color: "var(--coral-600)" }}>✗ {l}</div>)}
+      </>}
     </div>
   );
 }
