@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — Kết nối hệ thống: nút thao tác xuống thanh việc đáy (chưa phát hành)
+## 2026-12-14 — v1.034: Kết nối hệ thống — nút thao tác xuống thanh việc đáy
 
 **Yêu cầu nguyên văn:** "tiếp tục công việc còn dở" → chọn "Làm việc 3" (việc còn dở v1.031: "Kết nối hệ thống giữ nút trong từng thẻ hệ thống").
 
@@ -12,7 +12,7 @@
 
 **Kiểm thử (local, tài khoản test admin, 2 hệ thử tạo bằng chính nút "+ Thêm hệ thống", đã xoá sau khi thử):** trạng thái trống; thêm hệ qua thanh việc và qua ⋯; bấm thẻ đổi hệ đang chọn → thanh việc đổi theo; Kiểm tra kết nối hiện kết quả lỗi trong thẻ; Tắt → hộp xác nhận, bấm Huỷ thì không tắt; điện thoại 375px: nút chính + ⋯ mở tấm trượt đủ 4 thao tác. Typecheck + build frontend qua.
 
-**Việc còn dở:** phát hành khi chủ hệ thống cho phép.
+**Lên bản thật 14/12/2026:** chủ hệ thống "Phát hành luôn" → `npm run release` → khovan **v1.034** (tag `v1.034`), không migration; `/health` = 1.034, production phục vụ đúng file build. Chưa bấm thử bằng tài khoản admin thật trên production.
 
 ## 2026-12-14 — v1.033: Tìm nhanh toàn hệ thống ở ô tìm thanh trên
 
