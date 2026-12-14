@@ -16,6 +16,13 @@
 
 **Sự cố khi dọn môi trường thử:** thư mục D1 local của khovan đang bị dev server của phiên khác giữ → lệnh khôi phục bản chụp dừng giữa chừng, bản chụp đã bị xoá → **D1 local khovan mất dữ liệu thử** (bản thật không ảnh hưởng). Dựng lại: `wrangler d1 migrations apply warehouse_db --local` + import AppSheet local.
 
+**Lên bản thật 14/12/2026:** khovan v1.030 (tag `v1.030`, Worker 01207968, migration `0004` chạy remote, cron 00:00 VN giữ nguyên) → app Bảo hành v1.236 (Worker 18b17cd7, gồm cả v1.234 / v1.235 của phiên khác) → app Đặt LK v1.620 (Worker dc4a7a1e, `KHOVAN_TAM_DUNG="0"`). App Đặt LK gọi vào khovan thành công lúc 09:52 → khoá chiều app Đặt LK → khovan đúng (Kế toán duyệt trả hàng không bị chặn).
+- Bù khu vực đơn cũ (`bu-khu-vuc.mjs --remote --map <file ngoài repo>`): 9.331 lệnh. Rà soát ngay (admin) 09:50: phiếu xuất xét 2.384 sửa 2.381 (phiếu cũ đã xong được ghi bước kết thúc), thêm bổ sung 19 (7 phiếu xuất + TRA- lỡ lúc tạm dừng…), không thấy bên hệ gốc 3; chạy lại 09:57 = 0 sửa ở cả 4 nhóm.
+- Đối chiếu 3 hệ theo từng mã: app Bảo hành đang mở 106 = khovan đang chờ 106; app Đặt LK đang mở 43 = khovan đang chờ 25 + 18 thùng TRA- tồn từ 11/11 + 20/11 bị cờ lưu trữ ẩn; không thiếu mã nào, không có đơn khovan còn chờ mà hệ gốc đã xong. Khu vực: BH- / TR- / AppSheet đủ 100%; phiếu xuất còn trống 7; TRA- trống 120 (thùng cũ không còn khớp dòng trả hàng bên app Đặt LK); TLK (thiếu linh kiện, đã lưu trữ) 1.438 trống — ngoài phạm vi.
+- Chẩn đoán nhầm lúc chạy: tưởng lượt rà soát 09:50 bị ngắt (không thấy sự kiện mới sau 09:54) nhưng thực ra chạy chậm rồi xong, đã lưu kết quả. Vẫn sửa `raSoatDem.ts` gom lệnh ghi theo lô vào 1 `DB.batch` + luôn lưu kết quả khi lỗi (commit `5bf7706`, thử local đạt) — **CHƯA phát hành**: thư mục đang có thay đổi dở của phiên khác (chuyển các màn cũ sang khung 3T) nên `npm run release` không chạy được / sẽ gom cả phần dở; phát hành cùng lần sau.
+
+**Việc còn dở:** phát hành bản gom lệnh rà soát; 18 thùng TRA- tồn (Kho kiểm thực tế rồi xử lý trên app Đặt LK hoặc bỏ cờ lưu trữ); mai đồng bộ AppSheet lần cuối với `--map`; dựng lại D1 local khovan.
+
 ---
 
 ## 2026-12-14 — v1.029: ghi giờ đăng nhập ngay lần đầu
