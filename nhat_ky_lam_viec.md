@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — Đợt 1 kế hoạch Thông báo + Thiếu hàng: thông báo đẩy theo vai trò + sửa 5 lỗi đối chiếu (chưa phát hành)
+## 2026-12-14 — v1.035: Đợt 1 kế hoạch Thông báo + Thiếu hàng — thông báo đẩy theo vai trò + sửa 5 lỗi đối chiếu
 
 **Yêu cầu nguyên văn:** "tiếp tục công việc còn dở" → "Duyệt, làm Đợt 1" (kế hoạch `KE_HOACH_THONG_BAO_THIEU_HANG.md`, mục C đợt 1: A Web Push + sửa E1, E2, E3, E4, E6).
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử (local):** API push — khoá công khai, đăng ký / huỷ (chỉ của mình), chưa đăng nhập bị chặn; gửi thật tới dịch vụ push Google bằng endpoint giả → Google trả 404/410 → tự xoá đăng ký (mã hoá + chữ ký VAPID chạy đúng). Chọn người nhận end-to-end (hệ ngoài thử + đăng ký giả): PMH miền Nam → Kho miền Bắc / Admin / Kế toán không nhận, Điều vận không đặt miền nhận; đơn trùng không báo; TRA- miền Bắc → Kho nhận; kết nối chuyển lỗi → Admin nhận, lỗi lần 2 không báo lặp. E6: kết thúc → mở lại = Chờ gửi → gửi lại = Đã gửi (trước đây nhầm "Đã kết thúc") → KTV nhận lần 2 ghi được bước mới; chi tiết hiện đúng. Giao diện: trình duyệt tích hợp chặn quyền thông báo → tấm Tài khoản hiện hướng dẫn mở quyền, không nhắc; giả lập quyền "chưa hỏi" → có nút Bật, từ chối quyền → báo lỗi rõ. Nhận hàng `?ma=` điền sẵn + tra. Typecheck backend + frontend, build qua. Dữ liệu thử local đã xoá. **Chưa thử:** nhận thông báo thật trên điện thoại / Chrome (cần khoá production + người dùng bật); E1 / E3 / E4 chỉ rà code + typecheck (cần app Bảo hành thật).
 
-**Việc còn dở:** phát hành (migration 0005 lên D1 thật + tạo cặp khoá VAPID production: điền khoá công khai vào `wrangler.toml`, nạp secret `VAPID_SERVER_PRIVATE_KEY`) khi chủ hệ thống cho phép; sau phát hành người dùng bật thông báo trên máy và thử; Đợt 2 (app Đặt LK) + Đợt 3 (màn Thiếu hàng).
+**Lên bản thật 14/12/2026:** chủ hệ thống "Phát hành luôn" → tạo cặp khoá VAPID riêng production (khoá bí mật nạp thẳng secret `VAPID_SERVER_PRIVATE_KEY` qua đường ống, không in / không lưu file; khoá công khai commit vào `wrangler.toml`) → `npm run release` → khovan **v1.035** (tag `v1.035`, Worker `ca0451ac`), migration `0005_thong_bao_day` đã áp D1 thật (bảng `push_subscriptions` rỗng, cột `doi_chieu_luc` có; 10.930 đơn giữ nguyên). `/health` = 1.035, `/api/push/*` có mặt (không đăng nhập trả 401), `sw.js` mới có xử lý thông báo.
+
+**Việc còn dở:** người dùng bật thông báo trên máy mình (tấm Tài khoản) và bấm "Gửi thử" — chưa thử nhận thật trên điện thoại / Chrome; theo dõi log `[push]` vài ngày đầu; Đợt 2 (app Đặt LK) + Đợt 3 (màn Thiếu hàng).
 
 ## 2026-12-14 — v1.034: Kết nối hệ thống — nút thao tác xuống thanh việc đáy
 
