@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — Tìm nhanh toàn hệ thống ở ô tìm thanh trên (chưa phát hành)
+## 2026-12-14 — v1.033: Tìm nhanh toàn hệ thống ở ô tìm thanh trên
 
 **Yêu cầu nguyên văn:** "sao đơn này bên linh kiện app đã ấn gửi ktv rồi mà bên kho vận vẫn không có thông tin? "PMH-004305"" → "tìm ở nút tìm kiếm tổng không ra" → duyệt kế hoạch: "Duyệt, làm đi".
 
@@ -14,7 +14,7 @@
 
 **Kiểm thử (local, tài khoản test):** API — tìm không phân biệt hoa thường, theo mã gốc BH- ra phiếu Giao nhận kèm trạng thái, khớp đúng mã lên đầu, ký tự `%` `_` không lọt, < 3 ký tự trả rỗng, chưa đăng nhập bị chặn. Giao diện — máy tính: ở Tổng quan gõ "2612000" ra nhóm Gửi đi, ↓ + Enter mở đúng chi tiết Gửi đi; điện thoại 375px: gõ "BH-2612" ra nhóm Giao nhận, chạm mở đúng chi tiết; console sạch. Typecheck backend + frontend qua.
 
-**Việc còn dở:** phát hành khi chủ hệ thống cho phép.
+**Lên bản thật 14/12/2026:** chủ hệ thống "Phát hành luôn" → `npm run release` → khovan **v1.033** (tag `v1.033`, Worker `66bd0d3a`), không migration; `/health` = 1.033, `GET /api/tim-nhanh` có mặt (không đăng nhập trả 401). Chưa bấm thử bằng tài khoản thật trên production.
 
 ## 2026-12-14 — v1.032: nút mở Hướng dẫn sử dụng trong app + phát hành tài liệu
 
