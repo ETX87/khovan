@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — (chưa phát hành, nằm trên v1.030): rà soát + hoàn thiện giao diện mọi màn (web + điện thoại)
+## 2026-12-14 — v1.031: rà soát + hoàn thiện giao diện mọi màn (web + điện thoại)
 
 **Yêu cầu nguyên văn (giao từ phiên điều phối):** "Rà soát lại từng màn hình của app "Quản lý hàng về Kho" (khovan) và hoàn thiện giao diện cho cả bản web (laptop/desktop) và bản điện thoại." → chủ hệ thống duyệt kế hoạch: "Duyệt, làm cả 3 đợt".
 
@@ -19,7 +19,9 @@
 
 **Sự cố:** commit `b692e24` (docs v1.030 của phiên khác) đã gom luôn 4 file đang `git rm` dở của phiên này → HEAD giữa 2 commit không build được (NhanHang import hook từ Receive) — commit này sửa lại (tách `lib/useBarcodeScanner.ts`).
 
-**Việc còn dở:** chưa phát hành (chờ chủ hệ thống cho phép `npm run release`, sẽ gom cả bản gom lệnh rà soát `5bf7706`); Kết nối hệ thống giữ nút trong từng thẻ hệ thống; chưa thử trên iPhone thật (Safari).
+**Lên bản thật 14/12/2026 14:39 (giờ VN):** chủ hệ thống "Phát hành" → `npm run release` → khovan **v1.031** (tag `v1.031`, commit `859e5da`, Worker version `cb888064`), không có migration mới, đã xác minh production phục vụ đúng file build, `/health` = 1.031. Bản này gồm cả `5bf7706` (gom lệnh ghi rà soát đêm theo lô) và `0186ed5` (khu vực nhận mã có MB/MN) của phiên khác.
+
+**Việc còn dở:** Kết nối hệ thống giữ nút trong từng thẻ hệ thống; chưa thử trên iPhone thật (Safari).
 
 ---
 
