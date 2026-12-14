@@ -1,7 +1,7 @@
 import { nanoid } from "nanoid";
 import type { Env } from "../types";
 import { goiHeGoc, heSystem, type HeGoc } from "./heGoc";
-import { apTrangThaiHeGoc, boSungThongTin, type BoxStatusHeGoc } from "./trangThaiHeGoc";
+import { lenhBoSungThongTin, lenhTrangThaiHeGoc, type BoxStatusHeGoc } from "./trangThaiHeGoc";
 import { chuanMien, dsMaSuCo, mienTheoMaSuCo, type Mien } from "./mien";
 
 // Rà soát nửa đêm khovan ↔ 2 hệ gốc (14/12/2026 — chủ hệ thống: "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát";
@@ -134,13 +134,29 @@ async function raSoatNhom(env: Env, sysId: string, n: CauHinhNhom, kq: KetQuaRaS
     const tra = r.data[n.khoa] ?? [];
     const theoMa = new Map(tra.map((t) => [t.id, t]));
     const mien = await mienLo(env, tra.filter((t) => lo.find((d) => d.order_code === t.id && !d.mien)));
+    // Gom mọi lệnh ghi của lô vào 1 batch (tránh vượt giới hạn truy vấn / lần chạy khi có hàng nghìn đơn).
+    const now = new Date().toISOString();
+    const stmts: D1PreparedStatement[] = [];
+    const nhomDoi: number[][] = []; // mỗi đơn: chỉ số các lệnh mà changes > 0 nghĩa là đơn đó "có đổi" (đếm 1 lần / đơn)
+    const demBoSung: number[] = [];
     for (const d of lo) {
       const t = theoMa.get(d.order_code);
       if (!t) { kq.khong_thay++; continue; }
       const dich = n.dich(t);
-      if (dich && (await apTrangThaiHeGoc(env, d, dich, nhan))) nh.doi++;
-      if (await boSungThongTin(env, d, { mien: d.mien ? null : mien.get(t.id) ?? null, export_slip_code: t.pxk ?? null, ma_su_co: dsMaSuCo(t.ma_su_co) })) kq.bo_sung++;
+      if (dich) {
+        const l = lenhTrangThaiHeGoc(env, d, dich, nhan, now);
+        const goc = stmts.length;
+        nhomDoi.push(l.dem.map((x) => goc + x));
+        stmts.push(...l.stmts);
+      }
+      const b = lenhBoSungThongTin(env, d, { mien: d.mien ? null : mien.get(t.id) ?? null, export_slip_code: t.pxk ?? null, ma_su_co: dsMaSuCo(t.ma_su_co) });
+      if (b) { demBoSung.push(stmts.length); stmts.push(b); }
     }
+    if (!stmts.length) continue;
+    const res = await env.DB.batch(stmts);
+    const doi = (i: number) => (res[i]?.meta?.changes ?? 0) > 0;
+    nh.doi += nhomDoi.filter((g) => g.some(doi)).length;
+    kq.bo_sung += demBoSung.filter(doi).length;
   }
 }
 
@@ -166,27 +182,34 @@ async function themDangMo(env: Env, he: HeGoc, sysId: string, kq: KetQuaRaSoat) 
   if (!thieu.length) return;
   const mien = await mienLo(env, thieu);
   const now = new Date().toISOString();
+  const stmts: D1PreparedStatement[] = [];
   for (const t of thieu) {
     const id = nanoid();
     const sc = dsMaSuCo(t.ma_su_co);
     const info = { creator_email: t.email ?? undefined, loai_don: t.loai_don ?? undefined, work_url: t.work_url ?? undefined, ma_su_co: sc.length ? sc : undefined, nguon: "ra_soat_dem" };
-    const r = await env.DB.prepare(
+    stmts.push(env.DB.prepare(
       `INSERT OR IGNORE INTO shipments (id, order_code, export_slip_code, source_type, external_system_id, sender_name, sender_info, info_received_at,
          box_status, note, mien, raw_payload, created_at, updated_at)
        VALUES (?, ?, ?, 'external_system', ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
     ).bind(id, t.id, t.pxk ?? null, sysId, t.ten ?? t.email ?? null, JSON.stringify(info), now, t.note ?? null, mien.get(t.id) ?? null,
-      JSON.stringify({ nguon: "ra_soat_dem" }), now, now).run();
-    if (r.meta.changes > 0) {
-      kq.them++;
-      await env.DB.prepare(
-        "INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at) VALUES (?, ?, 'created', ?, ?, ?)"
-      ).bind(nanoid(), id, `Rà soát đêm: ${ten}`, JSON.stringify({ order_code: t.id, note: `Bổ sung — ${ten} báo bị lỡ` }), now).run();
-    }
+      JSON.stringify({ nguon: "ra_soat_dem" }), now, now));
+    stmts.push(env.DB.prepare(
+      "INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at) SELECT ?, ?, 'created', ?, ?, ? WHERE changes() > 0"
+    ).bind(nanoid(), id, `Rà soát đêm: ${ten}`, JSON.stringify({ order_code: t.id, note: `Bổ sung — ${ten} báo bị lỡ` }), now));
+  }
+  for (let i = 0; i < stmts.length; i += 100) {
+    const res = await env.DB.batch(stmts.slice(i, i + 100));
+    kq.them += res.filter((r, k) => k % 2 === 0 && (r.meta?.changes ?? 0) > 0).length;
   }
 }
 
 export async function raSoatDem(env: Env, nguon: string): Promise<KetQuaRaSoat> {
   const kq: KetQuaRaSoat = { luc: new Date().toISOString(), nguon, nhom: {}, them: 0, bo_sung: 0, khong_thay: 0, loi: [] };
+  try { await chay(env, kq); } catch (e) { kq.loi.push(`Dừng giữa chừng: ${(e as Error).message}`); }
+  return luu(env, kq); // luôn lưu kết quả (kể cả khi dừng giữa chừng) để màn Kết nối hệ thống thấy
+}
+
+async function chay(env: Env, kq: KetQuaRaSoat) {
   for (const he of ["suachua", "linhkien"] as HeGoc[]) {
     const sys = await heSystem(env, he);
     if (!sys) { kq.loi.push(`Chưa cấu hình kết nối ${he === "suachua" ? "app Bảo hành" : "app Đặt LK"}`); continue; }
@@ -195,7 +218,6 @@ export async function raSoatDem(env: Env, nguon: string): Promise<KetQuaRaSoat> 
     }
     try { await themDangMo(env, he, sys.id, kq); } catch (e) { kq.loi.push(`${he} đang mở: ${(e as Error).message}`); }
   }
-  return luu(env, kq);
 }
 
 async function luu(env: Env, kq: KetQuaRaSoat): Promise<KetQuaRaSoat> {
