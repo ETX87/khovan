@@ -13,7 +13,7 @@
 ## 2. Đăng nhập & phân quyền
 
 - Đăng nhập Google OAuth → cookie JWT httpOnly. Mỗi request đọc lại quyền + trạng thái tài khoản từ DB (không tin JWT tĩnh).
-- Lần đầu đăng nhập Google: luôn tạo tài khoản trạng thái `pending`, vai trò `pending` (không quyền gì) cho tới khi admin gán vai trò + kích hoạt ở Cài đặt › Người dùng. Biến `ALLOWED_EMAIL_DOMAINS` hiện được đọc nhưng không làm đổi kết quả (mọi email đều chờ duyệt). Tài khoản `disabled` bị chặn đăng nhập.
+- Lần đầu đăng nhập Google: luôn tạo tài khoản trạng thái `pending`, vai trò `pending` (không quyền gì) cho tới khi admin gán vai trò + kích hoạt ở Cài đặt › Người dùng. Biến `ALLOWED_EMAIL_DOMAINS` hiện được đọc nhưng không làm đổi kết quả (mọi email đều chờ duyệt). Tài khoản `disabled` bị chặn đăng nhập. Mỗi lần đăng nhập (kể cả lần đầu tạo tài khoản) ghi `last_login_at`.
 - Mỗi tài khoản có **miền** (`users.mien` MB / MN / trống = cả 2) — lọc thùng app Bảo hành theo miền khi tra cứu ở màn Nhận hàng.
 - Vai trò mặc định (bảng `roles`):
 

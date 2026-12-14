@@ -61,10 +61,10 @@ auth.get("/google/callback", async (c) => {
       const id = nanoid();
       const now = new Date().toISOString();
       await c.env.DB.prepare(
-        `INSERT INTO users (id, email, name, picture, role_id, status, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`
+        `INSERT INTO users (id, email, name, picture, role_id, status, created_at, updated_at, last_login_at)
+         VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)`
       )
-        .bind(id, profile.email, profile.name ?? null, profile.picture ?? null, roleId, now, now)
+        .bind(id, profile.email, profile.name ?? null, profile.picture ?? null, roleId, now, now, now)
         .run();
       user = await c.env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
     } else {

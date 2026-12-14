@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-14 — v1.029: ghi giờ đăng nhập ngay lần đầu
+
+**Yêu cầu nguyên văn:** "bug:" (ảnh màn "Đang chờ duyệt" của 1 tài khoản mới) → "Cho phép tra production" → "Có, sửa đi".
+
+**Kết luận tra cứu:** không phải lỗi — tài khoản đăng nhập lần đầu lúc 08:55 nên chờ duyệt đúng quy trình, sau đó admin đã gán vai trò Kho; F5 là vào được. Phát hiện kèm: lần đăng nhập đầu tiên (tạo tài khoản mới) không ghi `last_login_at` → Cài đặt › Người dùng hiển thị như chưa từng đăng nhập.
+
+**Đã làm:** `routes/auth.ts` — INSERT tài khoản mới ghi luôn `last_login_at` = giờ đăng nhập.
+
+**Kiểm thử:** typecheck backend qua. Không migration (cột đã có).
+
+**Việc còn dở:** tài khoản tạo trước bản này vẫn trống giờ đăng nhập cho tới lần đăng nhập kế tiếp.
+
 ## 2026-12-14 — v1.028: app Bảo hành báo trạng thái về + rà soát nửa đêm
 
 **Yêu cầu nguyên văn:** "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát" → "Duyệt, làm theo" (kế hoạch: app Bảo hành chủ động báo + khovan rà soát 00:00 + tự tạo đơn thiếu + nút "Rà soát ngay").
