@@ -20,6 +20,7 @@ import giaoNhan from "./routes/giao-nhan";
 import guiDi from "./routes/gui-di";
 import timNhanh from "./routes/tim-nhanh";
 import push from "./routes/push";
+import thieuHangIn from "./routes/thieu-hang-in";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
@@ -56,6 +57,7 @@ app.route("/api/tim-nhanh", timNhanh); // tìm nhanh toàn hệ thống — ô t
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
+app.route("/api/v1/thieu-hang", thieuHangIn); // app Đặt LK đẩy thiếu hàng TLK / THB (14/12/2026)
 app.route("/api/partner/sync", partnerSync); // linh-kien-app đẩy đồng bộ KTV (người gửi)
 app.route("/api/v1/department", departmentApi); // mục 2: phòng ban tự tra cứu (pull)
 

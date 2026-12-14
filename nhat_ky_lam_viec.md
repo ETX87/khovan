@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-14 — Đợt 2 kế hoạch Thông báo + Thiếu hàng: khovan nhận thiếu hàng + app Đặt LK đẩy / báo trạng thái (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "tiếp tục" → chốt 3 câu hỏi: "Gộp phần nhận của khovan (Khuyến nghị)", "1 hàm chung đọc trạng thái (Khuyến nghị)", "TLK + THB trước, NTH sau (Khuyến nghị)".
+
+**Đã làm (khovan):** migration `0006_thieu_hang`; `routes/thieu-hang-in.ts` — `POST /api/v1/thieu-hang` (chỉ hệ `linh_kien_app`, ≤ 200 bản tin / lần, UPSERT theo `doc_luc`); rà soát đêm: TRA- "Cho TN duyet tong" = đã nhận, "Tu choi" dùng cờ `qua_kho` (chưa qua Kho → huỷ; app cũ không gửi cờ → giữ cách cũ).
+
+**Đã làm (app Đặt LK, repo riêng — chi tiết ở nhật ký repo đó):** trigger + hàng đợi `khovan_outbox` (migration 0142), `lib/khovanOutbox.ts` báo trạng thái phiếu xuất / TRA- kèm bước (E5, E7) và đẩy TLK / THB (L0); API L1–L4 cho Kho; bỏ 4 lệnh báo rời cũ.
+
+**Kiểm thử (local 2 Worker nối nhau, cấu hình tạm của app Đặt LK không có binding remote — không chạm production):** Kho tiếp nhận TLK qua API → khovan có bản sao đúng trạng thái / miền / ngày dự kiến; THB tiếp nhận → miền MN; phiếu xuất "KTV da nhan" → khovan handed_over + bước + mã vận đơn; TRA- từ chối trước kho → huỷ, sau QC → qc_rejected; bản tin cũ bị bỏ qua; chặn bước không phải của Kho / người không có tài khoản / thiếu lý do. Typecheck 2 bên qua. Dữ liệu thử local 2 bên đã xoá / khôi phục.
+
+**Việc còn dở:** phát hành theo thứ tự khovan (migration 0006) → app Đặt LK (migration 0142, v1.621) khi chủ hệ thống cho phép; Đợt 3 (màn Thiếu hàng + kéo đối chiếu 30 phút + thông báo thiếu hàng mới); NTH qua khovan.
+
 ## 2026-12-14 — v1.035: Đợt 1 kế hoạch Thông báo + Thiếu hàng — thông báo đẩy theo vai trò + sửa 5 lỗi đối chiếu
 
 **Yêu cầu nguyên văn:** "tiếp tục công việc còn dở" → "Duyệt, làm Đợt 1" (kế hoạch `KE_HOACH_THONG_BAO_THIEU_HANG.md`, mục C đợt 1: A Web Push + sửa E1, E2, E3, E4, E6).

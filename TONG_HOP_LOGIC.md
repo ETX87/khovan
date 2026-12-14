@@ -108,6 +108,13 @@ Quy tắc chung:
 - Ảnh thùng hàng upload lên Google Drive qua 1 tài khoản admin uỷ quyền một lần (Cài đặt › Google Drive); refresh token mã hoá lưu D1. **Chưa kết nối Drive thì không tải được ảnh** (phiếu vẫn lưu, báo lỗi ảnh).
 - Báo cáo tháng: tháng đã qua được chốt cố định vào `monthly_reports` bởi cron `0 0 1 * *` (UTC); tháng hiện tại tính trực tiếp. Gồm: tổng đơn, theo trạng thái, thời gian xử lý TB, theo đối tác / phòng ban / người gửi / loại hàng.
 
+## 7a. Thiếu hàng từ app Đặt LK (Đợt 2, 14/12/2026 — bản sao, chưa có màn)
+
+- App Đặt LK đẩy ticket thiếu LK (TLK) / thiếu hàng bảo hành (THB) mỗi khi tạo / đổi trạng thái: `POST /api/v1/thieu-hang` (khoá hệ ngoài, chỉ `linh_kien_app`) → bảng `thieu_hang` (khoá `loai` + `ma`; `dang_mo` = còn ở phần Kho / Mua hàng; miền chuẩn hoá từ khu vực / `bac`·`nam`). Bản tin mang `doc_luc` (lúc app Đặt LK đọc trạng thái) — chỉ ghi khi mới hơn hoặc bằng bản đang có (đến muộn / lộn thứ tự không ghi đè).
+- TLK không còn tạo "đơn hàng" `thieu_lk` trong `shipments` (1.448 đơn cũ đã lưu trữ giữ nguyên).
+- App Đặt LK có sẵn API cho Kho xử lý qua khovan (`/api/khovan-partner/kho-action/thieu-hang/cho-kho`, `/thieu-hang/:loai/:id`, `/thieu-lk/:id/log`, `/thieu-hang-bh/:id/log`, `actor_email` = tài khoản Kho thật). Màn Thiếu hàng, kéo đối chiếu 30 phút, thông báo "thiếu hàng mới": Đợt 3. NTH (KTV báo nhận thiếu): đợt sau.
+- Trạng thái phiếu xuất / thùng TRA- từ app Đặt LK: từ Đợt 2 app đó báo MỌI lần đổi (hàng đợi + trigger) kèm bước — TRA- "Tu choi" trước khi về kho = huỷ, sau khi Kho nhận = QC từ chối (`qua_kho`); rà soát đêm dùng cùng ánh xạ (+ "Cho TN duyet tong" = đã nhận).
+
 ## 7b. Thông báo đẩy theo vai trò (Web Push, 14/12/2026 — `KE_HOACH_THONG_BAO_THIEU_HANG.md` phần A)
 
 - Mỗi người tự bật trên từng máy / trình duyệt (tấm **Tài khoản** › "Bật thông báo"; sau đăng nhập có tấm nhắc 1 lần nếu máy chưa bật, trừ vai trò Xem báo cáo). Đăng ký lưu `push_subscriptions` (endpoint là khoá); thiết bị chết (404/410) tự xoá. Mỗi lần mở app tự kiểm khoá: khoá máy chủ đổi → tự đăng ký lại.
@@ -125,7 +132,7 @@ Quy tắc chung:
 
 - Chỉ deploy bằng `npm run release`: chặn nếu git chưa sạch → tăng `VERSION` +0.001 và commit → build frontend, copy vào `backend/public/` → `wrangler d1 migrations apply --remote` → `wrangler deploy` → kiểm tra production đang phục vụ đúng file JS vừa build → gắn tag `vX.XXX`.
 - `/health` trả `{ ok, version }`.
-- Đổi schema = 1 file trong `backend/migrations/` (`0001_baseline` = schema.sql tại v1.025, `0002_gd0_nen`, `0003_giao_nhan`, `0004_ten_gon_he_goc`, `0005_thong_bao_day` = bảng `push_subscriptions` + `handover_tickets.doi_chieu_luc`). Migration chỉ ADD COLUMN / CREATE / INSERT (code cũ vẫn chạy trên schema mới). `schema.sql` giữ làm tài liệu gốc.
+- Đổi schema = 1 file trong `backend/migrations/` (`0001_baseline` = schema.sql tại v1.025, `0002_gd0_nen`, `0003_giao_nhan`, `0004_ten_gon_he_goc`, `0005_thong_bao_day` = bảng `push_subscriptions` + `handover_tickets.doi_chieu_luc`, `0006_thieu_hang` = bảng `thieu_hang`). Migration chỉ ADD COLUMN / CREATE / INSERT (code cũ vẫn chạy trên schema mới). `schema.sql` giữ làm tài liệu gốc.
 
 ## 9. Giao nhận hàng tại kho — 1 lần thao tác (GĐ1, thay AppSheet "hàng về kho")
 

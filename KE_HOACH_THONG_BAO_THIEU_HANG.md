@@ -1,6 +1,6 @@
 # KẾ HOẠCH — (A) Đẩy thông báo việc mới theo vai trò · (B) Mảng Thiếu hàng từ app Đặt LK (GĐ3)
 
-> Lập 14/12/2026 (sửa: đẩy + kéo đối chiếu; gộp rà soát mục E). **Chủ hệ thống duyệt 14/12/2026 ("Duyệt, làm Đợt 1")** — Đợt 1 đã làm (xem nhật ký); E2 điều chỉnh: chỉ thêm "Cho TN duyet tong", KHÔNG thêm "Tu choi" (app Đặt LK đặt trạng thái này cả trước khi Kho nhận). Đợt 2, 3 chưa làm. Nền: khovan v1.032; app Đặt LK v1.620 (đã bật lại đẩy sang khovan).
+> Lập 14/12/2026 (sửa: đẩy + kéo đối chiếu; gộp rà soát mục E). **Chủ hệ thống duyệt 14/12/2026 ("Duyệt, làm Đợt 1")** — Đợt 1 đã làm (xem nhật ký); E2 điều chỉnh: chỉ thêm "Cho TN duyet tong", KHÔNG thêm "Tu choi" (app Đặt LK đặt trạng thái này cả trước khi Kho nhận). Đợt 2 (14/12/2026, chốt: gộp K1 + K2a của khovan vào Đợt 2 và phát hành khovan trước; E5 = 1 hàm chung — làm bằng trigger + hàng đợi `khovan_outbox` bên app Đặt LK; TLK + THB trước, NTH sau) đã làm, chưa phát hành. Đợt 3 chưa làm. Nền: khovan v1.032; app Đặt LK v1.620 (đã bật lại đẩy sang khovan).
 
 ## 0. Đã chốt (14/12/2026)
 

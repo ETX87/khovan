@@ -25,6 +25,7 @@ type Dich = { box_status: BoxStatusHeGoc; buoc?: string; note: string; tracking_
 type DonGoc = {
   id: string; trang_thai: string; admin_tiep_nhan?: number | null; loai_don?: string | null; ma_van_don?: string | null;
   mien?: string | null; mien_pxk?: string | null; khu_vuc_ma?: string | null; pxk?: string | null; ma_su_co?: string | string[] | null;
+  /** TRA-: đơn đã qua bước Kho (app Đặt LK ≥ 14/12/2026; thiếu = không rõ) */ qua_kho?: number | null;
 };
 type DonMo = DonGoc & { ten?: string | null; email?: string | null; work_url?: string | null; note?: string | null };
 
@@ -73,8 +74,10 @@ function dichPXK(t: DonGoc): Dich | null {
 function dichTRA(t: DonGoc): Dich | null {
   switch (t.trang_thai) {
     case "Cho kho xac nhan": return { box_status: "pending", note: "App Đặt LK: chờ Kho nhận hàng trả" };
-    case "Cho QC xac nhan": case "TN da duyet": return { box_status: "received", note: "App Đặt LK: Kho đã nhận, QC xử lý" };
-    case "Tu choi": return { box_status: "qc_rejected", note: "App Đặt LK: QC từ chối" };
+    case "Cho QC xac nhan": case "TN da duyet": case "Cho TN duyet tong": return { box_status: "received", note: "App Đặt LK: Kho đã nhận, QC xử lý" };
+    // 14/12/2026 (E7): "Tu choi" trước khi Kho nhận = huỷ; sau khi Kho nhận (QC từ chối) = qc_rejected. qua_kho do app Đặt LK trả (≥ v1.621);
+    // app cũ không gửi cờ → giữ cách cũ (qc_rejected). Cùng ánh xạ với app Đặt LK lib/khovanOutbox.ts dichTra.
+    case "Tu choi": return t.qua_kho === 0 ? { box_status: "cancelled", note: "App Đặt LK: đơn trả bị từ chối trước khi về kho" } : { box_status: "qc_rejected", note: "App Đặt LK: QC từ chối" };
     case "Da huy": return { box_status: "cancelled", note: "App Đặt LK: đơn trả đã huỷ" };
     default: return null;
   }
