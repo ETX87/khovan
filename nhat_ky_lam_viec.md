@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-14 — v1.032: nút mở Hướng dẫn sử dụng trong app + phát hành tài liệu
+
+**Yêu cầu nguyên văn:** "Thêm nút trong app rồi phát hành"
+
+**Đã làm:** nút **Hướng dẫn** (icon ?) ở cuối cột icon máy tính (trên avatar), nút **Hướng dẫn sử dụng** trong tấm Tài khoản (máy tính + điện thoại) và dưới thẻ Đăng nhập. Mở tab mới `/huong-dan/` và nhảy thẳng tới phần của vai trò đang đăng nhập (kho / điều vận → #kho, kế toán → #ketoan, SCVP → #scvp, admin → #admin, xem báo cáo → #baocao); màn Đăng nhập mở đầu trang.
+
+**Kiểm thử:** Playwright local: Kế toán bấm nút cột icon → tab mới `/huong-dan/#ketoan`; Kho điện thoại mở tấm Tài khoản thấy nút (`#kho`); Đăng nhập có nút; console sạch; `tsc -b` + build qua.
+
+---
+
 ## 2026-12-14 — tài liệu hướng dẫn sử dụng HTML theo vai trò (chưa phát hành, nằm trên v1.031)
 
 **Yêu cầu nguyên văn:** "làm tài liệu hướng dẫn chi tiết html có hình ảnh từng bước cho từng vai trò trên hệ thống theo luồng thao tác"
@@ -14,7 +24,7 @@
 
 **Kiểm thử:** 42 ảnh tải đủ, không ảnh hỏng; không tràn ngang ở 1280 và 390.
 
-**Việc còn dở:** cần phát hành để `/huong-dan/` có trên bản thật; chưa có nút mở hướng dẫn trong app (vd trong tấm Tài khoản).
+**Việc còn dở:** (đã làm ở v1.032: nút mở hướng dẫn + phát hành).
 
 ---
 

@@ -10,6 +10,10 @@ import { apiGiaoNhan } from "../api/giaoNhan";
 import { apiGuiDi } from "../api/guiDi";
 import InstallAppButton from "./InstallAppButton";
 
+// 14/12/2026: tài liệu hướng dẫn tĩnh /huong-dan/ (frontend/public/huong-dan) — mở đúng phần của vai trò đang đăng nhập
+const HD_VAI: Record<string, string> = { kho: "kho", dieu_van: "kho", ke_toan: "ketoan", scvp: "scvp", admin: "admin", viewer: "baocao" };
+const linkHuongDan = (vai?: string | null) => `/huong-dan/${vai && HD_VAI[vai] ? `#${HD_VAI[vai]}` : ""}`;
+
 const so = (v: number) => (v > 999 ? "999+" : String(v));
 const chuDau = (n: string) => n.split(" ").filter(Boolean).slice(-2).map((x) => x[0]).join("").toUpperCase();
 
@@ -103,6 +107,7 @@ export default function AppShell() {
             <img className="logo" src="/icons/icon-192.png" alt="Kho vận 3T" title="Kho vận 3T" style={{ cursor: "pointer" }} onClick={() => nav("/")} />
             {dsGoc.filter((n) => !n.day).map(mucGoc)}
             <div className="sp" />
+            <a href={linkHuongDan(user?.roleName)} target="_blank" rel="noopener" title="Hướng dẫn sử dụng (mở tab mới)"><I.help />Hướng dẫn</a>
             <a role="button" title={uName} onClick={() => setTam("taikhoan")}><span className="av">{chuDau(uName)}</span>{uName.split(" ").slice(-1)[0]}</a>
           </nav>
 
@@ -171,7 +176,10 @@ export default function AppShell() {
               <div><b style={{ fontSize: 16 }}>{uName}</b><div className="muted">{user?.roleName}{user?.mien ? ` · Miền ${user.mien === "MB" ? "Bắc" : "Nam"}` : ""}</div>
                 <div className="muted" style={{ fontSize: 12.5 }}>{user?.email}</div></div>
             </div>
-            <div style={{ marginTop: 14 }}><InstallAppButton /></div>
+            <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a className="btn" href={linkHuongDan(user?.roleName)} target="_blank" rel="noopener"><I.help width={16} height={16} /> Hướng dẫn sử dụng</a>
+              <InstallAppButton />
+            </div>
             <div className="muted" style={{ marginTop: 14, fontSize: 12.5 }}>Phiên bản v{__APP_VERSION__} — Kho vận 3T</div>
           </TamTruot>
         )}
