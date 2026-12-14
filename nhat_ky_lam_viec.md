@@ -21,7 +21,10 @@
 - Đối chiếu 3 hệ theo từng mã: app Bảo hành đang mở 106 = khovan đang chờ 106; app Đặt LK đang mở 43 = khovan đang chờ 25 + 18 thùng TRA- tồn từ 11/11 + 20/11 bị cờ lưu trữ ẩn; không thiếu mã nào, không có đơn khovan còn chờ mà hệ gốc đã xong. Khu vực: BH- / TR- / AppSheet đủ 100%; phiếu xuất còn trống 7; TRA- trống 120 (thùng cũ không còn khớp dòng trả hàng bên app Đặt LK); TLK (thiếu linh kiện, đã lưu trữ) 1.438 trống — ngoài phạm vi.
 - Chẩn đoán nhầm lúc chạy: tưởng lượt rà soát 09:50 bị ngắt (không thấy sự kiện mới sau 09:54) nhưng thực ra chạy chậm rồi xong, đã lưu kết quả. Vẫn sửa `raSoatDem.ts` gom lệnh ghi theo lô vào 1 `DB.batch` + luôn lưu kết quả khi lỗi (commit `5bf7706`, thử local đạt) — **CHƯA phát hành**: thư mục đang có thay đổi dở của phiên khác (chuyển các màn cũ sang khung 3T) nên `npm run release` không chạy được / sẽ gom cả phần dở; phát hành cùng lần sau.
 
-**Việc còn dở:** phát hành bản gom lệnh rà soát; 18 thùng TRA- tồn (Kho kiểm thực tế rồi xử lý trên app Đặt LK hoặc bỏ cờ lưu trữ); mai đồng bộ AppSheet lần cuối với `--map`; dựng lại D1 local khovan.
+**Gỡ cờ lưu trữ 18 thùng TRA- (chủ hệ thống: "Đồng ý gỡ"):** TRA-000158, 000159 (11/11) + TRA-000289 → 000304 (20/11) — app Đặt LK vẫn "Cho kho xac nhan" → `luu_tru = 0`, khu vực MN, mỗi thùng 1 sự kiện "Gỡ cờ lưu trữ". Khovan hiện 25 thùng TRA- chờ Kho. Kho cần kiểm thực tế: hàng có thì nhận ở Nhận hàng, không có thì báo app Đặt LK huỷ.
+- Sửa `chuanMien` (`lib/mien.ts`) + `bu-khu-vuc.mjs`: mã khu vực **có chứa** MB / MN (như app Đặt LK) — bản đầu chỉ nhận mã bắt đầu bằng MB / MN nên sót `THUNGAN-MN`, `PTDV_MN`…; chạy lại bù thêm 80 đơn. Còn trống: TLK 1.448 (đã lưu trữ, ngoài phạm vi), TRA- cũ 22, phiếu xuất 8.
+
+**Việc còn dở:** phát hành bản gom lệnh rà soát + sửa `chuanMien` (đã commit, chưa deploy — chờ thư mục sạch); mai đồng bộ AppSheet lần cuối với `--map`; dựng lại D1 local khovan.
 
 ---
 

@@ -44,9 +44,10 @@ const LK = path.join(GOC, "linh-kien-app");
 const chuan = (v) => {
   const s = String(v ?? "").trim().toUpperCase();
   if (!s) return null;
-  if (s === "BAC" || s.startsWith("MB")) return "MB";
-  if (s === "NAM" || s.startsWith("MN")) return "MN";
-  return null;
+  if (s === "BAC") return "MB";
+  if (s === "NAM") return "MN";
+  const mb = s.includes("MB"), mn = s.includes("MN"); // mã khu vực có chứa MB / MN (THUNGAN-MN, PTDV_MN…) — như app Đặt LK
+  return mb && !mn ? "MB" : mn && !mb ? "MN" : null;
 };
 const tach = (s) => [...new Set(String(s ?? "").split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean))];
 

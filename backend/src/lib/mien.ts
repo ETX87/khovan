@@ -7,13 +7,15 @@ import { goiHeGoc } from "./heGoc";
 
 export type Mien = "MB" | "MN";
 
-/** 'MB' / 'MN' / 'bac' / 'nam' / mã khu vực KTV 'MB1', 'MN3'… → MB | MN; còn lại null. */
+/** 'MB' / 'MN' / 'bac' / 'nam' / mã khu vực KTV 'MB1', 'MN3', 'THUNGAN-MN', 'PTDV_MN'… → MB | MN; còn lại null.
+ *  Mã khu vực: CÓ CHỨA "MB" / "MN" (giống app Đặt LK mienTuKhuVucSql — 14/12/2026 bản đầu chỉ nhận mã BẮT ĐẦU bằng MB/MN → sót THUNGAN-MN, PTDV_MN). */
 export function chuanMien(v: unknown): Mien | null {
   const s = String(v ?? "").trim().toUpperCase();
   if (!s) return null;
-  if (s === "BAC" || s === "BẮC" || s.startsWith("MB")) return "MB";
-  if (s === "NAM" || s.startsWith("MN")) return "MN";
-  return null;
+  if (s === "BAC" || s === "BẮC") return "MB";
+  if (s === "NAM") return "MN";
+  const mb = s.includes("MB"), mn = s.includes("MN");
+  return mb && !mn ? "MB" : mn && !mb ? "MN" : null;
 }
 
 /** Điều kiện SQL lọc theo miền tài khoản: tài khoản có miền thấy miền mình + đơn chưa rõ khu vực (không để sót việc); không đặt miền = tất cả. */
