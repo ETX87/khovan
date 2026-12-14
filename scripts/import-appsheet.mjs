@@ -4,7 +4,9 @@
 // Dùng:  node scripts/import-appsheet.mjs <đường-dẫn-CSV-hoặc-URL-export-csv> [--remote]
 //   - Đọc CSV (tải từ Google Sheet: File › Tải xuống › CSV, hoặc link export?format=csv) — KHÔNG lưu CSV vào repo (có email cá nhân).
 //   - Sinh file SQL tạm (thư mục tạm của máy) rồi chạy `wrangler d1 execute warehouse_db --local|--remote --file`.
-//   - Chạy lại được nhiều lần: INSERT OR IGNORE theo appsheet_id (phiếu đã có không bị ghi đè — lần cuối chạy vào ngày dừng AppSheet).
+//   - Chạy lại được nhiều lần: INSERT OR IGNORE theo appsheet_id (phiếu đã có không bị ghi đè — lần cuối chạy vào ngày dừng AppSheet);
+//     riêng trạng thái xác nhận: AppSheet đã xác nhận / từ chối mà khovan còn "pending" thì cập nhật theo AppSheet.
+//   - Sheet công khai: .../pub?gid=0&single=true&output=csv (tab "Data").
 //   - Ảnh không chép: lưu đường dẫn ảnh AppSheet cũ (anh_appsheet). Phiếu chuyển sang không đẩy sang hệ gốc, chỉ để tra cứu / báo cáo.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { execSync } from "node:child_process";
@@ -98,6 +100,10 @@ for (const r of data) {
     out.push(`INSERT OR IGNORE INTO handover_tickets (id, shipment_id, department_id, delivery_method, response_status, response_note, responded_at, responded_by, ma_xac_nhan, created_at, updated_at)
       VALUES (${sq("ast_" + id)}, ${sq(sid)}, ${sq(dept)}, 'khac', ${sq(tt)}, ${sq(daXn ? g("Ghi chú xác nhận") : null)}, ${sq(daXn ? iso(g("Ngày xác nhận")) : null)},
       ${sq(daXn ? g("Người xác nhận") : null)}, ${sq(daXn ? g("Mã liên kết xác nhận") : null)}, ${sq(tao)}, ${sq(tao)});`);
+    // Chạy lại: phiếu đã chuyển trước đó mà AppSheet nay đã xác nhận / từ chối → cập nhật, chỉ khi bên khovan vẫn "pending" (không đè thao tác trên khovan).
+    if (daXn) out.push(`UPDATE handover_tickets SET response_status = ${sq(tt)}, response_note = ${sq(g("Ghi chú xác nhận"))}, responded_at = ${sq(iso(g("Ngày xác nhận")))},
+      responded_by = ${sq(g("Người xác nhận"))}, ma_xac_nhan = ${sq(g("Mã liên kết xác nhận"))}, updated_at = ${sq(new Date().toISOString())}
+      WHERE id = ${sq("ast_" + id)} AND response_status = 'pending';`);
   }
   n++;
 }

@@ -4,6 +4,21 @@
 
 ---
 
+## 2026-12-14 — Đồng bộ AppSheet mới nhất lên D1 thật (vẫn v1.027, không đổi web)
+
+**Yêu cầu nguyên văn:** "Đồng bộ dữ liệu mới nhất từ (Google Sheet AppSheet hàng về kho, bản công khai) để triển khai web luôn hôm nay"
+
+**Đã làm:**
+- Tải tab "Data" của Sheet công khai dạng CSV: 5.274 phiếu (tới 14/12/2026 08:28 giờ VN). Đối chiếu D1 thật: 88 phiếu mới (từ 07/12 17:04), 7 phiếu cũ AppSheet đã xác nhận mà khovan còn "Đang chờ", không phiếu trùng / mất.
+- `scripts/import-appsheet.mjs`: chạy lại nay cập nhật trạng thái xác nhận (AppSheet đã xác nhận / từ chối, khovan còn pending → theo AppSheet; không đè thao tác trên khovan). Sheet có thêm cột "Trạng thái kho" (cả 5.274 = "Kho đã xử lý") — không ánh xạ.
+- Chạy local rồi `--remote`: D1 thật 5.274 phiếu AppSheet, khớp 100% Sheet (số phiếu + trạng thái xác nhận). File SQL tạm (có email) đã xoá.
+
+**Kiểm thử:** import local (5.274, không nhân đôi), import remote, đối chiếu lại Sheet ↔ D1 thật = 0 lệch.
+
+**Việc còn dở:** AppSheet vẫn đang được dùng — nếu còn nhập sau 14/12 08:28 thì chạy lại script vào ngày dừng AppSheet.
+
+---
+
 ## 2026-12-10 — GĐ2 Kho gửi hàng đi + sửa giao diện không full màn laptop (chưa phát hành)
 
 **Yêu cầu nguyên văn:** "1. tiếp các gđ còn chưa xong 2. Giao diện đang không full màn hình laptop" → chốt G1–G4 (xem `KE_HOACH_GD2.md`: dựa vào hệ gốc tự đẩy · giữ cách ghi người thao tác cũ · ảnh không bắt buộc · giữ nút hệ gốc dự phòng) → "Duyệt, làm GĐ2".
