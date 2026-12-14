@@ -80,6 +80,11 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Người thao tác ghi sang hệ gốc giữ cách cũ (G2). Nút Kho trên 2 hệ gốc giữ làm dự phòng (G4); bấm bên đó mà khovan chưa cập nhật → "Đã xử lý trên app gốc" (bắt buộc ghi chú).
 - SLA gửi 8 giờ (B6 / L4), hiện đỏ khi quá.
 
+### 4.7 Thông báo đẩy theo vai trò (chốt 14/12/2026)
+- Mỗi người tự bật trên từng máy ở tấm **Tài khoản** (Bật thông báo / Gửi thử / Tắt trên máy này); sau đăng nhập nhắc 1 lần nếu máy chưa bật ("Để sau" = không nhắc lại trên máy đó). Vai trò Xem báo cáo không được nhắc.
+- Báo tức thì từng phiếu, bấm thông báo mở đúng màn: phiếu chờ gửi mới / hàng sắp về (Kho + Điều vận cùng miền), phiếu chờ Kế toán / SCVP (đúng vai, cùng miền), phiếu của mình lỗi / chưa đẩy được sau 3 lần / bị từ chối (người Kho nhận hàng), kết nối hệ gốc lỗi (Quản trị viên). Cùng mã phiếu thì thông báo mới thay thông báo cũ.
+- Trình duyệt không hỗ trợ / iPhone chưa cài app / quyền bị chặn / hệ thống chưa có khoá → hiện hướng dẫn tương ứng, không có nút bật.
+
 ### 4.5 Báo cáo tháng
 - Chọn tháng có dữ liệu; tháng đã qua là số chốt, tháng hiện tại là số tạm tính.
 

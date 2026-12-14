@@ -1,5 +1,6 @@
 import { nanoid } from "nanoid";
 import type { Env } from "../types";
+import { mocMoLai } from "./moLai";
 
 // Áp trạng thái hệ gốc báo về lên 1 đơn khovan (14/12/2026, cách B "app Bảo hành chủ động báo về" + rà soát nửa đêm).
 // Dùng chung cho POST /api/v1/inbound/orders/:code/status và lib/raSoatDem.ts.
@@ -37,7 +38,8 @@ export async function apTrangThaiHeGoc(
   }
   if (p.buoc) {
     const co = await env.DB.prepare(
-      "SELECT 1 FROM shipment_events WHERE shipment_id = ? AND event_type = 'external_action' AND json_extract(data, '$.action') = ? LIMIT 1"
+      `SELECT 1 FROM shipment_events WHERE shipment_id = ?1 AND event_type = 'external_action' AND json_extract(data, '$.action') = ?2
+          AND created_at > ${mocMoLai("?1")} LIMIT 1`
     ).bind(s.id, p.buoc).first();
     if (!co) {
       doi = true;
@@ -99,7 +101,8 @@ export function lenhTrangThaiHeGoc(
     stmts.push(env.DB.prepare(
       `INSERT INTO shipment_events (id, shipment_id, event_type, actor_label, data, created_at)
        SELECT ?1, ?2, 'external_action', ?3, ?4, ?5 WHERE NOT EXISTS (
-         SELECT 1 FROM shipment_events WHERE shipment_id = ?2 AND event_type = 'external_action' AND json_extract(data, '$.action') = ?6)`
+         SELECT 1 FROM shipment_events WHERE shipment_id = ?2 AND event_type = 'external_action' AND json_extract(data, '$.action') = ?6
+            AND created_at > ${mocMoLai("?2")})`
     ).bind(nanoid(), s.id, actorLabel, JSON.stringify({ action: p.buoc, note: p.note ?? null, nguon: "he_goc" }), now, p.buoc));
   }
   return { stmts, dem };

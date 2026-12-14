@@ -108,11 +108,24 @@ Quy tắc chung:
 - Ảnh thùng hàng upload lên Google Drive qua 1 tài khoản admin uỷ quyền một lần (Cài đặt › Google Drive); refresh token mã hoá lưu D1. **Chưa kết nối Drive thì không tải được ảnh** (phiếu vẫn lưu, báo lỗi ảnh).
 - Báo cáo tháng: tháng đã qua được chốt cố định vào `monthly_reports` bởi cron `0 0 1 * *` (UTC); tháng hiện tại tính trực tiếp. Gồm: tổng đơn, theo trạng thái, thời gian xử lý TB, theo đối tác / phòng ban / người gửi / loại hàng.
 
+## 7b. Thông báo đẩy theo vai trò (Web Push, 14/12/2026 — `KE_HOACH_THONG_BAO_THIEU_HANG.md` phần A)
+
+- Mỗi người tự bật trên từng máy / trình duyệt (tấm **Tài khoản** › "Bật thông báo"; sau đăng nhập có tấm nhắc 1 lần nếu máy chưa bật, trừ vai trò Xem báo cáo). Đăng ký lưu `push_subscriptions` (endpoint là khoá); thiết bị chết (404/410) tự xoá. Mỗi lần mở app tự kiểm khoá: khoá máy chủ đổi → tự đăng ký lại.
+- Khoá VAPID riêng khovan: công khai = vars `VAPID_SERVER_PUBLIC_KEY` (+ `VAPID_SUBJECT`), bí mật = secret `VAPID_SERVER_PRIVATE_KEY`. Thiếu khoá → thông báo đẩy tắt, không lỗi.
+- Ai nhận gì (`lib/thongBao.ts`, tức thì từng phiếu, gộp trên máy theo mã phiếu):
+  - hệ gốc đẩy **đơn mới** (`POST /api/v1/inbound/orders`, không trùng): TR- / PXK / PMH / PCN / PTL (không phải đơn trả) → "Phiếu chờ gửi mới" → mở Gửi đi › chi tiết; BH- / TRA- / phiếu xuất loại trả hàng → "Hàng sắp về kho" → mở Nhận hàng điền sẵn mã. Người nhận: vai Kho + Điều vận cùng miền.
+  - phiếu giao nhận vừa tạo chờ **Kế toán** / **SCVP** → vai Kế toán / SCVP cùng miền.
+  - người Kho nhận hàng của phiếu: liên kết **lỗi nghiệp vụ** ở lượt tự đẩy lại; **chưa đẩy được** tới lần thứ 3; ticket bị **từ chối** (Kế toán / SCVP trên khovan, Admin BH qua đối chiếu, phòng ban qua API).
+  - **kết nối hệ gốc chuyển từ tốt sang lỗi** (lần chuyển, không lặp) → vai Quản trị viên.
+- "Cùng miền": tài khoản không đặt miền nhận cả 2; đơn chưa rõ miền gửi mọi người đúng vai. Quản trị viên không nhận việc của Kho (chọn theo tên vai trò). Rà soát đêm / đồng bộ bù không báo. Gửi chạy nền, lỗi chỉ ghi log.
+- API: `GET /api/push/vapid-public-key`, `GET /api/push/cua-toi`, `POST /api/push/subscribe`, `/unsubscribe` (chỉ của mình), `/thu` (gửi thử cho chính mình).
+- Giới hạn nền tảng: iPhone chỉ nhận khi đã thêm app vào Màn hình chính (iOS 16.4+); Android không hiện số trên biểu tượng; quyền thông báo bị chặn thì phải mở lại trong cài đặt trang web.
+
 ## 8. Phát hành
 
 - Chỉ deploy bằng `npm run release`: chặn nếu git chưa sạch → tăng `VERSION` +0.001 và commit → build frontend, copy vào `backend/public/` → `wrangler d1 migrations apply --remote` → `wrangler deploy` → kiểm tra production đang phục vụ đúng file JS vừa build → gắn tag `vX.XXX`.
 - `/health` trả `{ ok, version }`.
-- Đổi schema = 1 file trong `backend/migrations/` (`0001_baseline` = schema.sql tại v1.025, `0002_gd0_nen`, `0003_giao_nhan`). Migration chỉ ADD COLUMN / CREATE / INSERT (code cũ vẫn chạy trên schema mới). `schema.sql` giữ làm tài liệu gốc.
+- Đổi schema = 1 file trong `backend/migrations/` (`0001_baseline` = schema.sql tại v1.025, `0002_gd0_nen`, `0003_giao_nhan`, `0004_ten_gon_he_goc`, `0005_thong_bao_day` = bảng `push_subscriptions` + `handover_tickets.doi_chieu_luc`). Migration chỉ ADD COLUMN / CREATE / INSERT (code cũ vẫn chạy trên schema mới). `schema.sql` giữ làm tài liệu gốc.
 
 ## 9. Giao nhận hàng tại kho — 1 lần thao tác (GĐ1, thay AppSheet "hàng về kho")
 
@@ -122,9 +135,10 @@ Quy tắc chung:
 - **Bấm "Nhận hàng"** (`POST /api/giao-nhan`): tạo phiếu + `phieu_lien_ket` (1 dòng / mã gốc) + ticket theo phương án, rồi đẩy ngay từng liên kết:
   - OK → `da_day`; hệ gốc báo đã được nhận trước (Kho bấm thẳng trên app gốc / Admin BH nhận tận tay) → `bo_qua`;
   - lỗi nghiệp vụ (thiếu lý do chậm, Kho chưa có tài khoản ở hệ gốc, SL sai…) → `loi_nghiep_vu`, Kho bổ sung rồi đẩy lại (`POST /:id/lien-ket/:lk/day-lai`);
-  - lỗi mạng / 5xx / 401 khoá / chưa cấu hình → `cho_day`, cron 5 phút tự đẩy lại (chờ 5 · 10 · 20 · 40 · 60 phút…, tối đa 48 lần) bằng tài khoản Kho đã tạo phiếu.
+  - lỗi mạng / 5xx / 401 khoá / chưa cấu hình → `cho_day`, cron 5 phút tự đẩy lại (chờ 5 · 10 · 20 · 40 · 60 phút…, tối đa 48 lần) bằng tài khoản Kho đã tạo phiếu. Phiếu không còn người nhận hàng (tài khoản bị xoá) → chuyển `loi_nghiep_vu` mã `KHONG_CON_NGUOI_NHAN` để Kho bấm "Đẩy lại" (không chặn hàng đợi).
+  - hệ gốc trả `WRONG_STATE` mà đơn đã qua bước Kho → `bo_qua` ("đã nhận trước"): BH- `da_tiep_nhan` / Admin đã nhận; TRA- `Cho QC xac nhan`, `TN da duyet`, `Cho TN duyet tong`. TRA- `Tu choi` vẫn là lỗi nghiệp vụ (trạng thái này có cả trước lẫn sau bước Kho).
 - Mã gốc đã nằm ở phiếu khác (`da_day` / `cho_day`) → chặn tạo trùng.
-- **Bên nhận**: Admin BH xác nhận trên app Bảo hành — cron 5 phút đối chiếu `GET /phieu-gui/trang-thai` → ticket `acknowledged` (Admin đã nhận) / `rejected` (Admin từ chối, thùng về nháp / huỷ). Kế toán (`ke_toan_nhap_kho`, bắt buộc mã `PNK…` / `3TDO-…`) và SCVP xác nhận / từ chối (lý do bắt buộc) trên khovan, chọn nhiều được ở danh sách. Tiêu huỷ không ai duyệt. Hàng trả `TRA-`: QC tiếp tục trên app Đặt LK.
+- **Bên nhận**: Admin BH xác nhận trên app Bảo hành — cron 5 phút đối chiếu `GET /phieu-gui/trang-thai` (lô 50 mã) **theo cả phiếu**: mọi thùng BH- của phiếu đã đẩy xong và Admin đã nhận đủ → ticket `acknowledged`; có 1 thùng Admin từ chối / về `nhap` / `huy` / `da_huy` → `rejected`; còn lại chờ. Mỗi lượt xét 50 ticket lâu chưa đối chiếu nhất (`handover_tickets.doi_chieu_luc`) → tồn nhiều vẫn xoay vòng; app Bảo hành lỗi thì lượt đó bỏ, lượt sau thử lại. Kế toán (`ke_toan_nhap_kho`, bắt buộc mã `PNK…` / `3TDO-…`) và SCVP xác nhận / từ chối (lý do bắt buộc) trên khovan, chọn nhiều được ở danh sách. Tiêu huỷ không ai duyệt. Hàng trả `TRA-`: QC tiếp tục trên app Đặt LK.
 - **Trạng thái tổng** của phiếu: lỗi > chưa đẩy được > thiếu mã thùng > chờ bên nhận > bị từ chối > xong. **Cảnh báo** (`GET /canh-bao`, số trên menu + Tổng quan): lỗi, chưa đẩy được, thiếu mã, chờ Kế toán, chờ SCVP, chờ > 24h, nhận hôm nay, kết nối lỗi — chỉ đếm phiếu tạo trên khovan (phiếu AppSheet cũ còn "Đang chờ" không làm phình số).
 - **Danh sách** (`GET /api/giao-nhan?tu=&den=`, mặc định 90 ngày, tối đa 5000 dòng, lọc / sắp trên tiêu đề cột ở máy): gồm phiếu khovan + AppSheet; cột "Tốc độ" = Kho nhận → bên nhận xác nhận ≤ 24h ("Dưới 24h") hay không (như AppSheet).
 - **Chuyển dữ liệu AppSheet** (`scripts/import-appsheet.mjs <CSV|URL> [--remote]`): ánh xạ đối tượng / hàng / tình trạng / nhãn (tự thêm nhãn thiếu) / phương án / trạng thái Admin BH · Kế toán · SCVP → ticket; ảnh giữ đường dẫn AppSheet (`anh_appsheet`); người tạo / xác nhận cũ trong `raw_payload`. INSERT OR IGNORE theo `appsheet_id` → chạy lại được (lần cuối vào ngày dừng AppSheet); khi chạy lại, ticket AppSheet đã xác nhận / từ chối mà khovan còn "pending" được cập nhật theo AppSheet (không đè thao tác đã làm trên khovan). Nguồn: Sheet công khai tab "Data" (`.../pub?gid=0&single=true&output=csv`). CSV không lưu vào repo.
@@ -132,7 +146,7 @@ Quy tắc chung:
 ## 10. Kho gửi hàng đi (GĐ2, 10/12/2026 — `KE_HOACH_GD2.md`)
 
 - **Nguồn việc:** đơn hệ gốc tự đẩy sang (`POST /api/v1/inbound/orders`, chốt G1 — không có API kéo). Gồm `TR-` và họ PXK, trừ `loai_don` `tra_hang` / `tra_hang_qc`, trừ đơn `luu_tru`.
-- **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc` / `ktv_da_nhan`); **Đã huỷ (app gốc)** (`cancelled`, phiếu trả quay lại chờ Kế toán duyệt). TR- giữ khớp app Bảo hành nhờ mục 5 "App Bảo hành báo trạng thái về" + rà soát đêm.
+- **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc` / `ktv_da_nhan`); chỉ tính bước **sau lần đơn được hệ gốc mở lại gần nhất** (sự kiện `status_changed` về `pending`, `lib/moLai.ts`) — áp cho danh sách, chi tiết, chống ghi trùng bước và rà soát đêm; **Đã huỷ (app gốc)** (`cancelled`, phiếu trả quay lại chờ Kế toán duyệt). TR- giữ khớp app Bảo hành nhờ mục 5 "App Bảo hành báo trạng thái về" + rà soát đêm.
 - **Thao tác** (quyền `shipments:handover`, gọi hệ gốc trước qua `POST /api/shipments/:id/external-action`, OK mới ghi):
   - Gửi: `TR-` → `gui`, họ PXK → `dang_gui_ktv`; **bắt buộc mã vận đơn**; ảnh đóng gói **không bắt buộc** (chốt G3) — có ảnh thì tải lên Drive (`shipments:photo`) rồi gọi `dong_goi` trước khi gửi.
   - Lưu ảnh đóng gói (`dong_goi`) · Kết thúc không gửi (`ket_thuc_khong_gui`; PXK = "Hàng trừ kho") · Kho xác nhận hộ kết thúc (`kho_da_ket_thuc`, sau khi đã gửi, có hộp cảnh báo).

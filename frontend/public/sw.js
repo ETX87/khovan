@@ -54,3 +54,34 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(req).then((cached) => cached || caches.match("/")))
   );
 });
+
+// ---- Thông báo đẩy (Web Push, 14/12/2026 — backend lib/webPush.ts, lib/thongBao.ts) ----
+// Payload JSON { title, body, url, tag }. Cùng tag (mã phiếu) → thông báo mới thay thông báo cũ trên máy, không chồng.
+self.addEventListener("push", (event) => {
+  let p = { title: "Kho vận 3T", body: "", url: "/", tag: undefined };
+  try { if (event.data) p = { ...p, ...event.data.json() }; } catch { /* không phải JSON — giữ mặc định */ }
+  event.waitUntil(self.registration.showNotification(p.title, {
+    body: p.body,
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    tag: p.tag,
+    renotify: !!p.tag,
+    data: { url: p.url || "/" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const ds = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of ds) {
+      if (new URL(c.url).origin === self.location.origin && "focus" in c) {
+        await c.focus();
+        if ("navigate" in c) return c.navigate(url).catch(() => self.clients.openWindow(url));
+        return;
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
+});

@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { sqlMien } from "../lib/mien";
+import { mocMoLai } from "../lib/moLai";
 
 // GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
 //   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
@@ -20,7 +21,9 @@ export const SLA_GUI_GIO = 8; // B6 / L4 — SLA Kho gửi 8h (tính giờ đồ
 export const LA_GUI_DI = `s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0
   AND substr(s.order_code, 1, instr(s.order_code, '-') - 1) IN ('TR', 'PXK', 'PMH', 'PCN', 'PTL')
   AND NOT (json_valid(s.sender_info) AND COALESCE(json_extract(s.sender_info, '$.loai_don'), '') IN ('tra_hang', 'tra_hang_qc'))`;
-export const HANH_DONG = `(SELECT group_concat(json_extract(e.data, '$.action'), ',') FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action')`;
+// 14/12/2026 (E6): chỉ các bước SAU lần đơn được mở lại gần nhất (xem lib/moLai.ts).
+export const HANH_DONG = `(SELECT group_concat(json_extract(e.data, '$.action'), ',') FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action'
+  AND e.created_at > ${mocMoLai("s.id")})`;
 export const TRANG_THAI_GUI = `CASE
   WHEN s.box_status = 'pending' THEN 'cho_gui'
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,kho_da_ket_thuc,*' THEN 'ket_thuc'

@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import type { AppEnv, DepartmentRow, HandoverTicketRow } from "../types";
 import { requireDepartmentApiKey } from "../lib/auth-middleware";
 import { enqueueTicketWebhook } from "../lib/webhooks";
+import { chayNen, baoNguoiNhanPhieu } from "../lib/thongBao";
 
 // Mục 2 (Pull API): phòng ban / hệ thống liên quan tự gọi để lấy mã hàng hóa,
 // thông tin giao vận, người gửi, ngày giờ nhận — và theo dõi/phản hồi các ticket
@@ -102,6 +103,9 @@ departmentApi.post("/tickets/:id/respond", requireDepartmentApiKey, async (c) =>
     .bind(body.response_status, body.response_note ?? null, body.responded_by ?? dept.name, now, now, ticketId)
     .run();
 
+  if (body.response_status === "rejected") {
+    chayNen(c.executionCtx, baoNguoiNhanPhieu(c.env, ticket.shipment_id, `${dept.name} từ chối phiếu`, body.response_note ?? "Bên nhận từ chối", "tu-choi"));
+  }
   if (body.response_status === "acknowledged" || body.response_status === "delivered") {
     await c.env.DB.prepare("UPDATE shipments SET box_status = 'handed_over', updated_at = ? WHERE id = ?")
       .bind(now, ticket.shipment_id)

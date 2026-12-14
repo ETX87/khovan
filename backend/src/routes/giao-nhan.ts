@@ -5,6 +5,7 @@ import type { AppEnv, LienKetRow, ShipmentRow } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { dsThungDangGui, dsTraChoKho, lyDoChamLinhKien } from "../lib/heGoc";
 import { dayLienKet, sinhMaPhieu } from "../lib/giaoNhan";
+import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
 // Kho quét / chọn người gửi → khovan tra 2 hệ gốc → Kho bấm "Nhận hàng" 1 lần → khovan đẩy đúng nơi:
@@ -188,6 +189,7 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
       `INSERT INTO handover_tickets (id, shipment_id, department_id, delivery_method, response_status, created_by, created_at, updated_at)
        VALUES (?, ?, ?, 'khac', 'pending', ?, ?, ?)`
     ).bind(nanoid(), id, dept, user.id, now, now).run();
+    chayNen(c.executionCtx, baoChoXacNhan(c.env, { id, order_code: maPhieu, mien: b.mien ?? user.mien ?? null, dept, sender_name: b.sender_name.trim() }));
   }
   await c.env.DB.prepare(
     "INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'received', ?, ?, ?)"
@@ -271,6 +273,9 @@ giaoNhan.post("/:id/xac-nhan", async (c) => {
   if (!r.meta.changes) return c.json({ error: "Phiếu đã được xác nhận / từ chối trước đó" }, 409);
   await c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'ticket_response', ?, ?, ?)")
     .bind(nanoid(), id, user.id, JSON.stringify(b), now).run();
+  if (b.ket_qua === "tu_choi") {
+    chayNen(c.executionCtx, baoNguoiNhanPhieu(c.env, id, `${s.phuong_an === "scvp" ? "SCVP" : "Kế toán"} từ chối phiếu`, `${user.name ?? user.email}: ${b.ghi_chu?.trim() ?? ""}`, "tu-choi"));
+  }
   return c.json({ success: true });
 });
 

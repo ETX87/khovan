@@ -5,6 +5,7 @@ import type { AppEnv, ExternalSystemRow, ShipmentRow } from "../types";
 import { requireExternalSystemApiKey } from "../lib/auth-middleware";
 import { apTrangThaiHeGoc, boSungThongTin, BOX_STATUS_HE_GOC } from "../lib/trangThaiHeGoc";
 import { dsMaSuCo, tinhMien } from "../lib/mien";
+import { chayNen, baoDonMoiTuHeGoc } from "../lib/thongBao";
 
 // Mục 3: Tiếp nhận thông tin gửi hàng từ các hệ thống khác (App bảo hành, ...).
 // Hệ thống ngoài POST đơn hàng vào đây, chúng ta lưu lại và phản hồi ngay:
@@ -132,6 +133,11 @@ inbound.post("/orders", requireExternalSystemApiKey, async (c) => {
   )
     .bind(nanoid(), id, `Hệ thống: ${system.name}`, JSON.stringify({ order_code: body.order_code }), now)
     .run();
+  // 14/12/2026 thông báo đẩy: đơn MỚI từ kênh đẩy của hệ gốc (đơn trùng / rà soát đêm không báo).
+  chayNen(c.executionCtx, baoDonMoiTuHeGoc(c.env, {
+    id, order_code: body.order_code, mien, sender_name: body.sender_name ?? null,
+    loai_don: typeof (body.sender_info as Record<string, unknown> | undefined)?.loai_don === "string" ? String((body.sender_info as Record<string, unknown>).loai_don) : null, he: system.name,
+  }));
 
   return c.json(
     {

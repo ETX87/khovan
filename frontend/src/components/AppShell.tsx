@@ -10,6 +10,7 @@ import { apiGiaoNhan } from "../api/giaoNhan";
 import { apiGuiDi } from "../api/guiDi";
 import InstallAppButton from "./InstallAppButton";
 import { DsTimNhanh, TIM_TOI_THIEU } from "./TimNhanh";
+import { ThongBaoTaiKhoan, NhacBatThongBao } from "./ThongBaoDay";
 
 // 14/12/2026: tài liệu hướng dẫn tĩnh /huong-dan/ (frontend/public/huong-dan) — mở đúng phần của vai trò đang đăng nhập
 const HD_VAI: Record<string, string> = { kho: "kho", dieu_van: "kho", ke_toan: "ketoan", scvp: "scvp", admin: "admin", viewer: "baocao" };
@@ -200,9 +201,12 @@ export default function AppShell() {
               <a className="btn" href={linkHuongDan(user?.roleName)} target="_blank" rel="noopener"><I.help width={16} height={16} /> Hướng dẫn sử dụng</a>
               <InstallAppButton />
             </div>
+            <ThongBaoTaiKhoan toast={toast} />
             <div className="muted" style={{ marginTop: 14, fontSize: 12.5 }}>Phiên bản v{__APP_VERSION__} — Kho vận 3T</div>
           </TamTruot>
         )}
+        {/* 14/12/2026: nhắc bật thông báo đẩy 1 lần trên máy (vai trò có việc; Xem báo cáo không nhắc) */}
+        {user?.roleName && user.roleName !== "viewer" && user.roleName !== "pending" && tam === null && <NhacBatThongBao toast={toast} />}
         <div className={`toast${toastTxt ? " show" : ""}`}>{toastTxt}</div>
       </div>
     </KhungCtx.Provider>

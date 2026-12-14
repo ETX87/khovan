@@ -1,5 +1,6 @@
 import type { Env, ExternalSystemRow } from "../types";
 import { fetchExternalSystem } from "./externalFetch";
+import { baoKetNoiLoi } from "./thongBao";
 
 // Client gọi API "Kho" của 2 hệ gốc (07/12/2026, KE_HOACH_GD0_GD1.md mục 3.2):
 //   suachua  (App Bảo hành đổi trả)  → <origin>/api/partner/kho-action/...
@@ -22,6 +23,13 @@ export async function heSystem(env: Env, he: HeGoc) {
 
 async function ghiSucKhoe(env: Env, id: string, loi: string | null) {
   const now = new Date().toISOString();
+  if (loi) {
+    // 14/12/2026: kết nối chuyển từ TỐT sang LỖI (lần đầu) → báo Quản trị viên (không lặp mỗi lần gọi lỗi tiếp theo).
+    const cu = await env.DB.prepare("SELECT name, last_outbound_ok_at, last_outbound_err_at FROM external_systems WHERE id = ?").bind(id)
+      .first<{ name: string; last_outbound_ok_at: string | null; last_outbound_err_at: string | null }>().catch(() => null);
+    const dangTot = !!cu && (!cu.last_outbound_err_at || (!!cu.last_outbound_ok_at && cu.last_outbound_ok_at > cu.last_outbound_err_at));
+    if (cu && dangTot) await baoKetNoiLoi(env, cu.name, loi).catch((e) => console.error("[thongBao]", e));
+  }
   const stmt = loi
     ? env.DB.prepare("UPDATE external_systems SET last_outbound_err = ?, last_outbound_err_at = ? WHERE id = ?").bind(loi.slice(0, 300), now, id)
     : env.DB.prepare("UPDATE external_systems SET last_outbound_ok_at = ? WHERE id = ?").bind(now, id);

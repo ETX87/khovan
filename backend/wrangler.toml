@@ -50,6 +50,10 @@ GOOGLE_CLIENT_ID = "934980898320-doufgjsg2tgifgpfju84im9srts5sood.apps.googleuse
 # Danh sách domain email được phép tự đăng ký (tuỳ chọn), phân cách bằng dấu phẩy.
 # Để trống = admin phải tạo user thủ công trước khi họ đăng nhập được.
 ALLOWED_EMAIL_DOMAINS = ""
+# Web Push (14/12/2026, backend/src/lib/webPush.ts): khoá công khai VAPID (không nhạy cảm) — điền lúc phát hành cùng secret
+# VAPID_SERVER_PRIVATE_KEY (wrangler secret put). Để trống = thông báo đẩy tắt. Local: cặp khoá riêng trong .dev.vars.
+VAPID_SUBJECT = "mailto:smarttrade.vp@gmail.com"
+VAPID_SERVER_PUBLIC_KEY = ""
 
 [triggers]
 # */5: flush webhook đang chờ. "0 0 1 * *": chốt báo cáo tháng vừa kết thúc (00:00 UTC ngày 1 hàng tháng).

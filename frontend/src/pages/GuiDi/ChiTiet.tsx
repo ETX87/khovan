@@ -48,7 +48,10 @@ export default function ChiTiet() {
   const tr = laTraBH(d);
   const info = thongTinGui(d);
   const hd = new Set((d.hanh_dong ?? "").split(",").filter(Boolean));
-  const evHd = (a: string) => events.filter((e) => e.event_type === "external_action").find((e) => { try { return JSON.parse(e.data ?? "{}").action === a; } catch { return false; } });
+  // 14/12/2026 (E6): chỉ tính bước SAU lần phiếu được hệ gốc mở lại gần nhất (về "pending") — cùng quy ước backend lib/moLai.ts.
+  const moLaiLuc = events.filter((e) => { if (e.event_type !== "status_changed") return false; try { return JSON.parse(e.data ?? "{}").box_status === "pending"; } catch { return false; } })
+    .reduce((m, e) => (e.created_at > m ? e.created_at : m), "");
+  const evHd = (a: string) => events.filter((e) => e.event_type === "external_action" && e.created_at > moLaiLuc).find((e) => { try { return JSON.parse(e.data ?? "{}").action === a; } catch { return false; } });
   const evHeGoc = events.filter((e) => e.event_type === "status_changed").pop();
   const lamMoi = () => { ["gui-di", "gui-di-ds", "gui-di-dem"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); };
   const quyen = hasPermission(user, "shipments:handover");

@@ -19,6 +19,11 @@ export type Env = {
   GOOGLE_CLIENT_SECRET: string;
   JWT_SECRET: string;
   TOKEN_ENCRYPTION_KEY: string; // base64, 32 bytes
+
+  // Web Push (14/12/2026, lib/webPush.ts): public + subject = vars; private = secret. Thiếu → tắt thông báo đẩy (không lỗi).
+  VAPID_SUBJECT: string;
+  VAPID_SERVER_PUBLIC_KEY?: string;
+  VAPID_SERVER_PRIVATE_KEY?: string;
 };
 
 export type SessionUser = {

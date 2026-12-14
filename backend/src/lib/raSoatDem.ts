@@ -3,6 +3,7 @@ import type { Env } from "../types";
 import { goiHeGoc, heSystem, type HeGoc } from "./heGoc";
 import { lenhBoSungThongTin, lenhTrangThaiHeGoc, type BoxStatusHeGoc } from "./trangThaiHeGoc";
 import { chuanMien, dsMaSuCo, mienTheoMaSuCo, type Mien } from "./mien";
+import { mocMoLai } from "./moLai";
 
 // Rà soát nửa đêm khovan ↔ 2 hệ gốc (14/12/2026 — chủ hệ thống: "Cách B và 1 thời điểm giữa đêm, sẽ hỏi 1 lượt các đơn tồn để rà soát";
 // mở rộng sang app Đặt LK khi bật lại đẩy cùng ngày). Hệ gốc chủ động báo từng bước (best-effort); lượt này vá những lần báo bị lỡ:
@@ -81,7 +82,7 @@ function dichTRA(t: DonGoc): Dich | null {
 
 const KET_THUC = "('kho_da_ket_thuc','ket_thuc_khong_gui','hang_tru_kho','danh_dau_ket_thuc','ktv_da_nhan')";
 const CHUA_KET_THUC = `NOT EXISTS (SELECT 1 FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action'
-                                     AND json_extract(e.data, '$.action') IN ${KET_THUC})`;
+                                     AND json_extract(e.data, '$.action') IN ${KET_THUC} AND e.created_at > ${mocMoLai("s.id")})`;
 
 type CauHinhNhom = {
   ten: string; he: HeGoc;

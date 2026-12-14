@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {
@@ -118,6 +118,15 @@ export default function NhanHang() {
     setChonTra((cu) => { const m = { ...cu }; if (bat) m[d.ma_thung_tra] = m[d.ma_thung_tra] ?? { d, sl: d.so_luong_thuc_xuat ?? d.so_luong_de_xuat, lyDoId: "" }; else delete m[d.ma_thung_tra]; return m; });
   }
 
+  // 14/12/2026: mở từ thông báo đẩy "Hàng sắp về kho" (/giao-nhan/nhan-hang?ma=BH-…) → điền sẵn mã và tra luôn.
+  const [sp, setSp] = useSearchParams();
+  useEffect(() => {
+    const m = sp.get("ma")?.trim();
+    if (!m) return;
+    setMa(m); traMa(m);
+    setSp((x) => { x.delete("ma"); return x; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const scanner = useBarcodeScanner((v) => { setMa(v); traMa(v); });
 
   function lamMoi() {
