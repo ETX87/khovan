@@ -12,6 +12,8 @@
 
 **Kiểm thử:** Playwright local: Kế toán bấm nút cột icon → tab mới `/huong-dan/#ketoan`; Kho điện thoại mở tấm Tài khoản thấy nút (`#kho`); Đăng nhập có nút; console sạch; `tsc -b` + build qua.
 
+**Lên bản thật 14/12/2026 15:13 (giờ VN):** `npm run release` → khovan **v1.032** (tag `v1.032`, commit `77341ac`, Worker version `cf915c27`), không có migration; đã xác minh production phục vụ đúng file build; `/health` = 1.032; `/huong-dan/` + ảnh trả 200; bundle có link `/huong-dan/`. Gồm cả tài liệu hướng dẫn (`b1c3a40`).
+
 ---
 
 ## 2026-12-14 — tài liệu hướng dẫn sử dụng HTML theo vai trò (chưa phát hành, nằm trên v1.031)
