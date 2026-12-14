@@ -32,7 +32,9 @@
 
 **Lên bản thật 14/12/2026:** khovan v1.028 (tag `v1.028`, Worker c753570e) — cron mới `0 17 * * *`, script xác minh đúng file JS, `/health` = 1.028; app Bảo hành v1.233 (commit `10fa6de`, Worker 79c46488) — 2 API mới có mặt (không khoá trả 401). Không migration.
 
-**Việc còn dở:** admin đăng nhập khovan bấm "Rà soát ngay" (hoặc chờ 00:00) rồi đối chiếu lại 3 hệ — kỳ vọng 0 lệch BH- / TR-; app Đặt LK chưa áp dụng (vẫn tạm dừng đẩy); mai đồng bộ AppSheet lần cuối.
+**Rà soát ngay trên bản thật (14/12 09:16, admin bấm):** BH- xét 98 sửa 6 · TR- xét 124 sửa 119 · thêm bổ sung 7 · không lỗi — khớp đúng số lệch đối chiếu sáng nay. Đối chiếu lại từng mã khovan ↔ app Bảo hành: **0 lệch** (BH- 580 khớp, TR- 124 khớp; còn lại là lịch sử cũ đã xong hoặc đơn lưu trữ). Kho thấy: TR- chờ gửi 5 (trước 123), BH- chờ nhận 99.
+
+**Việc còn dở:** app Đặt LK chưa áp dụng (vẫn tạm dừng đẩy); mai đồng bộ AppSheet lần cuối.
 
 ## 2026-12-14 — Đối chiếu chéo khovan ↔ app Bảo hành ↔ app Đặt LK (chỉ đọc, không đổi code)
 
