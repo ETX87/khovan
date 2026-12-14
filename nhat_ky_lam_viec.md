@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-14 — Đối chiếu chéo khovan ↔ app Bảo hành ↔ app Đặt LK (chỉ đọc, không đổi code)
+
+**Yêu cầu nguyên văn:** "1. mai sẽ đồng bộ nốt. 2. Check chéo giữa các hệ thống xem nhận trả, đã đồng bộ ok chưa?"
+
+**Kết quả (D1 thật 3 hệ, 14/12 ~09h):**
+- Chưa có phiếu Giao nhận nào tạo trên khovan — Kho vẫn nhận trên AppSheet / app gốc.
+- BH- (nhận bảo hành): 90 thùng "đã gửi xe" khớp "Chờ nhận". Lệch: 7 thùng gửi 06–07/12 không có trên khovan (đẩy lúc khoá lỗi, không tự đẩy lại); 5 thùng app BH đã tiếp nhận + 1 đã huỷ mà khovan còn "Chờ nhận" (app BH chỉ báo về khi Admin BH nhận).
+- TR- (trả bảo hành, màn Gửi đi): khovan 123 "Chờ gửi" nhưng thật chỉ 4 chờ gửi (Kế toán đã duyệt); 93 Kho đã gửi + 26 KTV đã nhận trên app BH mà không báo về khovan. 97 phiếu đã gửi không có trên khovan (duyệt trong lúc khoá lỗi 30/11–07/12).
+- App Đặt LK: vẫn tạm dừng đẩy (`KHOVAN_TAM_DUNG`) — 7 phiếu xuất chờ Kho gửi không có ở Gửi đi; TRA- "chờ Kho xác nhận" 25 thùng (7 mới không có trên khovan, 18 tồn từ 11/11 + 20/11 bị lưu trữ ẩn). Màn Nhận hàng tra cứu thẳng 2 app gốc nên vẫn nhận được.
+
+**Việc còn dở:** chờ chủ hệ thống chọn cách sửa chiều báo trạng thái app BH → khovan (TR- đã gửi, BH- Kho tiếp nhận / huỷ) + đẩy bù; bật lại đẩy app Đặt LK; 18 thùng TRA- tồn lâu cần Kho kiểm tra thực tế.
+
+---
+
 ## 2026-12-14 — Đồng bộ AppSheet mới nhất lên D1 thật (vẫn v1.027, không đổi web)
 
 **Yêu cầu nguyên văn:** "Đồng bộ dữ liệu mới nhất từ (Google Sheet AppSheet hàng về kho, bản công khai) để triển khai web luôn hôm nay"
