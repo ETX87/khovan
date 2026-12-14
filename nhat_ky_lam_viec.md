@@ -18,6 +18,10 @@
 
 **Kiểm thử (local, khovan ↔ app Bảo hành qua Service Binding, cấu hình tạm không trỏ production):** rà soát sửa đúng 7/7 đơn lệch theo bảng ánh xạ + tạo 3 đơn thiếu; chạy lần 2 = 0 thay đổi; app Bảo hành báo về: Kho tiếp nhận BH- → Đã nhận; Kho gửi TR- → Đã gửi + mã vận đơn; huỷ gửi → Chờ gửi (bỏ mã vận đơn); kết thúc không gửi / xác nhận thay → Đã kết thúc; huỷ thùng → Đã huỷ, mở lại → Chờ nhận; báo lại đơn đã huỷ → mở lại; trạng thái lạ → 422. Màn Kết nối hệ thống + nút Rà soát ngay, màn Gửi đi hiển thị đúng, console sạch. D1 local 2 repo đã khôi phục bản trước khi thử.
 
+**Lên bản thật 14/12/2026:** khovan v1.028 (tag `v1.028`, Worker c753570e) — cron mới `0 17 * * *`, script xác minh đúng file JS, `/health` = 1.028; app Bảo hành v1.233 (commit `10fa6de`, Worker 79c46488) — 2 API mới có mặt (không khoá trả 401). Không migration.
+
+**Việc còn dở:** admin đăng nhập khovan bấm "Rà soát ngay" (hoặc chờ 00:00) rồi đối chiếu lại 3 hệ — kỳ vọng 0 lệch BH- / TR-; app Đặt LK chưa áp dụng (vẫn tạm dừng đẩy); mai đồng bộ AppSheet lần cuối.
+
 ## 2026-12-14 — Đối chiếu chéo khovan ↔ app Bảo hành ↔ app Đặt LK (chỉ đọc, không đổi code)
 
 **Yêu cầu nguyên văn:** "1. mai sẽ đồng bộ nốt. 2. Check chéo giữa các hệ thống xem nhận trả, đã đồng bộ ok chưa?"
