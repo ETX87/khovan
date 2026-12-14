@@ -8,6 +8,7 @@ import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { useAuth } from "../../context/AuthContext";
 import { locMienMacDinh, tenGon } from "../../lib/tenGon";
+import { MaCopy } from "../../components/MaCopy";
 
 const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
 const gioTxt = (h: number) => (h < 1 ? `${Math.max(0, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`);
@@ -48,7 +49,7 @@ export default function DanhSach() {
   }, [loc, khoang]);
 
   const cot: CotBang<DonGui>[] = [
-    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.order_code, r: (r) => <b>{r.order_code}</b> },
+    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.order_code, r: (r) => <MaCopy ma={r.order_code} /> },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_GUI[r.trang_thai]?.[0] ?? r.trang_thai,
       r: (r) => { const [l, c] = TRANG_THAI_GUI[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : ""}`}>{l}</span>; } },
     { k: "luong", l: "Luồng", t: "set", v: (r) => luongGui(r) },
@@ -56,9 +57,9 @@ export default function DanhSach() {
     { k: "ngay", l: "Hệ gốc báo", t: "date", m: "meta", v: (r) => ngayVNIso(r.info_received_at), r: (r) => gioVN(r.info_received_at) },
     { k: "cho", l: "Đã chờ", t: "num", al: "r", v: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r) * 10) / 10 : null),
       r: (r) => (r.trang_thai === "cho_gui" ? <span className={gioCho(r) > sla ? "badge b-err" : ""}>{gioTxt(gioCho(r))}</span> : ""), x: (r) => (r.trang_thai === "cho_gui" ? Math.round(gioCho(r)) : "") },
-    { k: "tracking_code", l: "Mã vận đơn", t: "text", v: (r) => r.tracking_code ?? "" },
+    { k: "tracking_code", l: "Mã vận đơn", t: "text", v: (r) => r.tracking_code ?? "", r: (r) => <MaCopy ma={r.tracking_code} dam={false} hien={r.tracking_code ?? ""} /> },
     { k: "mien", l: "Khu vực", t: "set", v: (r) => r.mien ?? "" },
-    { k: "export_slip_code", l: "PXK", t: "text", v: (r) => r.export_slip_code ?? "" },
+    { k: "export_slip_code", l: "PXK", t: "text", v: (r) => r.export_slip_code ?? "", r: (r) => <MaCopy ma={r.export_slip_code} dam={false} hien={r.export_slip_code ?? ""} /> },
     { k: "ma_su_co", l: "Mã sự cố", t: "text", v: (r) => (thongTinGui(r).ma_su_co ?? []).join(" "), r: (r) => <span className="o-gon" title={(thongTinGui(r).ma_su_co ?? []).join(", ")}>{(thongTinGui(r).ma_su_co ?? []).join(", ")}</span> },
     { k: "he_goc", l: "Hệ gốc", t: "set", v: (r) => tenGon(r.he_goc) || (laTraBH(r) ? "App Bảo hành" : "App Đặt LK") },
     { k: "kho_xuat", l: "Kho xuất", t: "set", v: (r) => MIEN[thongTinGui(r).mien_xuat ?? ""] ?? "" },

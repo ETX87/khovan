@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { tenGon } from "../../lib/tenGon";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   api,
   type Shipment,
@@ -11,8 +11,14 @@ import {
   type DeliveryMethod,
 } from "../../api/client";
 import { useAuth, hasPermission } from "../../context/AuthContext";
-import { STATUS_LABEL, StatusIcon } from "../../lib/shipmentStatus";
-
+import { STATUS_LABEL } from "../../lib/shipmentStatus";
+import { useThanhTren, TamTruot } from "../../gd/ThanhTren";
+import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
+import { BangDemo, type CotBang } from "../../gd/Bang";
+import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
+import { MaCopy, NutCopy } from "../../components/MaCopy";
+import { BADGE_DON } from "./List";
+import { gioVN } from "../GiaoNhan/DanhSach";
 const EVENT_LABEL: Record<string, string> = {
   created: "Tiếp nhận thông tin đơn hàng",
   received: "Kho xác nhận nhận hàng",
@@ -75,6 +81,10 @@ export default function ShipmentDetail() {
   const [error, setError] = useState<string | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
   const [ketThucNote, setKetThucNote] = useState("");
+  const [moRong, setMoRong] = useState(false);
+  const [tam, setTam] = useState<null | "gui" | "ketthuc" | "ticket">(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const nav = useNavigate();
 
   function load() {
     if (!id) return;
@@ -107,9 +117,9 @@ export default function ShipmentDetail() {
     }
   }
 
-  async function handleCreateTicket(e: React.FormEvent) {
-    e.preventDefault();
-    if (!id || !ticketForm.departmentId) return;
+  async function handleCreateTicket(): Promise<boolean> {
+    if (!id) return false;
+    if (!ticketForm.departmentId) { setError("Chọn phòng ban"); return false; }
     setBusy(true);
     setError(null);
     try {
@@ -121,8 +131,10 @@ export default function ShipmentDetail() {
       });
       setTicketForm({ departmentId: "", deliveryMethod: "xe", trackingCode: "", expectedDeliveryAt: "" });
       load();
+      return true;
     } catch (e: any) {
       setError(e.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -159,11 +171,11 @@ export default function ShipmentDetail() {
   // Hành động Kho cho các luồng không đi qua "Nhận hàng" (trả bảo hành TR-, xuất kho
   // thường PXK-) — nguyên tắc "Kho chỉ thao tác qua app kho vận": bấm ở đây, khovan
   // gọi ngược API hệ gốc, chỉ cập nhật cục bộ SAU KHI hệ gốc xác nhận thành công.
-  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc" | "ket_thuc_khong_gui") {
-    if (!id) return;
+  async function handleExternalAction(action: "dong_goi" | "gui" | "dang_gui_ktv" | "hang_tru_kho" | "kho_da_ket_thuc" | "ket_thuc_khong_gui"): Promise<boolean> {
+    if (!id) return false;
     if ((action === "gui" || action === "dang_gui_ktv") && !trackingInput.trim()) {
       setError("Thiếu mã vận đơn");
-      return;
+      return false;
     }
     // "Kho xác nhận hộ" là hành động THAY cho người nhận thật (KTV/đối tác) khi họ không phản
     // hồi — bắt buộc cảnh báo trước khi bấm, tránh dùng nhầm thay cho luồng xác nhận bình thường.
@@ -171,7 +183,7 @@ export default function ShipmentDetail() {
       const confirmed = window.confirm(
         "Đây là xác nhận THAY cho người nhận (KTV/đối tác) — chỉ dùng khi họ không phản hồi xác nhận đã nhận hàng.\n\nBạn có chắc chắn muốn xác nhận hộ không?"
       );
-      if (!confirmed) return;
+      if (!confirmed) return false;
     }
     setBusy(true);
     setError(null);
@@ -185,14 +197,19 @@ export default function ShipmentDetail() {
       setTrackingInput("");
       setKetThucNote("");
       load();
+      return true;
     } catch (e: any) {
       setError(e.message);
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  if (!shipment) return <p className="muted">Đang tải...</p>;
+  const maTren = shipment ? shipment.export_slip_code || shipment.order_code : "";
+  useThanhTren({ tieuDe: maTren || "Đơn hàng", phu: shipment ? STATUS_LABEL[shipment.box_status] : undefined, back: () => nav("/shipments"), dangO: "/shipments",
+    truoc: maTren ? <NutCopy ma={maTren} /> : undefined }, [maTren, shipment?.box_status]);
+  if (!shipment) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
 
   const canCreateTicket = hasPermission(user, "shipments:handover") && shipment.box_status !== "pending";
   const canRespondTicket = hasPermission(user, "shipments:respond");
@@ -289,256 +306,159 @@ export default function ShipmentDetail() {
   // linh-kien-app, hiện cùng bước với TR- (trước khi gửi).
   const showDongGoi = showTraBhActions || showPxkActions;
 
+
+  // ---- 14/12/2026 khung 3T: luồng mốc ngang + "▾ Xem chi tiết"; thao tác ở thanh việc đáy; form ở tấm trượt ----
+  const daLam = (a: string) => externalActionsDone.has(a);
+  const ngayEv = (a: string) => { const e = events.find((x) => x.event_type === "external_action" && (x.data ?? "").includes(`"${a}"`)); return e ? gioVN(e.created_at).slice(5) : undefined; };
+  const loiDon = shipment.box_status === "damaged" || shipment.box_status === "cancelled" || (shipment.box_status as string) === "qc_rejected";
+  const tkCho = tickets.filter((t) => t.response_status === "pending");
+  const moc: MocLuong[] = [{ k: "1", l: "Nhận thông tin", tt: "done", ngay: gioVN(shipment.info_received_at).slice(5), tip: `${tenGon(shipment.sender_name) || "—"} · ${gioVN(shipment.info_received_at)}` }];
+  if (isOutboundOnlyFlow) {
+    const gui = daLam("gui") || daLam("dang_gui_ktv"), xong = daLam("kho_da_ket_thuc") || daLam("ket_thuc_khong_gui") || shipment.box_status === "handed_over";
+    moc.push({ k: "2", l: "Đóng gói", tt: daLam("dong_goi") || gui || xong ? "done" : "cur", ngay: ngayEv("dong_goi") });
+    moc.push({ k: "3", l: "Gửi đi", tt: gui || xong ? "done" : daLam("dong_goi") ? "cur" : "", ngay: ngayEv("gui") ?? ngayEv("dang_gui_ktv") });
+    moc.push({ k: "4", l: "Kết thúc", tt: xong ? "done" : gui ? "cur" : "", loi: loiDon ? 1 : 0, ngay: ngayEv("kho_da_ket_thuc") ?? ngayEv("ket_thuc_khong_gui") });
+  } else {
+    const nhan = !!shipment.goods_received_at || shipment.box_status !== "pending";
+    moc.push({ k: "2", l: "Kho nhận hàng", tt: nhan ? "done" : "cur", loi: loiDon ? 1 : 0, ngay: shipment.goods_received_at ? gioVN(shipment.goods_received_at).slice(5) : undefined });
+    moc.push({ k: "3", l: "Bàn giao", tt: shipment.box_status === "handed_over" || (tickets.length > 0 && !tkCho.length) ? "done" : nhan ? "cur" : "",
+      loi: tickets.filter((t) => t.response_status === "rejected").length,
+      tip: tickets.map((t) => `${t.department_name}: ${TICKET_STATUS_LABEL[t.response_status]}`).join("\n") || "Chưa có ticket bàn giao" });
+  }
+
+  const chinh: { label: string; onClick: () => void; tat?: boolean } | null =
+    canReceive ? { label: "Xác nhận đã nhận hàng", onClick: handleReceive, tat: busy }
+      : showTraBhActions || showPxkActions ? { label: showTraBhActions ? "Gửi hàng" : "Gửi cho KTV", onClick: () => setTam("gui"), tat: busy }
+      : tkCho.length && canRespondTicket ? { label: `Ghi nhận đã xác nhận — ${tkCho[0].department_name}`, onClick: () => handleRespondTicket(tkCho[0].id, "acknowledged"), tat: busy }
+      : workUrl ? { label: "↗ Mở & xử lý trên hệ gốc", onClick: () => window.open(workUrl!, "_blank", "noopener,noreferrer") }
+      : canCreateTicket ? { label: "Tạo ticket bàn giao", onClick: () => setTam("ticket") } : null;
+  const phu: ViecPhu[] = [];
+  if (canPhoto) phu.push({ label: "Tải ảnh lên Drive", onClick: () => fileRef.current?.click() });
+  if (showDongGoi) phu.push({ label: `Đóng gói (gửi ${attachments.length} ảnh)`, onClick: () => handleExternalAction("dong_goi") });
+  if (tkCho.length && canRespondTicket) phu.push({ label: `Ghi nhận từ chối — ${tkCho[0].department_name}`, onClick: () => handleRespondTicket(tkCho[0].id, "rejected"), nguyHiem: true });
+  if (canCreateTicket && chinh?.label !== "Tạo ticket bàn giao") phu.push({ label: "Tạo ticket bàn giao", onClick: () => setTam("ticket") });
+  if (workUrl && !chinh?.label.startsWith("↗")) phu.push({ label: "↗ Mở trên hệ gốc", onClick: () => window.open(workUrl!, "_blank", "noopener,noreferrer") });
+  if (showKetThucKhongGui) phu.push({ label: "Kết thúc (không gửi hàng)", onClick: () => setTam("ketthuc"), nguyHiem: true });
+  if (showKhoDaKetThuc) phu.push({ label: "Kho xác nhận hộ", onClick: () => handleExternalAction("kho_da_ket_thuc"), nguyHiem: true, title: "Chỉ dùng khi người nhận không phản hồi" });
+  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
+
+  const cotHang: CotBang<ShipmentItem>[] = [
+    { k: "item_name", l: "Tên hàng", t: "text", m: "title" },
+    { k: "quantity", l: "Số lượng", t: "num", al: "r", m: "amt" },
+    { k: "unit", l: "Đơn vị", t: "set", v: (r) => r.unit ?? "" },
+    { k: "note", l: "Ghi chú", t: "text", m: "sub", v: (r) => r.note ?? "" },
+  ];
+  const cotTicket: CotBang<HandoverTicket>[] = [
+    { k: "department_name", l: "Phòng ban", t: "set", m: "title" },
+    { k: "delivery_method", l: "Phương thức", t: "set", m: "sub", v: (r) => DELIVERY_METHOD_LABEL[r.delivery_method] ?? r.delivery_method },
+    { k: "expected_delivery_at", l: "Dự kiến giao", t: "date", m: "meta", v: (r) => (r.expected_delivery_at ? gioVN(r.expected_delivery_at).slice(0, 10) : ""), r: (r) => (r.expected_delivery_at ? gioVN(r.expected_delivery_at) : "—") },
+    { k: "response_status", l: "Phản hồi", t: "set", m: "badge", v: (r) => TICKET_STATUS_LABEL[r.response_status] ?? r.response_status,
+      r: (r) => <span className={`badge ${BADGE_DON[TICKET_STATUS_BADGE[r.response_status]] ?? ""}`}>{TICKET_STATUS_LABEL[r.response_status]}</span> },
+  ];
+  const ma = shipment.export_slip_code || shipment.order_code;
+
   return (
-    <div>
-      <h2 className="flex-row" style={{ alignItems: "center" }}>
-        <StatusIcon status={shipment.box_status} />
-        Đơn {shipment.export_slip_code || shipment.order_code}{" "}
-        <span className={`badge badge-${shipment.box_status}`}>{STATUS_LABEL[shipment.box_status]}</span>{" "}
-        <span className="muted" style={{ fontSize: 13, fontWeight: 400 }}>
-          {isManual ? "· Nhận tại bến xe / shipper" : "· Từ hệ thống ngoài"}
-        </span>
-      </h2>
-      {error && <p className="error-text">{error}</p>}
+    <div className="gd-p">
+      {error && <div className="note" style={{ marginBottom: 12, background: "var(--coral-100,#ffe7e5)", color: "var(--coral-600,#d70015)" }}>{error}</div>}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleUpload(f); }} />
 
-      {workUrl && (
-        // "Mở link công việc" (thêm 2026-09-09) - mở TAB MỚI (không phải cùng tab) để không cần tự
-        // cache/khôi phục vị trí đang xem dở ở đây khi Kho bấm "quay lại" — tab khovan này giữ nguyên
-        // y hệt trạng thái, chỉ cần đóng tab kia hoặc chuyển tab lại là xong.
-        <a href={workUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ display: "inline-flex", marginBottom: 12 }}>
-          ↗ Mở & xử lý trên hệ gốc
-        </a>
-      )}
-
-      {(shipment.receiver_name || shipment.receiver_phone || shipment.receiver_address) && (
-        <div className="card contact-card">
-          <div className="contact-card-avatar">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="2" />
-              <path d="M5 20c0-3.31 3.13-6 7-6s7 2.69 7 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </div>
-          <div className="contact-card-info">
-            <div className="contact-card-name">{shipment.receiver_name ?? "Chưa có tên người nhận"}</div>
-            {shipment.receiver_address && <div className="muted contact-card-address">{shipment.receiver_address}</div>}
-            {shipment.receiver_phone && <div className="muted">{shipment.receiver_phone}</div>}
-          </div>
-          {shipment.receiver_phone && (
-            <a className="call-btn" href={`tel:${shipment.receiver_phone}`} aria-label="Gọi khách hàng">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.5 2.4.8 3.6.8.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.2c.6 0 1 .4 1 1 0 1.3.2 2.5.8 3.6.2.3.1.7-.2 1L6.6 10.8Z"
-                  stroke="currentColor" strokeWidth="0" fill="currentColor"
-                />
-              </svg>
-            </a>
-          )}
-        </div>
-      )}
-
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Thông tin đơn</h3>
-        <table>
-          <tbody>
-            <tr><th>Người gửi</th><td>{shipment.sender_name ?? "-"}</td></tr>
-            {!isManual && <tr><th>Đơn vị giao vận</th><td>{shipment.carrier_name ?? "-"}</td></tr>}
-            {isManual && <tr><th>Loại hàng</th><td>{shipment.goods_type ? GOODS_TYPE_LABEL[shipment.goods_type] : "-"}</td></tr>}
-            {isManual && <tr><th>Tình trạng</th><td>{shipment.item_condition ? CONDITION_LABEL[shipment.item_condition] : "-"}</td></tr>}
-            {isManual && <tr><th>Mã vận đơn</th><td>{shipment.tracking_code ?? "-"}</td></tr>}
-            {isManual && shipment.po_eo_code && <tr><th>Mã PO/EO</th><td>{shipment.po_eo_code}</td></tr>}
-            {isManual && shipment.request_code && <tr><th>Mã yêu cầu</th><td>{shipment.request_code}</td></tr>}
-            {isManual && shipment.inquiry_code && <tr><th>Mã truy vấn</th><td>{shipment.inquiry_code}</td></tr>}
-            {isManual && shipment.shipping_cost != null && <tr><th>Chi phí vận chuyển</th><td>{shipment.shipping_cost.toLocaleString("vi-VN")} đ</td></tr>}
-            {shipment.note && <tr><th>Ghi chú</th><td>{shipment.note}</td></tr>}
-            {shipment.slip_created_at && <tr><th>Ngày tạo phiếu</th><td>{new Date(shipment.slip_created_at).toLocaleString("vi-VN")}</td></tr>}
-            <tr><th>Ngày giờ nhận thông tin</th><td>{new Date(shipment.info_received_at).toLocaleString("vi-VN")}</td></tr>
-            <tr><th>Ngày giờ kho thực nhận</th><td>{shipment.goods_received_at ? new Date(shipment.goods_received_at).toLocaleString("vi-VN") : "-"}</td></tr>
-          </tbody>
-        </table>
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${BADGE_DON[shipment.box_status] ?? ""}`}>{STATUS_LABEL[shipment.box_status]}</span>
+          <span className="muted" style={{ fontSize: 12.5 }}>{isManual ? "Nhận tại bến xe / shipper" : "Từ hệ thống ngoài"}</span><div className="sp" />
+          <button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+        <LuongMoc ds={moc} />
       </div>
 
-      {items.length > 0 && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Chi tiết hàng hóa bên trong</h3>
-          <table>
-            <thead><tr><th>Tên hàng</th><th>Số lượng</th><th>Đơn vị</th><th>Ghi chú</th></tr></thead>
-            <tbody>
-              {items.map((it) => (
-                <tr key={it.id}><td>{it.item_name}</td><td>{it.quantity}</td><td>{it.unit ?? "-"}</td><td>{it.note ?? "-"}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Thao tác</h3>
-        <div className="flex-row" style={{ flexWrap: "wrap" }}>
-          {canReceive && (
-            <button className="btn btn-primary" disabled={busy} onClick={handleReceive}>
-              Xác nhận đã nhận hàng
-            </button>
-          )}
-          {canPhoto && (
-            <label className="btn">
-              Tải ảnh lên Drive
-              <input
-                type="file"
-                accept="image/*"
-                style={{ display: "none" }}
-                onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
-              />
-            </label>
-          )}
-          {showDongGoi && (
-            <button className="btn" disabled={busy} onClick={() => handleExternalAction("dong_goi")}>
-              Đóng gói (gửi {attachments.length} ảnh đã tải cho hệ gốc)
-            </button>
-          )}
-          {showKhoDaKetThuc && (
-            <button className="btn" disabled={busy} onClick={() => handleExternalAction("kho_da_ket_thuc")}>
-              Kho xác nhận hộ (người nhận không phản hồi)
-            </button>
-          )}
-          {!canReceive && !canPhoto && !showTraBhActions && !showPxkActions && !showKhoDaKetThuc && (
-            <p className="muted">
-              {workUrl
-                ? "Đơn này xử lý trực tiếp trên hệ gốc — bấm nút \"Mở & xử lý trên hệ gốc\" ở trên."
-                : "Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại."}
-            </p>
-          )}
-        </div>
-        {(showTraBhActions || showPxkActions) && (
-          <div className="flex-row" style={{ marginTop: 10 }}>
-            <input
-              placeholder="Mã vận đơn"
-              value={trackingInput}
-              onChange={(e) => setTrackingInput(e.target.value)}
-              style={{ maxWidth: 200 }}
-            />
-            <button
-              className="btn btn-primary"
-              disabled={busy || !trackingInput.trim()}
-              onClick={() => handleExternalAction(showTraBhActions ? "gui" : "dang_gui_ktv")}
-            >
-              {showTraBhActions ? "Gửi hàng" : "Gửi cho KTV"}
-            </button>
-          </div>
-        )}
-        {showKetThucKhongGui && (
-          <div className="flex-row" style={{ marginTop: 10 }}>
-            <input
-              placeholder="Ghi chú (tuỳ chọn)"
-              value={ketThucNote}
-              onChange={(e) => setKetThucNote(e.target.value)}
-              style={{ maxWidth: 260 }}
-            />
-            <button className="btn" disabled={busy} onClick={() => handleExternalAction("ket_thuc_khong_gui")}>
-              Xác nhận kết thúc (không gửi hàng)
-            </button>
-          </div>
-        )}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
+        <TheHop tieuDe="Thông tin đơn" dong={[
+          ["Mã đơn", <MaCopy ma={ma} />, "big"],
+          ...(shipment.export_slip_code ? [["Mã phiếu gốc", <MaCopy ma={shipment.order_code} dam={false} />] as [string, React.ReactNode]] : []),
+          ["Người gửi", tenGon(shipment.sender_name) || "—"],
+          ...(!isManual ? [["Đơn vị giao vận", shipment.carrier_name ?? "—"] as [string, string]] : []),
+          ...(isManual ? [["Hàng", `${shipment.goods_type ? GOODS_TYPE_LABEL[shipment.goods_type] : "—"} · ${shipment.item_condition ? CONDITION_LABEL[shipment.item_condition] : "—"}`] as [string, string]] : []),
+          ...(shipment.tracking_code ? [["Mã vận đơn", <MaCopy ma={shipment.tracking_code} dam={false} />] as [string, React.ReactNode]] : []),
+          ...(shipment.po_eo_code ? [["Mã PO/EO", <MaCopy ma={shipment.po_eo_code} dam={false} />] as [string, React.ReactNode]] : []),
+          ...(shipment.request_code ? [["Mã yêu cầu", <MaCopy ma={shipment.request_code} dam={false} />] as [string, React.ReactNode]] : []),
+          ...(shipment.inquiry_code ? [["Mã truy vấn", <MaCopy ma={shipment.inquiry_code} dam={false} />] as [string, React.ReactNode]] : []),
+          ...(shipment.shipping_cost != null ? [["Chi phí vận chuyển", `${shipment.shipping_cost.toLocaleString("vi-VN")} đ`] as [string, string]] : []),
+          ...(shipment.note ? [["Ghi chú", shipment.note] as [string, string]] : []),
+          ...(shipment.slip_created_at ? [["Ngày tạo phiếu", gioVN(shipment.slip_created_at)] as [string, string]] : []),
+          ["Nhận thông tin", gioVN(shipment.info_received_at)],
+          ["Kho thực nhận", shipment.goods_received_at ? gioVN(shipment.goods_received_at) : "—"],
+        ]} />
+        <TheHop tieuDe="Người nhận & bàn giao" dong={[
+          ...(shipment.receiver_name || shipment.receiver_phone || shipment.receiver_address ? [
+            ["Người nhận", shipment.receiver_name ?? "—"] as [string, string],
+            ...(shipment.receiver_phone ? [["Điện thoại", <a className="lnk" href={`tel:${shipment.receiver_phone}`}>{shipment.receiver_phone}</a>] as [string, React.ReactNode]] : []),
+            ...(shipment.receiver_address ? [["Địa chỉ", shipment.receiver_address] as [string, string]] : []),
+          ] : []),
+          ...tickets.map((t): [string, string, string?] => [t.department_name, `${TICKET_STATUS_LABEL[t.response_status]} · ${DELIVERY_METHOD_LABEL[t.delivery_method] ?? t.delivery_method}`,
+            t.response_status === "pending" ? "cam" : t.response_status === "rejected" ? "red" : "grn"]),
+          ...(!tickets.length ? [["Ticket bàn giao", "Chưa có"] as [string, string]] : []),
+          ["Ảnh", `${attachments.length} ảnh`],
+        ]} />
       </div>
 
-      {canCreateTicket && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Tạo ticket bàn giao</h3>
-          <form onSubmit={handleCreateTicket} className="flex-row" style={{ flexWrap: "wrap" }}>
-            <select
-              value={ticketForm.departmentId}
-              onChange={(e) => setTicketForm({ ...ticketForm, departmentId: e.target.value })}
-              style={{ maxWidth: 200 }}
-              required
-            >
-              <option value="">Chọn phòng ban</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
-            </select>
-            <select
-              value={ticketForm.deliveryMethod}
-              onChange={(e) => setTicketForm({ ...ticketForm, deliveryMethod: e.target.value as DeliveryMethod })}
-              style={{ maxWidth: 160 }}
-            >
-              {Object.entries(DELIVERY_METHOD_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
-            <input
-              placeholder="Mã vận đơn (nếu có)"
-              value={ticketForm.trackingCode}
-              onChange={(e) => setTicketForm({ ...ticketForm, trackingCode: e.target.value })}
-              style={{ maxWidth: 160 }}
-            />
-            <input
-              type="datetime-local"
-              value={ticketForm.expectedDeliveryAt}
-              onChange={(e) => setTicketForm({ ...ticketForm, expectedDeliveryAt: e.target.value })}
-              style={{ maxWidth: 200 }}
-              title="Thời gian dự kiến giao hàng"
-            />
-            <button className="btn btn-primary" disabled={busy || !ticketForm.departmentId}>Tạo ticket</button>
-          </form>
+      {moRong && <>
+        {items.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Hàng hoá bên trong</h3></div>
+          <BangDemo id="don-ct-hang" cot={cotHang} dong={items} tieuDe="Hàng hoá" lenTren={false} noq tenFile={`hang-${ma}`} /></div>}
+        {tickets.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Ticket bàn giao</h3></div>
+          <BangDemo id="don-ct-ticket" cot={cotTicket} dong={tickets} tieuDe="Ticket" lenTren={false} noq tenFile={`ticket-${ma}`} /></div>}
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="fhead"><h3>Ảnh đính kèm (Google Drive)</h3><span className="badge">{attachments.length}</span></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {attachments.map((a) => <a key={a.id} className="btn sm" href={a.drive_view_url ?? "#"} target="_blank" rel="noreferrer" title={gioVN(a.created_at)}>{a.file_name ?? "Ảnh"}</a>)}
+            {!attachments.length && <span className="muted">Chưa có ảnh.</span>}
+          </div>
         </div>
-      )}
-
-      {tickets.length > 0 && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Ticket bàn giao</h3>
-          <table>
-            <thead>
-              <tr><th>Phòng ban</th><th>Phương thức</th><th>Giờ dự kiến giao</th><th>Trạng thái phản hồi</th><th></th></tr>
-            </thead>
-            <tbody>
-              {tickets.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.department_name}</td>
-                  <td>{DELIVERY_METHOD_LABEL[t.delivery_method]}</td>
-                  <td>{t.expected_delivery_at ? new Date(t.expected_delivery_at).toLocaleString("vi-VN") : "-"}</td>
-                  <td><span className={`badge badge-${TICKET_STATUS_BADGE[t.response_status]}`}>{TICKET_STATUS_LABEL[t.response_status]}</span></td>
-                  <td className="flex-row">
-                    {t.response_status === "pending" && canRespondTicket && (
-                      <>
-                        <button className="btn" disabled={busy} onClick={() => handleRespondTicket(t.id, "acknowledged")}>Ghi nhận đã xác nhận</button>
-                        <button className="btn" disabled={busy} onClick={() => handleRespondTicket(t.id, "rejected")}>Ghi nhận từ chối</button>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {attachments.length > 0 && (
-        <div className="card">
-          <h3 style={{ marginTop: 0 }}>Ảnh đính kèm (Google Drive)</h3>
-          <ul>
-            {attachments.map((a) => (
-              <li key={a.id}>
-                <a href={a.drive_view_url ?? "#"} target="_blank" rel="noreferrer">
-                  {a.file_name}
-                </a>{" "}
-                <span className="muted">{new Date(a.created_at).toLocaleString("vi-VN")}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Lịch sử</h3>
-        <ul className="timeline">
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="fhead"><h3>Lịch sử</h3></div>
           {events.map((e) => (
-            <li key={e.id}>
-              <strong>{EVENT_LABEL[e.event_type] ?? e.event_type}</strong>{" "}
-              <span className="muted">{new Date(e.created_at).toLocaleString("vi-VN")}</span>
-              {e.actor_label && <div className="muted">{tenGon(e.actor_label)}</div>}
-            </li>
+            <div key={e.id} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 13, flexWrap: "wrap" }}>
+              <span className="muted tnum" style={{ minWidth: 120 }}>{gioVN(e.created_at)}</span>
+              <span style={{ flex: 1, minWidth: 160 }}><b>{EVENT_LABEL[e.event_type] ?? e.event_type}</b></span>
+              <span className="muted">{tenGon(e.actor_label)}</span>
+            </div>
           ))}
-        </ul>
-      </div>
+          {!events.length && <span className="muted">Chưa có sự kiện.</span>}
+        </div>
+      </>}
+
+      <ThanhViec buoc={STATUS_LABEL[shipment.box_status]} vaiTro="Kho"
+        moTa={!chinh && phu.length <= 1 ? "Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại" : isOutboundOnlyFlow ? "Luồng Kho gửi đi" : isManual ? "Nhận tại bến xe / shipper" : "Đơn từ hệ thống ngoài"}
+        chinh={chinh} phu={phu} />
+
+      {tam === "gui" && (
+        <TamTruot tieuDe={`${showTraBhActions ? "Gửi hàng" : "Gửi cho KTV"} — ${ma}`} onClose={() => setTam(null)} nutOk={busy ? "Đang gửi…" : "Gửi"}
+          onOk={async () => { if (await handleExternalAction(showTraBhActions ? "gui" : "dang_gui_ktv")) setTam(null); }}>
+          <span className="fl">Mã vận đơn <span className="req">*</span></span>
+          <input className="inp" value={trackingInput} autoFocus onChange={(e) => setTrackingInput(e.target.value)} />
+        </TamTruot>
+      )}
+      {tam === "ketthuc" && (
+        <TamTruot tieuDe={`Kết thúc không gửi hàng — ${ma}`} onClose={() => setTam(null)} nutOk="Xác nhận kết thúc" okCls="warn"
+          onOk={async () => { if (await handleExternalAction("ket_thuc_khong_gui")) setTam(null); }}>
+          <span className="fl">Ghi chú (tuỳ chọn)</span>
+          <input className="inp" value={ketThucNote} onChange={(e) => setKetThucNote(e.target.value)} />
+        </TamTruot>
+      )}
+      {tam === "ticket" && (
+        <TamTruot tieuDe={`Tạo ticket bàn giao — ${ma}`} onClose={() => setTam(null)} nutOk="Tạo ticket"
+          onOk={async () => { if (await handleCreateTicket()) setTam(null); }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
+            <div><span className="fl">Phòng ban <span className="req">*</span></span>
+              <select className="inp" value={ticketForm.departmentId} onChange={(e) => setTicketForm({ ...ticketForm, departmentId: e.target.value })}>
+                <option value="">Chọn phòng ban</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select></div>
+            <div><span className="fl">Phương thức</span>
+              <select className="inp" value={ticketForm.deliveryMethod} onChange={(e) => setTicketForm({ ...ticketForm, deliveryMethod: e.target.value as DeliveryMethod })}>
+                {Object.entries(DELIVERY_METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+            <div><span className="fl">Mã vận đơn (nếu có)</span>
+              <input className="inp" value={ticketForm.trackingCode} onChange={(e) => setTicketForm({ ...ticketForm, trackingCode: e.target.value })} /></div>
+            <div><span className="fl">Dự kiến giao</span>
+              <input className="inp" type="datetime-local" value={ticketForm.expectedDeliveryAt} onChange={(e) => setTicketForm({ ...ticketForm, expectedDeliveryAt: e.target.value })} /></div>
+          </div>
+        </TamTruot>
+      )}
     </div>
   );
 }

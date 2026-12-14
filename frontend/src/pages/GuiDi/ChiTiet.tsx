@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, thongTinGui, TRANG_THAI_GUI, type HanhDongGui } from "../../api/guiDi";
@@ -8,6 +8,7 @@ import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { tenGon } from "../../lib/tenGon";
+import { MaCopy, NutCopy } from "../../components/MaCopy";
 
 const TEN_HD: Record<string, string> = {
   dong_goi: "Đóng gói (lưu ảnh)", gui: "Gửi hàng", dang_gui_ktv: "Gửi cho KTV", hang_tru_kho: "Hàng trừ kho", ket_thuc_khong_gui: "Kết thúc không gửi",
@@ -40,7 +41,7 @@ export default function ChiTiet() {
   const [dangLam, setDangLam] = useState(false);
 
   const d = q.data?.don;
-  useThanhTren({ tieuDe: d?.order_code ?? "Gửi đi", phu: d ? luongGui(d) : undefined, back: () => nav(-1) }, [d?.order_code]);
+  useThanhTren({ tieuDe: d?.order_code ?? "Gửi đi", phu: d ? luongGui(d) : undefined, back: () => nav(-1), truoc: d ? <NutCopy ma={d.order_code} /> : undefined }, [d?.order_code]);
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
   if (!q.data || !d) return <div className="gd-p"><div className="empty">{q.isError ? (q.error as Error).message : "Không tìm thấy phiếu."}</div></div>;
   const { items, events, attachments, sla_gio: sla } = q.data;
@@ -136,15 +137,15 @@ export default function ChiTiet() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
         <TheHop tieuDe="Thông tin phiếu" dong={[
-          ["Mã phiếu", d.order_code, "big"],
+          ["Mã phiếu", <MaCopy ma={d.order_code} />, "big"],
           ["Luồng", `${luongGui(d)} · ${tenGon(d.he_goc) || (tr ? "App Bảo hành" : "App Đặt LK")}`],
           ["Người nhận / ghi chú hệ gốc", d.sender_name ?? "—"],
           ...(info.mien_xuat ? [["Kho xuất", MIEN[info.mien_xuat] ?? info.mien_xuat] as [string, string]] : []),
           ["Khu vực", d.mien ? MIEN[d.mien] ?? d.mien : "Chưa rõ"],
-          ...(d.export_slip_code ? [["PXK", d.export_slip_code] as [string, string]] : []),
+          ...(d.export_slip_code ? [["PXK", <MaCopy ma={d.export_slip_code} dam={false} />] as [string, ReactNode]] : []),
           ...(info.ma_su_co?.length ? [["Mã sự cố", info.ma_su_co.join(", ")] as [string, string]] : []),
           ["Hệ gốc báo lúc", gioVN(d.info_received_at)],
-          ["Mã vận đơn", d.tracking_code ?? "—"],
+          ["Mã vận đơn", <MaCopy ma={d.tracking_code} dam={false} />],
           ...(d.note ? [["Ghi chú", d.note] as [string, string]] : []),
         ]} />
         <TheHop tieuDe="Kho đã làm" dong={[

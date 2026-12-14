@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { tenGon } from "../../lib/tenGon";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "./DanhSach";
+import { MaCopy, NutCopy } from "../../components/MaCopy";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
 const DAY_NHAN: Record<LienKet["trang_thai_day"], [string, string]> = {
@@ -41,7 +42,7 @@ export default function ChiTiet() {
   const lyDoLk = useQuery({ queryKey: ["ly-do-cham-lk"], queryFn: apiGiaoNhan.lyDoChamLk, staleTime: 600_000, enabled: boSung?.he === "linhkien" });
 
   const p = q.data?.phieu;
-  useThanhTren({ tieuDe: p ? (p.appsheet_id ?? p.order_code) : "Phiếu giao nhận", phu: p?.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : undefined, back: () => nav("/giao-nhan"), dangO: "/giao-nhan" }, [p?.order_code]);
+  useThanhTren({ tieuDe: p ? (p.appsheet_id ?? p.order_code) : "Phiếu giao nhận", phu: p?.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : undefined, back: () => nav("/giao-nhan"), dangO: "/giao-nhan", truoc: p ? <NutCopy ma={p.appsheet_id ?? p.order_code} /> : undefined }, [p?.order_code]);
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
   if (!q.data || !p) return <div className="gd-p"><div className="empty">Không tìm thấy phiếu.</div></div>;
   const { lien_ket: lks, tickets, events, attachments } = q.data;
@@ -114,7 +115,7 @@ export default function ChiTiet() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
         <TheHop tieuDe="Thông tin phiếu" dong={[
-          ["Mã phiếu", p.appsheet_id ?? p.order_code, "big"],
+          ["Mã phiếu", <MaCopy ma={p.appsheet_id ?? p.order_code} />, "big"],
           ["Phương án", p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : "—"],
           ["Người gửi", `${p.sender_name ?? "—"}${p.loai_doi_tuong ? ` (${DOI_TUONG_NHAN[p.loai_doi_tuong]})` : ""}`],
           ["Hàng", `${HANG_NHAN[p.goods_type ?? ""] ?? "—"} · ${TINH_TRANG_NHAN[p.item_condition ?? ""] ?? "—"} · ${p.brand_name ?? "—"}`],
@@ -126,7 +127,7 @@ export default function ChiTiet() {
           ...(p.theo_doi_xac ? [["Theo dõi xác", "Có"] as [string, string]] : []),
         ]} />
         <TheHop tieuDe="Bên nhận" dong={[
-          ...lks.map((l): [string, string, string?] => [l.ma_goc, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
+          ...lks.map((l): [ReactNode, string, string?] => [<MaCopy ma={l.ma_goc} dam={false} />, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
             l.trang_thai_day === "loi_nghiep_vu" || l.trang_thai_day === "cho_day" ? "red" : l.trang_thai_day === "da_day" ? "grn" : undefined]),
           ...(p.thieu_ma_thung ? [["Mã thùng", "Chưa gắn — cần gắn mã thùng BH- của KTV", "cam"] as [string, string, string]] : []),
           ...tickets.map((t): [string, string, string?] => [t.department_name,

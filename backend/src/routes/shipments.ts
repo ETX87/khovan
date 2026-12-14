@@ -16,7 +16,8 @@ shipments.use("*", requireAuth);
 shipments.get("/", requirePermission("shipments:read"), async (c) => {
   const status = c.req.query("status");
   const search = c.req.query("q");
-  const limit = Math.min(Number(c.req.query("limit") ?? 50), 200);
+  // 14/12/2026: màn Đơn hàng (bảng Excel lọc tại máy) nạp tới 1.000 đơn mới nhất; mặc định vẫn 50.
+  const limit = Math.min(Number(c.req.query("limit") ?? 50), 1000);
 
   const conditions: string[] = [];
   const values: unknown[] = [];

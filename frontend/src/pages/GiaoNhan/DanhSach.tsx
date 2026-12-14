@@ -9,6 +9,7 @@ import { locMienMacDinh } from "../../lib/tenGon";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
+import { MaCopy } from "../../components/MaCopy";
 
 // Giờ VN (+7) từ ISO UTC.
 export const gioVN = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 16).replace("T", " ") : "");
@@ -55,7 +56,7 @@ export default function DanhSach() {
   }, [loc, khoang]);
 
   const cot: CotBang<PhieuDong>[] = [
-    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.appsheet_id ?? r.order_code, r: (r) => <b>{r.appsheet_id ?? r.order_code}</b> },
+    { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.appsheet_id ?? r.order_code, r: (r) => <MaCopy ma={r.appsheet_id ?? r.order_code} /> },
     { k: "ngay", l: "Ngày nhận", t: "date", v: (r) => ngayVNIso(r.created_at), r: (r) => gioVN(r.created_at), m: "meta" },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_NHAN[r.trang_thai]?.[0] ?? r.trang_thai,
       r: (r) => { const [l, c] = TRANG_THAI_NHAN[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge b-${c === "ok" ? "ok" : c === "red" ? "err" : "warn"}`}>{l}</span>; } },
@@ -66,13 +67,13 @@ export default function DanhSach() {
     { k: "item_condition", l: "Tình trạng", t: "set", v: (r) => TINH_TRANG_NHAN[r.item_condition ?? ""] ?? "" },
     { k: "brand_name", l: "Nhãn hàng", t: "set", v: (r) => r.brand_name ?? "" },
     { k: "so_thung", l: "Số thùng", t: "num", al: "r", v: (r) => r.so_thung ?? 0 },
-    { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "" },
+    { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "", r: (r) => <MaCopy ma={r.ma_lien_ket} dam={false} hien={r.ma_lien_ket ?? ""} /> },
     { k: "carrier_name", l: "ĐVVC", t: "set", v: (r) => r.carrier_name ?? "" },
-    { k: "tracking_code", l: "Mã vận chuyển", t: "text", v: (r) => r.tracking_code ?? "" },
+    { k: "tracking_code", l: "Mã vận chuyển", t: "text", v: (r) => r.tracking_code ?? "", r: (r) => <MaCopy ma={r.tracking_code} dam={false} hien={r.tracking_code ?? ""} /> },
     { k: "shipping_cost", l: "Chi phí", t: "num", al: "r", v: (r) => r.shipping_cost ?? 0 },
     { k: "nguoi_nhan", l: "Kho nhận", t: "set", v: (r) => r.nguoi_nhan ?? r.nguoi_nhan_email ?? "" },
     { k: "xac_nhan_boi", l: "Bên nhận xác nhận", t: "text", v: (r) => r.xac_nhan_boi ?? "" },
-    { k: "ma_xac_nhan", l: "Mã xác nhận", t: "text", v: (r) => r.ma_xac_nhan ?? "" },
+    { k: "ma_xac_nhan", l: "Mã xác nhận", t: "text", v: (r) => r.ma_xac_nhan ?? "", r: (r) => <MaCopy ma={r.ma_xac_nhan} dam={false} hien={r.ma_xac_nhan ?? ""} /> },
     { k: "toc_do", l: "Tốc độ", t: "set", v: (r) => tocDo(r) },
     { k: "theo_doi_xac", l: "Theo dõi xác", t: "set", v: (r) => (r.theo_doi_xac ? "Có" : "Không") },
     { k: "mien", l: "Khu vực", t: "set", v: (r) => r.mien ?? "" },

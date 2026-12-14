@@ -148,3 +148,23 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd .tb-tren.hang2{padding:6px 22px 7px;background:rgba(251,251,253,.8);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   border-bottom:1px solid rgba(0,0,0,.07);position:relative;z-index:4;flex:none}
 .gd .tb-tren.hang2 .tb-noi .sec{display:block;max-width:none}
+
+/* 08/12/2026 (chu he thong "gop het chung ve cac dong hien co"): BO dai mong thu 2 .tb-tren.hang2 - o cong cu luon trong thanh tren, ke ca trang co tab chu.
+   May tinh hep gon thanh tren de du cho; thieu cho thi tab / o cong cu cuon ngang ben trong, thanh tren khong xuong dong. Nhan dai: span .tai / .gt-nhan / .seg .nh / .rl .gio. */
+@media (min-width:980px) and (max-width:1700px){
+  .gd .top{gap:10px}
+  .gd .top .ttl{min-width:120px}
+  .gd .tabs{flex-shrink:4!important}
+  .gd .tabs button{padding:6px 8px 12px;font-size:13px}
+  .gd .tabs button.on::after{left:8px;right:8px}
+  .gd .top .tb-tren{flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .gd .top .tb-noi button{padding-left:9px;padding-right:9px}
+  .gd .top .srch input{width:160px}
+  .gd .top .tai,.gd .top .gt-nhan{display:none}
+}
+@media (min-width:980px) and (max-width:1500px){.gd .top .rl .gio,.gd .top .seg .nh{display:none}.gd .tabs button{padding-left:6px;padding-right:6px}.gd .tabs button.on::after{left:6px;right:6px}}
+.gd .top .tb-noi input,.gd .top .tb-noi select{height:32px;min-height:0;padding-top:0;padding-bottom:0}
+/* khovan 14/12/2026: thanh tren khong bao gio day trang tran ngang - nhom nut ky (seg) giu nguyen, o cong cu bang co + cuon trong */
+.gd .top{min-width:0}
+.gd .top .seg{flex:none}
+@media (min-width:980px){.gd .top .tb-tren{flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:none}}

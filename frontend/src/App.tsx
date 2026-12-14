@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { RequireAuth, RequireAdmin } from "./components/RequireAuth";
 import AppShell from "./components/AppShell";
@@ -12,7 +12,6 @@ import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
 import ShipmentList from "./pages/Shipments/List";
 import ShipmentDetail from "./pages/Shipments/Detail";
-import ShipmentReceive from "./pages/Shipments/Receive";
 import DepartmentsSettings from "./pages/Settings/Departments";
 import ExternalSystemsSettings from "./pages/Settings/ExternalSystems";
 import PartnersSettings from "./pages/Settings/Partners";
@@ -41,7 +40,8 @@ export default function App() {
             <Route path="/gui-di" element={<GuiDiDanhSach />} />
             <Route path="/gui-di/:id" element={<GuiDiChiTiet />} />
             <Route path="/shipments" element={<ShipmentList />} />
-            <Route path="/shipments/receive" element={<ShipmentReceive />} />
+            {/* 14/12/2026: form "Tiếp nhận thùng hàng" cũ đã thay bằng Giao nhận › Nhận hàng — giữ đường dẫn cũ (bookmark / ?scan=1) chuyển hướng */}
+            <Route path="/shipments/receive" element={<Navigate to="/giao-nhan/nhan-hang" replace />} />
             <Route path="/shipments/:id" element={<ShipmentDetail />} />
             <Route path="/reports" element={<Reports />} />
             <Route

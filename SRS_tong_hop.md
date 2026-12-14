@@ -25,7 +25,8 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 
 | Đường dẫn | Màn | Chức năng chính |
 |---|---|---|
-| `/login` | Đăng nhập | Đăng nhập Google; nút cài app (PWA) |
+| `/login` | Đăng nhập | Thẻ trắng kiểu Apple có logo app: đăng nhập Google (nút viên thuốc), báo lỗi đăng nhập, nút cài app (PWA), số phiên bản |
+| (đăng nhập, chưa gán vai trò) | Đang chờ duyệt | Cùng kiểu thẻ: luồng 3 mốc (Đăng nhập ✓ → Chờ gán vai trò → Dùng app), hướng dẫn liên hệ quản trị, nút Kiểm tra lại / Đăng xuất |
 | (mọi màn, điện thoại) | Cài app | Biểu tượng ⤓ trên thanh trên + nút trong tấm Tài khoản (chốt 14/12/2026 "thêm nút cài đặt vào điện thoại") |
 | `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần |
 | `/giao-nhan` | Phiếu giao nhận | Bảng Excel (lọc / sắp trên tiêu đề, xuất Excel); lọc nhanh theo menu: lỗi, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP; Kế toán / SCVP tick xác nhận hàng loạt |
@@ -34,13 +35,13 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/gui-di/:id` | Chi tiết gửi đi | Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc + "▾ Xem chi tiết" (hàng hoá, nhật ký, ảnh); thanh việc: Gửi (mã vận đơn, ảnh tuỳ chọn), Lưu ảnh, Kết thúc không gửi / Hàng trừ kho, Kho xác nhận hộ, Đã xử lý trên app gốc, Mở trên app gốc |
 | `/settings/external-systems` | Kết nối hệ thống | Thẻ rà soát đêm (App Bảo hành + App Đặt LK: kết quả gần nhất theo nhóm + nút "Rà soát ngay", admin); mỗi hệ: sức khoẻ 2 chiều, dán khoá (4 ký tự cuối), Kiểm tra kết nối |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
-| `/shipments` | Đơn hàng | Danh sách dạng card, lọc theo trạng thái + Khu vực (chọn nhiều, mặc định miền tài khoản), tìm theo mã |
-| `/shipments/receive` | Nhận hàng | Quét QR / nhập mã → tra cứu ngược hệ ngoài → điền tự động → bổ sung thông tin → lưu (trạng thái "Đã nhận kho") |
-| `/shipments/:id` | Chi tiết đơn | Thông tin, hàng hoá, ảnh, ticket, nhật ký; nút nhận / hành động Kho theo luồng; link "Mở & xử lý trên hệ gốc" |
-| `/reports` | Báo cáo | Báo cáo theo tháng |
-| `/settings/*` | Cài đặt (admin) | Phòng ban, Hệ thống liên quan, Đối tác, Người gửi, Hãng, Người dùng, Google Drive |
+| `/shipments` | Đơn hàng | Bảng Excel 1.000 đơn mới nhất (lọc chọn nhiều / sắp xếp trên tiêu đề: Trạng thái, Khu vực mặc định miền tài khoản…); ô tìm thanh trên lọc bảng, Enter = tìm trên máy chủ (đơn cũ hơn); `?status=` (link cũ, từ Báo cáo) mở sẵn lọc Trạng thái |
+| `/shipments/receive` | (bỏ 14/12/2026) | Chuyển thẳng sang `/giao-nhan/nhan-hang` |
+| `/shipments/:id` | Chi tiết đơn | Luồng ngang (đơn nhận: Nhận thông tin → Kho nhận → Bàn giao; đơn Kho gửi đi TR- / họ PXK: Nhận thông tin → Đóng gói → Gửi đi → Kết thúc) + "▾ Xem chi tiết" (hàng hoá, ticket, ảnh, lịch sử); thẻ Thông tin đơn + Người nhận & bàn giao; thanh việc: Xác nhận đã nhận / Gửi hàng / Ghi nhận ticket / Mở trên hệ gốc / Tạo ticket (1 nút chính) + Tải ảnh, Đóng gói, Kết thúc không gửi, Kho xác nhận hộ (⋯); form mã vận đơn / ghi chú / tạo ticket mở trong tấm trượt |
+| `/reports` | Báo cáo | Chọn tháng trên thanh trên (điện thoại: hàng viên thuốc); thẻ số gọn (bấm → Đơn hàng lọc trạng thái); biểu đồ thanh có số theo trạng thái; bảng Excel theo phòng ban / người gửi / đối tác / loại hàng |
+| `/settings/*` | Cài đặt (admin) | Phòng ban, Hệ thống liên quan, Đối tác, Người gửi, Nhãn hàng, Người dùng, Google Drive — mọi danh sách là bảng Excel; bấm 1 dòng = tấm trượt thao tác (bật / tắt, xoá, cấp lại API key, đổi vai trò / miền); tick nhiều dòng = làm hàng loạt ở thanh việc; "+ Thêm…" ở thanh việc |
 
-Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · trang), thanh trên (tiêu đề, công cụ bảng, ô tìm, BỘ LỌC), thanh việc ghim đáy. Điện thoại: thanh ứng dụng + hàng viên thuốc menu phụ + thanh việc chỉ nút chính, tấm trượt từ dưới.
+Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · trang), thanh trên (tiêu đề, công cụ bảng, ô tìm, BỘ LỌC — luôn 1 dòng, không đẩy trang tràn ngang; thiếu chỗ thì ô công cụ bảng cuộn ngang bên trong), thanh việc ghim đáy. Mọi chỗ hiện mã / ID (mã phiếu, mã đơn, mã vận đơn, PXK, mã thùng hệ gốc, mã PO/EO, mã phòng ban, API key mới) có nút sao chép ⧉ ngay cạnh (chép đúng mã, không mở dòng). Điện thoại: thanh ứng dụng + hàng viên thuốc menu phụ + thanh việc chỉ nút chính, tấm trượt từ dưới.
 
 ## 4. Chức năng & quy tắc nhập liệu
 
@@ -92,4 +93,5 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 
 ## 6. Chưa đáp ứng quy tắc chung mới (còn lại sau 07/12/2026)
 
-- Các màn cũ (Đơn hàng, Chi tiết đơn, Nhận hàng cũ, Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive) đã nằm trong khung 3 cột nhưng nội dung chưa chuyển sang bảng Excel dùng chung / luồng ngang.
+- (Đã xong 14/12/2026) Mọi màn cũ đã chuyển sang bảng Excel dùng chung / luồng ngang / thanh việc; màn Nhận hàng cũ `/shipments/receive` bỏ (chuyển hướng Giao nhận › Nhận hàng).
+- Kết nối hệ thống: nút thao tác (Rà soát ngay, Kiểm tra kết nối, Sửa / dán khoá, Tắt) vẫn nằm trong từng thẻ hệ thống (mỗi thẻ 1 hệ, không phải bảng).

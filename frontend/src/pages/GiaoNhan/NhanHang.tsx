@@ -9,7 +9,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { ThanhViec } from "../../components/ThanhViec";
 import SearchableSelect from "../../components/SearchableSelect";
-import { useBarcodeScanner } from "../Shipments/Receive";
+import { useBarcodeScanner } from "../../lib/useBarcodeScanner";
 
 /**
  * NHẬN HÀNG — Giao nhận tại kho 1 lần thao tác (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho").

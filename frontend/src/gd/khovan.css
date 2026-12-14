@@ -10,3 +10,45 @@
 /* index.css cũ có .main{max-width:1200px;padding:24px 32px} (khung cũ Layout.tsx) trùng tên vùng chính khung 3 cột
    → màn rộng bị bó 1200px, laptop bị thụt lề + thanh trên tràn (10/12/2026). Khung mới không dùng giới hạn đó. */
 .gd .main{max-width:none;padding:0}
+
+/* 14/12/2026 Màn đơn (Đăng nhập / Đang chờ duyệt) — phong cách Apple: thẻ trắng không viền, bóng mềm, bo 22, logo ô icon iOS */
+.kd-man{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 16px calc(24px + env(safe-area-inset-bottom));background:#f5f5f7;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
+.kd-the{width:min(420px,100%);background:#fff;border-radius:22px;box-shadow:0 2px 6px rgba(0,0,0,.05),0 18px 44px rgba(0,0,0,.10);padding:34px 30px 28px;text-align:center;
+  animation:kd-vao .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes kd-vao{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.kd-the{animation:none}}
+.kd-logo{width:64px;height:64px;border-radius:15px;box-shadow:0 4px 14px rgba(251,126,7,.28);display:block;margin:0 auto 10px}
+.kd-app{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#86868b}
+.kd-td{font-size:24px;font-weight:700;letter-spacing:-.025em;color:#1d1d1f;margin:6px 0 8px;line-height:1.2}
+.kd-phu{font-size:14px;line-height:1.5;color:#6e6e73;margin:0 0 18px;overflow-wrap:anywhere}
+.kd-phu b{color:#1d1d1f;font-weight:600}
+.gd-p .kd-nut{width:100%;min-height:46px;font-size:15px;font-weight:600;text-decoration:none}
+.kd-loi{background:#ffe7e5;color:#d70015;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:0 0 14px;text-align:left}
+.kd-chan{display:flex;justify-content:center}
+.kd-ver{font-size:12px;color:#86868b}
+.kd-ghichu{background:#fff1dc;color:#9c4f00;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;text-align:left;margin:4px 0 16px}
+.kd-ghichu b{color:inherit}
+.kd-hang{display:flex;gap:10px}
+.kd-hang .btn{flex:1;min-height:42px}
+/* luồng 3 mốc ngang (mốc qua xanh lá, đang chờ cam + pulse, chưa tới xám) */
+.kd-moc{list-style:none;padding:0;margin:4px 0 16px;display:flex;justify-content:space-between;position:relative}
+.kd-moc::before{content:"";position:absolute;left:16%;right:16%;top:14px;height:3px;background:linear-gradient(90deg,#2fb350 0 50%,#e3e3e8 50% 100%);border-radius:3px}
+.kd-moc li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;font-size:12px;color:#86868b}
+.kd-moc i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:#fff;box-shadow:inset 0 0 0 2px #d1d1d6;color:#86868b}
+.kd-moc .xong i{background:#2fb350;box-shadow:none;color:#fff}
+.kd-moc .xong{color:#1d8a3c}
+.kd-moc .dang i{background:#ff9500;box-shadow:0 0 0 0 rgba(255,149,0,.5);color:#fff;animation:kd-pulse 1.8s infinite}
+.kd-moc .dang{color:#c26400;font-weight:650}
+@keyframes kd-pulse{0%{box-shadow:0 0 0 0 rgba(255,149,0,.45)}70%{box-shadow:0 0 0 9px rgba(255,149,0,0)}100%{box-shadow:0 0 0 0 rgba(255,149,0,0)}}
+@media (prefers-reduced-motion:reduce){.kd-moc .dang i{animation:none}}
+@media (max-width:979px){.kd-the{padding:28px 20px 22px}.kd-td{font-size:22px}}
+
+/* 14/12/2026 Nút sao chép mã ⧉ (components/MaCopy.tsx) — tròn 22px chữ xám; bảng máy tính mờ, rõ khi rê vào dòng; điện thoại luôn hiện */
+.ma-w{display:inline-flex;align-items:center;gap:2px;max-width:100%;vertical-align:middle;white-space:nowrap}
+.ma-cp{flex:none;width:22px;height:22px;border:0;border-radius:50%;background:transparent;color:#86868b;font-size:12.5px;line-height:1;display:inline-grid;place-items:center;cursor:pointer;padding:0;transition:background .15s,opacity .15s}
+.ma-cp:hover{background:rgba(0,0,0,.06);color:#1d1d1f}
+.ma-cp.ok{color:#1d8a3c;opacity:1!important}
+.gd-p .tbl tbody tr .ma-cp{opacity:.25}
+.gd-p .tbl tbody tr:hover .ma-cp,.gd-p .tbl .ma-cp:focus-visible{opacity:1}
+@media (max-width:979px){.ma-cp{width:28px;height:28px}}

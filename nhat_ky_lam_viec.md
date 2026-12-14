@@ -4,6 +4,25 @@
 
 ---
 
+## 2026-12-14 — (chưa phát hành, nằm trên v1.030): rà soát + hoàn thiện giao diện mọi màn (web + điện thoại)
+
+**Yêu cầu nguyên văn (giao từ phiên điều phối):** "Rà soát lại từng màn hình của app "Quản lý hàng về Kho" (khovan) và hoàn thiện giao diện cho cả bản web (laptop/desktop) và bản điện thoại." → chủ hệ thống duyệt kế hoạch: "Duyệt, làm cả 3 đợt".
+
+**Rà soát (1440×900 + 375×812, 18 màn):** thanh trên tràn ngang khi có nhóm nút kỳ + công cụ bảng (Giao nhận 1440 tràn 47px, 1024 tràn 340px — thiếu khối CSS 08/12 của kit); không có nút sao chép mã; Đăng nhập / Đang chờ duyệt kiểu `.login-box` cũ; Đơn hàng (DS + chi tiết), Báo cáo, Phòng ban, Đối tác, Người gửi, Nhãn hàng, Google Drive còn bố cục cũ (tiêu đề lặp, nút trong trang, bảng không lọc / sắp, điện thoại vỡ cột); Người dùng trên điện thoại không đổi được vai trò; code chết (Layout, BottomTabBar, QuickReceiveFab, màn `/shipments/receive`).
+
+**Đã làm:**
+- Đợt 1: `gd/bo-sung.css` thêm khối thanh trên 08/12 của kit + `.top{min-width:0}` (ô công cụ bảng co + cuộn trong, không đẩy trang tràn); `components/MaCopy.tsx` (⧉ chép mã, ✓ 1,2 giây, chặn mở dòng) gắn ở Giao nhận, Gửi đi, Đơn hàng (bảng, thẻ, chi tiết, cạnh tiêu đề thanh trên), Phòng ban, khoá API mới; `components/KhungDon.tsx` + Đăng nhập / Đang chờ duyệt kiểu Apple (logo, luồng 3 mốc, Kiểm tra lại / Đăng xuất).
+- Đợt 2: Đơn hàng DS → bảng Excel (1.000 đơn mới nhất, Enter ô tìm = tìm máy chủ, `?status=` mở sẵn lọc; backend `GET /api/shipments` trần `limit` 200 → 1.000); Chi tiết đơn → luồng ngang + "▾ Xem chi tiết", thẻ Thông tin / Người nhận & bàn giao, thanh việc (nút chính theo luồng, thao tác phụ ⋯), tấm trượt mã vận đơn / kết thúc / tạo ticket (logic + API giữ nguyên); Báo cáo → chọn tháng trên thanh trên (điện thoại: viên thuốc), thẻ số gọn bấm sang Đơn hàng, biểu đồ thanh có số, 4 bảng Excel, sửa làm tròn "4 giờ 60 phút"; Đối tác / Người gửi / Nhãn hàng → `Settings/DanhMuc.tsx` dùng chung (bấm dòng = tấm thao tác, tick = hàng loạt, "+ Thêm" ở thanh việc); Phòng ban → bảng + tấm thêm / cấp lại khoá (khoá hiện 1 lần trong tấm có ⧉, bỏ `alert`); Google Drive → thẻ trạng thái + thanh việc; Người dùng → bấm dòng mở tấm đổi Vai trò / Miền + Vô hiệu hoá (cả điện thoại), thanh việc "Xem n chờ duyệt".
+- Đợt 3: gỡ `pages/Shipments/Receive.tsx`, `components/Layout.tsx`, `BottomTabBar.tsx`, `QuickReceiveFab.tsx` (route `/shipments/receive` chuyển hướng `/giao-nhan/nhan-hang`; hook quét mã → `lib/useBarcodeScanner.ts`); gỡ ~65 khối CSS chết trong `index.css`.
+
+**Kiểm thử (local, dữ liệu GIẢ — D1 local đã bị xoá trước đó, dựng lại bằng migrations + 72 đơn giả, không lấy dữ liệu thật):** `tsc -b` frontend + `tsc --noEmit` backend qua, `vite build` qua; chụp lại 19 màn × 2 cỡ: không màn nào tràn ngang, console sạch; kịch bản bấm (Playwright, 1440 + 375): bấm dòng Đối tác mở tấm (Đóng / Xoá / Tắt), tick → thanh việc "Tắt (1)", ⧉ chép đúng mã và không mở dòng, Gửi hàng mở tấm mã vận đơn, thanh việc sát đáy sau khi cuộn hết (900/900, 812/812), Chờ duyệt bấm Kiểm tra lại không lỗi.
+
+**Sự cố:** commit `b692e24` (docs v1.030 của phiên khác) đã gom luôn 4 file đang `git rm` dở của phiên này → HEAD giữa 2 commit không build được (NhanHang import hook từ Receive) — commit này sửa lại (tách `lib/useBarcodeScanner.ts`).
+
+**Việc còn dở:** chưa phát hành (chờ chủ hệ thống cho phép `npm run release`, sẽ gom cả bản gom lệnh rà soát `5bf7706`); Kết nối hệ thống giữ nút trong từng thẻ hệ thống; chưa thử trên iPhone thật (Safari).
+
+---
+
 ## 2026-12-14 — v1.030: bật lại app Đặt LK + khu vực MB / MN + PXK / mã sự cố đơn trả + tên nguồn gọn + nút cài app
 
 **Yêu cầu nguyên văn:** "1. Bật lại đẩy app Đặt LK sang khovan 2. Cập nhật các tài liệu 3. Các dữ liệu mặc định filter theo khu vực được setup của tài khoản đó. các data về có thêm khu vực MB, MN" + "4. Các đơn trả thì ưu tiên lấy theo PXK và mã sự cố SCxxxx Tscxxxxx" + "rút gọn tên nguồn gửi. Ds khu vực theo người thao tác: (13 email → MB / MN, không ghi vào repo)" + "thêm nút cài đặt vào điện thoại". Chốt: "Rà soát đêm cả app LK"; ý 4 = "Cả hai" (khu vực + hiện / tìm theo PXK, mã sự cố) → "Duyệt, làm theo". (Bỏ qua câu hỏi phạm vi màn lọc → áp cả Giao nhận, Gửi đi, số đếm / Tổng quan, Đơn hàng cũ.)

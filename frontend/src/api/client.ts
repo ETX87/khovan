@@ -197,7 +197,7 @@ export const api = {
     logout: () => request<{ success: boolean }>("/api/auth/logout", { method: "POST" }),
   },
   shipments: {
-    list: (params: { status?: string; q?: string; mien?: string } = {}) => {
+    list: (params: { status?: string; q?: string; mien?: string; limit?: string } = {}) => {
       // URLSearchParams(obj) stringify nguyên "undefined" cho key co gia tri undefined
       // (vd { status: undefined }) -> gui nham "status=undefined" len server, khien
       // WHERE box_status = 'undefined' khong khop dong nao ca (bug that, tai hien qua
