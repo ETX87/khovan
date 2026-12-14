@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-14 — tài liệu hướng dẫn sử dụng HTML theo vai trò (chưa phát hành, nằm trên v1.031)
+
+**Yêu cầu nguyên văn:** "làm tài liệu hướng dẫn chi tiết html có hình ảnh từng bước cho từng vai trò trên hệ thống theo luồng thao tác"
+
+**Đã làm:** `frontend/public/huong-dan/index.html` (phục vụ tại `/huong-dan/` sau khi phát hành) + 40 ảnh `huong-dan/img/*.jpg` (~2,4 MB). Phong cách Apple (thẻ trắng, viên thuốc, luồng ngang). Bố cục: chọn vai trò → luồng tổng (hàng về / hàng đi) → Dùng chung (đăng nhập + chờ duyệt, khung 3 cột, bảng Excel lọc / sắp / tìm / ⧉, điện thoại) → Kho / Điều vận (K1 Tổng quan, K2 Nhận hàng 5 khối, K3 lỗi / chưa đẩy được, K4 gắn mã thùng, K5 Gửi đi, K6 Đơn hàng + ticket) → Kế toán → KTV SCVP → Quản trị (người dùng, kết nối, danh mục, Drive) → Báo cáo → Hỏi đáp. Mỗi tính năng có khối 5W1H + bước đánh số; ảnh có khung cam + số khớp chú thích; bấm ảnh mở cỡ lớn.
+
+**Ảnh:** chụp bằng Playwright từ app chạy local (bản v1.031), đăng nhập từng vai trò test, **dữ liệu GIẢ** trên D1 local (không lộ dữ liệu thật — repo có thể công khai); cỡ 1440×860 và điện thoại 390×844.
+
+**Kiểm thử:** 42 ảnh tải đủ, không ảnh hỏng; không tràn ngang ở 1280 và 390.
+
+**Việc còn dở:** cần phát hành để `/huong-dan/` có trên bản thật; chưa có nút mở hướng dẫn trong app (vd trong tấm Tài khoản).
+
+---
+
 ## 2026-12-14 — v1.031: rà soát + hoàn thiện giao diện mọi màn (web + điện thoại)
 
 **Yêu cầu nguyên văn (giao từ phiên điều phối):** "Rà soát lại từng màn hình của app "Quản lý hàng về Kho" (khovan) và hoàn thiện giao diện cho cả bản web (laptop/desktop) và bản điện thoại." → chủ hệ thống duyệt kế hoạch: "Duyệt, làm cả 3 đợt".

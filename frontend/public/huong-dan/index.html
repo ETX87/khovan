@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn sử dụng — Kho vận 3T (Quản lý hàng về kho)</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+/* Phong cách Apple (skill giao-dien-apple) — nền #f5f5f7, thẻ trắng không viền, bóng mềm, bo tròn lớn, viên thuốc */
+:root{--bg:#f5f5f7;--s:#fff;--s1:#f5f5f7;--line:#e8e8ed;--ink:#1d1d1f;--ink7:#3a3a3c;--ink5:#6e6e73;--ink4:#86868b;
+  --brand:#fb7e07;--brand-dk:#a8430a;--brand-soft:#ffe9d6;--blue:#0071e3;--blue1:#e8f1fc;--grn:#1d8a3c;--grn1:#e2f6e7;--cam:#c26400;--cam1:#fff1dc;--red:#d70015;--red1:#ffe7e5;--tim:#8240a8;--tim1:#f5ebfc;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);--shadow-lg:0 2px 6px rgba(0,0,0,.05),0 18px 44px rgba(0,0,0,.10)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.top{position:sticky;top:0;z-index:10;background:rgba(251,251,253,.82);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
+.top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 20px;overflow-x:auto;scrollbar-width:none}
+.top img{width:32px;height:32px;border-radius:8px}
+.top b{font-size:15px;white-space:nowrap;letter-spacing:-.01em}
+.top nav{display:flex;gap:6px;margin-left:auto}
+.top nav a{white-space:nowrap;padding:6px 12px;border-radius:980px;background:rgba(0,0,0,.05);color:var(--ink);font-size:13px;font-weight:500}
+.top nav a:hover{background:rgba(0,0,0,.09);text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:26px 20px 80px}
+.hero{background:linear-gradient(135deg,#ff9a3c,#fb7e07 55%,#e6540a);color:#fff;border-radius:24px;padding:34px 32px;box-shadow:0 14px 40px rgba(251,126,7,.25);display:flex;gap:22px;align-items:center}
+.hero img{width:84px;height:84px;border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.18);flex:none}
+.hero h1{margin:0 0 6px;font-size:30px;letter-spacing:-.028em;line-height:1.15}
+.hero p{margin:0;opacity:.92;font-size:15px}
+.hero .meta{margin-top:10px;font-size:12.5px;opacity:.85}
+h2{font-size:26px;letter-spacing:-.025em;margin:44px 0 6px;display:flex;align-items:center;gap:10px}
+h2 .ic{width:40px;height:40px;border-radius:11px;display:inline-grid;place-items:center;color:#fff;font-size:19px;flex:none}
+h3{font-size:19px;letter-spacing:-.02em;margin:0 0 4px}
+.lead{color:var(--ink5);margin:0 0 16px}
+.card{background:var(--s);border-radius:20px;box-shadow:var(--shadow);padding:22px 24px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.vai{background:var(--s);border-radius:18px;box-shadow:var(--shadow);padding:16px 18px;display:block;color:var(--ink);transition:box-shadow .2s,transform .2s}
+.vai:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);text-decoration:none}
+.vai b{display:block;font-size:16px;margin:8px 0 2px}.vai span{color:var(--ink5);font-size:13.5px}
+.vai .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;color:#fff;font-size:19px}
+.c-kho{background:linear-gradient(135deg,#ff9a3c,#fb7e07)}.c-kt{background:linear-gradient(135deg,#5ea9ff,#0071e3)}.c-scvp{background:linear-gradient(135deg,#c38be8,#af52de)}
+.c-ad{background:linear-gradient(135deg,#6e6e73,#3a3a3c)}.c-bc{background:linear-gradient(135deg,#5fd07a,#2fb350)}.c-chung{background:linear-gradient(135deg,#ffb340,#ff9500)}
+/* luồng quy trình ngang */
+.luong{display:flex;align-items:flex-start;overflow-x:auto;padding:8px 2px 4px;gap:0;scrollbar-width:thin}
+.luong .m{flex:1 0 110px;text-align:center;position:relative;font-size:12.5px;color:var(--ink7)}
+.luong .m::before{content:"";position:absolute;top:15px;left:-50%;right:50%;height:3px;background:#2fb350;z-index:0}
+.luong .m:first-child::before{display:none}
+.luong .m i{position:relative;z-index:1;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#2fb350;color:#fff;font-style:normal;font-weight:700;font-size:13px;box-shadow:0 0 0 4px #fff}
+.luong .m.tu i{background:#fff;color:var(--ink4);box-shadow:inset 0 0 0 2px #d1d1d6,0 0 0 4px #fff}
+.luong .m.tu::before{background:repeating-linear-gradient(90deg,#c7c7cc 0 6px,transparent 6px 10px)}
+.luong .m span{display:block;margin-top:6px;padding:0 4px;line-height:1.35}
+.luong .m small{display:block;color:var(--ink4);font-size:11.5px}
+/* 5W1H */
+.w5{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 18px;margin:14px 0 4px;padding:14px 16px;background:var(--s1);border-radius:14px}
+.w5 div{font-size:13.8px;line-height:1.5}
+.w5 b{display:inline-block;min-width:62px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--brand-dk)}
+/* bước */
+ol.buoc{list-style:none;padding:0;margin:16px 0 0;counter-reset:b}
+ol.buoc>li{counter-increment:b;position:relative;padding:0 0 18px 44px}
+ol.buoc>li::before{content:counter(b);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:13.5px;display:grid;place-items:center}
+ol.buoc>li::after{content:"";position:absolute;left:14px;top:34px;bottom:4px;width:2px;background:var(--line)}
+ol.buoc>li:last-child::after{display:none}
+ol.buoc>li>b{font-size:15.5px}
+ol.buoc p{margin:4px 0 8px;color:var(--ink7)}
+figure{margin:10px 0 4px;background:var(--s1);border-radius:16px;padding:10px;display:inline-block;max-width:100%}
+figure img{display:block;max-width:100%;height:auto;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+figure.dt img{max-width:330px;width:100%}
+figure figcaption{font-size:12.5px;color:var(--ink5);margin-top:6px;padding:0 4px}
+.hai{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.so{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ff9500;color:#fff;font-size:11.5px;font-weight:700;vertical-align:1px;margin:0 2px}
+.note{background:var(--cam1);color:#9c4f00;border-radius:12px;padding:10px 14px;font-size:13.8px;margin:10px 0}
+.note.xanh{background:var(--blue1);color:#004f9e}.note.do{background:var(--red1);color:var(--red)}.note.la{background:var(--grn1);color:var(--grn)}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.p-cam{background:var(--cam1);color:var(--cam)}.p-do{background:var(--red1);color:var(--red)}.p-la{background:var(--grn1);color:var(--grn)}.p-xanh{background:var(--blue1);color:var(--blue)}.p-den{background:var(--ink);color:#fff}
+kbd,.nut{display:inline-block;padding:1px 10px;border-radius:980px;background:rgba(0,0,0,.06);font:600 12.5px/1.7 inherit;white-space:nowrap}
+.nut.chinh{background:var(--brand);color:#fff}
+table.bang{width:100%;border-collapse:collapse;font-size:13.8px;margin:8px 0}
+table.bang th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink4);padding:8px 10px;border-bottom:1px solid var(--line)}
+table.bang td{padding:9px 10px;border-bottom:1px solid #f0f0f3;vertical-align:top}
+.muc{columns:2 280px;column-gap:28px;margin:0;padding-left:18px}
+.muc li{margin:3px 0;break-inside:avoid}
+footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
+@media (max-width:700px){body{font-size:15.5px}.hero{flex-direction:column;text-align:center;padding:26px 20px}.hero h1{font-size:25px}h2{font-size:22px}.card{padding:18px 16px}ol.buoc>li{padding-left:38px}}
+@media print{.top{position:static}.card,.vai{box-shadow:none;border:1px solid #ddd}figure{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <img src="/icons/icon-192.png" alt=""><b>Hướng dẫn Kho vận 3T</b>
+  <nav aria-label="Mục lục nhanh">
+    <a href="#chung">Dùng chung</a><a href="#kho">Kho</a><a href="#ketoan">Kế toán</a><a href="#scvp">KTV SCVP</a><a href="#admin">Quản trị</a><a href="#baocao">Báo cáo</a><a href="#hoi">Hỏi đáp</a>
+  </nav>
+</div></div>
+
+<main>
+<section class="hero">
+  <img src="/icons/icon-192.png" alt="Logo Kho vận 3T">
+  <div>
+    <h1>Hướng dẫn sử dụng — Quản lý hàng về kho</h1>
+    <p>Tài liệu từng bước theo vai trò và theo đúng luồng thao tác trên app <b>khovan.dichvu3t.workers.dev</b> (web máy tính và điện thoại).</p>
+    <div class="meta">Áp dụng từ phiên bản v1.031 · cập nhật 14/12/2026 · Ảnh minh hoạ chụp từ app thật với <b>dữ liệu mẫu</b> (tên, mã trong ảnh không phải dữ liệu thật).</div>
+  </div>
+</section>
+
+<div class="card">
+  <h3>Bạn là ai? Bấm vào vai trò của mình</h3>
+  <p class="lead">Mỗi vai trò chỉ thấy menu và nút được phép. Phần <a href="#chung">Dùng chung</a> áp dụng cho mọi người — nên đọc trước.</p>
+  <div class="grid">
+    <a class="vai" href="#kho"><div class="ic c-kho">📦</div><b>Nhân viên Kho / Điều vận</b><span>Nhận hàng về kho, xử lý lỗi đẩy hệ gốc, gắn mã thùng, gửi hàng đi, ticket bàn giao.</span></a>
+    <a class="vai" href="#ketoan"><div class="ic c-kt">🧾</div><b>Kế toán</b><span>Xác nhận / từ chối phiếu "Giao kế toán nhập kho" (bắt buộc mã PNK / 3TDO).</span></a>
+    <a class="vai" href="#scvp"><div class="ic c-scvp">🔧</div><b>KTV SCVP</b><span>Xác nhận / từ chối phiếu "Giao KTV SCVP" (đã nhận máy).</span></a>
+    <a class="vai" href="#admin"><div class="ic c-ad">⚙️</div><b>Quản trị viên</b><span>Duyệt tài khoản, gán vai trò / miền, kết nối hệ thống, danh mục, Google Drive.</span></a>
+    <a class="vai" href="#baocao"><div class="ic c-bc">📈</div><b>Xem báo cáo</b><span>Báo cáo tháng theo trạng thái, phòng ban, người gửi, đối tác, loại hàng.</span></a>
+    <a class="vai" href="#dang-nhap"><div class="ic c-chung">👋</div><b>Người mới</b><span>Đăng nhập Google lần đầu → chờ quản trị viên gán vai trò.</span></a>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Bức tranh chung: hàng đi qua kho thế nào</h3>
+  <div class="luong" aria-label="Luồng tổng">
+    <div class="m"><i>1</i><span>Hàng về kho<small>KTV / đối tác / khách lẻ</small></span></div>
+    <div class="m"><i>2</i><span>Kho <b>Nhận hàng</b> 1 lần<small>quét mã, ảnh, phương án</small></span></div>
+    <div class="m"><i>3</i><span>Tự báo hệ gốc<small>app Bảo hành / app Đặt LK</small></span></div>
+    <div class="m"><i>4</i><span>Bên nhận xác nhận<small>Admin BH · Kế toán · SCVP</small></span></div>
+    <div class="m"><i>5</i><span>Xong<small>xem lại ở Báo cáo</small></span></div>
+  </div>
+  <div class="luong" aria-label="Luồng gửi đi" style="margin-top:6px">
+    <div class="m tu"><i>A</i><span>Hệ gốc đẩy phiếu gửi<small>TR- trả BH · PXK xuất LK</small></span></div>
+    <div class="m tu"><i>B</i><span>Kho đóng gói<small>ảnh không bắt buộc</small></span></div>
+    <div class="m tu"><i>C</i><span>Kho <b>Gửi</b><small>bắt buộc mã vận đơn</small></span></div>
+    <div class="m tu"><i>D</i><span>Người nhận xác nhận<small>hoặc Kho xác nhận hộ</small></span></div>
+    <div class="m tu"><i>E</i><span>Đã kết thúc</span></div>
+  </div>
+  <p class="lead" style="margin:10px 0 0">Hàng ngang trên: <b>hàng về</b> (Giao nhận). Hàng ngang dưới: <b>hàng đi</b> (Gửi đi). Nguyên tắc: Kho chỉ thao tác trên khovan — khovan tự báo sang app gốc.</p>
+</div>
+
+<!-- ============================ DÙNG CHUNG ============================ -->
+<h2 id="chung"><span class="ic c-chung">👋</span>Phần dùng chung (mọi vai trò)</h2>
+<p class="lead">Đăng nhập, bố cục màn hình, cách dùng bảng, tìm kiếm, sao chép mã và bản điện thoại.</p>
+
+<div class="card" id="dang-nhap">
+  <h3>1. Đăng nhập &amp; chờ duyệt</h3>
+  <div class="w5">
+    <div><b>Who</b> Mọi người dùng; tài khoản mới chờ Quản trị viên duyệt.</div>
+    <div><b>When</b> Lần đầu dùng app, hoặc khi phiên đăng nhập hết hạn.</div>
+    <div><b>Where</b> Trang <code>/login</code> — mở app khi chưa đăng nhập sẽ tự chuyển tới.</div>
+    <div><b>What</b> Đăng nhập bằng tài khoản Google; người mới thấy màn "Đang chờ duyệt" tới khi được gán vai trò.</div>
+    <div><b>Why</b> Chỉ người được cấp quyền mới thấy dữ liệu kho; mỗi thao tác ghi đúng tên người làm.</div>
+    <div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Bấm "Đăng nhập với Google"</b><p>Chọn đúng tài khoản Google công ty. Có nút cài app ra màn hình chính ngay dưới (điện thoại).</p>
+      <figure><a href="img/g01-dang-nhap.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g01-dang-nhap.jpg" alt="Màn đăng nhập" loading="lazy"></a><figcaption><span class="so">1</span> Nút đăng nhập Google.</figcaption></figure></li>
+    <li><b>Nếu thấy "Đang chờ duyệt"</b><p>Tài khoản đã tạo nhưng chưa có vai trò. Báo Quản trị viên email của bạn và vai trò cần (Kho / Kế toán / SCVP…). Sau khi được gán, bấm <span class="nut chinh">Kiểm tra lại</span> — không cần đăng nhập lại.</p>
+      <figure><a href="img/g02-cho-duyet.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g02-cho-duyet.jpg" alt="Màn chờ duyệt" loading="lazy"></a><figcaption><span class="so">1</span> Luồng 3 mốc: đã đăng nhập → đang chờ gán vai trò → dùng app. <span class="so">2</span> Kiểm tra lại.</figcaption></figure></li>
+  </ol>
+  <div class="note do">Lỗi "Tài khoản của bạn đã bị vô hiệu hoá" → liên hệ Quản trị viên kích hoạt lại. "Phiên đăng nhập không hợp lệ" → bấm đăng nhập lại.</div>
+</div>
+
+<div class="card">
+  <h3>2. Bố cục màn hình (máy tính)</h3>
+  <div class="w5">
+    <div><b>Who</b> Mọi vai trò.</div><div><b>When</b> Mọi màn sau khi đăng nhập.</div>
+    <div><b>Where</b> Toàn bộ app.</div><div><b>What</b> Khung 3 cột + thanh trên + thanh việc đáy cố định.</div>
+    <div><b>Why</b> Mọi màn cùng 1 kiểu: tìm / lọc luôn ở trên, nút làm việc luôn ở dưới — không phải đi tìm nút.</div>
+    <div><b>How</b> Xem ảnh.</div>
+  </div>
+  <figure><a href="img/g03-khung.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g03-khung.jpg" alt="Bố cục khung 3 cột" loading="lazy"></a><figcaption>
+    <span class="so">1</span> Cột icon cam: chuyển nhóm chức năng (Tổng quan, Giao nhận, Gửi đi, Đơn hàng, Báo cáo, Cài đặt); số đỏ = việc cần làm.
+    <span class="so">2</span> Menu phụ: các danh sách lọc sẵn, số bên phải = số phiếu (cùng số với danh sách khi bấm vào); nút « thu gọn cột.
+    <span class="so">3</span> Thanh trên: tiêu đề, chọn kỳ (90 ngày / 1 năm / Tất cả), tên bảng + số dòng, ☆ Bộ lọc, Cột, Excel, ↻ tải lại, ô tìm, ≡ BỘ LỌC.
+    <span class="so">4</span> Thanh việc đáy: đang ở bước nào, ai làm, nút chính (cam) + nút phụ / ⋯.</figcaption></figure>
+</div>
+
+<div class="card">
+  <h3>3. Dùng bảng kiểu Excel: lọc, sắp xếp, tìm, xuất Excel, sao chép mã</h3>
+  <div class="w5">
+    <div><b>Who</b> Mọi vai trò.</div><div><b>When</b> Khi cần tìm phiếu / đơn trong danh sách.</div>
+    <div><b>Where</b> Mọi bảng: Giao nhận, Gửi đi, Đơn hàng, Báo cáo, Cài đặt.</div>
+    <div><b>What</b> Lọc theo từng cột (chọn nhiều giá trị), sắp xếp, tìm không dấu, xuất Excel đúng các dòng đang lọc, chép mã 1 chạm.</div>
+    <div><b>Why</b> Tìm nhanh không cần hỏi người khác; Excel đủ mọi cột (kể cả cột đang ẩn) để báo cáo.</div>
+    <div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Lọc theo cột</b><p>Bấm phễu ▾ cạnh tên cột → tick 1 hoặc nhiều giá trị (có ô tìm, Chọn tất cả / Bỏ chọn, số đếm cạnh giá trị). Nhiều giá trị trong 1 cột = <b>hoặc</b>; nhiều cột = <b>và</b>. Cột ngày lọc từ – đến, cột số lọc khoảng.</p>
+      <figure><a href="img/g04-loc-cot.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g04-loc-cot.jpg" alt="Lọc cột" loading="lazy"></a><figcaption><span class="so">1</span> Hộp lọc cột Trạng thái.</figcaption></figure></li>
+    <li><b>Sắp xếp</b><p>Bấm vào tên cột: lần 1 tăng ▲, lần 2 giảm ▼. Số dòng sau lọc / tổng hiện trên thanh trên.</p>
+      <figure><a href="img/g05-sap-xep.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g05-sap-xep.jpg" alt="Sắp xếp" loading="lazy"></a><figcaption><span class="so">1</span> Cột đang sắp. <span class="so">2</span> Tên bảng, số dòng "x / y", ☆ Bộ lọc (lưu bộ lọc hay dùng trên máy), Cột (ẩn / hiện cột), ↓ Excel.</figcaption></figure></li>
+    <li><b>Tìm nhanh</b><p>Gõ vào ô tìm trên thanh trên (không cần dấu, không phân biệt hoa thường). Bảng hiện chip <span class="pill p-cam">Ô tìm: "…" ×</span> — bấm × để bỏ tìm.</p>
+      <figure><a href="img/g06-tim.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g06-tim.jpg" alt="Tìm nhanh" loading="lazy"></a><figcaption><span class="so">1</span> Ô tìm. <span class="so">2</span> Chip đang tìm.</figcaption></figure></li>
+    <li><b>Sao chép mã ⧉</b><p>Cạnh mọi mã (mã phiếu, mã đơn, mã vận đơn, PXK, mã thùng…) có nút ⧉. Bấm → chép đúng mã, nút đổi thành ✓; không mở dòng. Trên máy tính nút rõ khi rê chuột vào dòng.</p>
+      <figure><a href="img/g07-sao-chep.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g07-sao-chep.jpg" alt="Sao chép mã" loading="lazy"></a><figcaption><span class="so">1</span> Nút sao chép đã chép (✓).</figcaption></figure></li>
+  </ol>
+  <div class="note xanh">Bảng Giao nhận / Gửi đi / Đơn hàng mở sẵn lọc <b>Khu vực = miền của tài khoản</b> (+ phiếu chưa rõ khu vực). Muốn xem cả 2 miền: bấm × ở chip "Khu vực".</div>
+</div>
+
+<div class="card">
+  <h3>4. Bản điện thoại</h3>
+  <div class="w5">
+    <div><b>Who</b> Mọi vai trò, nhất là Kho đứng ở bàn nhận hàng.</div><div><b>When</b> Khi dùng điện thoại (màn &lt; 980px).</div>
+    <div><b>Where</b> Cùng địa chỉ web; có thể cài ra màn hình chính (biểu tượng ⤓ hoặc nút trong tấm Tài khoản).</div>
+    <div><b>What</b> Cùng chức năng như máy tính: bảng thành thẻ, lọc thành hàng chip, form mở từ dưới lên.</div>
+    <div><b>Why</b> Kho thao tác ngay tại chỗ, chụp ảnh bằng camera điện thoại.</div><div><b>How</b> Xem ảnh.</div>
+  </div>
+  <div class="hai">
+    <figure class="dt"><a href="img/g08-dt-khung.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g08-dt-khung.jpg" alt="Điện thoại" loading="lazy"></a><figcaption><span class="so">1</span> Thanh ứng dụng: ⊞ mở lưới chức năng, avatar = tài khoản. <span class="so">2</span> Chip Sắp xếp + lọc từng cột. <span class="so">3</span> Mỗi phiếu 1 thẻ (bấm để mở). <span class="so">4</span> Thanh việc đáy.</figcaption></figure>
+    <figure class="dt"><a href="img/g09-dt-menu.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g09-dt-menu.jpg" alt="Lưới chức năng" loading="lazy"></a><figcaption><span class="so">1</span> Bấm ⊞: lưới mọi chức năng kèm số việc.</figcaption></figure>
+  </div>
+</div>
+
+<!-- ============================ KHO ============================ -->
+<h2 id="kho"><span class="ic c-kho">📦</span>Nhân viên Kho (và Điều vận)</h2>
+<p class="lead">Điều vận dùng như Kho nhưng không ghi nhận phản hồi ticket. Luồng làm việc hằng ngày:</p>
+<div class="card">
+  <div class="luong">
+    <div class="m"><i>1</i><span>Xem việc ở Tổng quan</span></div>
+    <div class="m"><i>2</i><span>Nhận hàng về</span></div>
+    <div class="m"><i>3</i><span>Xử lý lỗi / chưa đẩy được</span></div>
+    <div class="m"><i>4</i><span>Gắn mã thùng còn thiếu</span></div>
+    <div class="m"><i>5</i><span>Gửi hàng đi</span></div>
+    <div class="m"><i>6</i><span>Đơn hàng &amp; ticket bàn giao</span></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>K1. Xem việc cần làm (Tổng quan)</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho, Điều vận.</div><div><b>When</b> Đầu ca và sau mỗi đợt nhận hàng.</div>
+    <div><b>Where</b> Cột icon › <b>Tổng quan</b>.</div><div><b>What</b> Thẻ số: nhận hôm nay, lỗi cần bổ sung, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP, chờ &gt; 24h.</div>
+    <div><b>Why</b> Số đỏ / cam là việc tồn — không xử lý thì hệ gốc không biết hàng đã về.</div><div><b>How</b> Bấm thẻ số → mở đúng danh sách đó. Bấm <span class="nut chinh">+ Nhận hàng</span> để nhận hàng mới.</div>
+  </div>
+  <figure><a href="img/k01-tong-quan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k01-tong-quan.jpg" alt="Tổng quan" loading="lazy"></a><figcaption><span class="so">1</span> Thẻ số (bấm để mở danh sách). <span class="so">2</span> Nút Nhận hàng.</figcaption></figure>
+</div>
+
+<div class="card">
+  <h3>K2. Nhận hàng về kho — 1 lần thao tác</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho (quyền nhận hàng).</div><div><b>When</b> Mỗi khi hàng về: KTV mang tới, đối tác / NCC gửi xe, khách lẻ.</div>
+    <div><b>Where</b> Giao nhận › <b>Nhận hàng</b> (hoặc nút + Nhận hàng).</div>
+    <div><b>What</b> Tạo 1 phiếu giao nhận, tự báo app Bảo hành (thùng BH-) / app Đặt LK (TRA-), tạo việc cho Kế toán / SCVP theo phương án.</div>
+    <div><b>Why</b> Thay AppSheet "hàng về kho": nhập 1 lần, mọi hệ cùng biết, không nhập lại ở app gốc.</div>
+    <div><b>How</b> 5 khối từ trên xuống, cuối cùng bấm <span class="nut chinh">Nhận hàng</span>.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Quét hoặc gõ mã</b><p>Quét QR / mã vạch thùng (<code>BH-</code>, <code>TRA-</code>) hoặc mã vận đơn rồi Enter / <span class="nut">Tra cứu</span>. App tìm thùng đang chờ ở app Bảo hành, app Đặt LK và báo nếu mã đã có phiếu (chặn nhận trùng). Điện thoại có nút 📷 Quét.</p>
+      <figure><a href="img/k02-nhan-quet.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k02-nhan-quet.jpg" alt="Quét mã" loading="lazy"></a><figcaption><span class="so">1</span> Ô quét / gõ mã. <span class="so">2</span> Tra cứu.</figcaption></figure></li>
+    <li><b>Chọn người gửi</b><p>Chọn loại <b>KTV / Đối tác / Khách lẻ</b>. Chọn KTV → app liệt kê mọi thùng KTV đó đang gửi về để tick (khối 3).</p>
+      <figure><a href="img/k03-nhan-nguoi-gui.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k03-nhan-nguoi-gui.jpg" alt="Người gửi" loading="lazy"></a><figcaption><span class="so">1</span> Loại người gửi. <span class="so">2</span> Tìm tên / mã KTV hoặc đối tác.</figcaption></figure></li>
+    <li><b>Tick thùng đang chờ (khi có)</b><p>Tick các thùng thực nhận. Có thùng <code>BH-</code> → phương án tự là <span class="pill p-xanh">Giao Admin BH</span>; có <code>TRA-</code> → <span class="pill p-xanh">Trả hàng (app Đặt LK)</span>. Không trộn BH- và TRA- trong 1 phiếu. Thùng quá hạn phải nhập lý do chậm.</p></li>
+    <li><b>Thông tin kiện hàng</b><p>Không tick thùng thì tự chọn phương án: <b>Giao Admin BH · Giao kế toán nhập kho · Giao KTV SCVP · Tiêu huỷ</b>. Chọn hàng hoá, tình trạng, <b>nhãn hàng (bắt buộc)</b>, <b>số thùng ≥ 1</b>, đơn vị vận chuyển, mã vận chuyển, chi phí, ghi chú. Hàng bảo hành mà KTV chưa tạo thùng → tick <b>"Chưa có mã thùng"</b> (gắn mã sau, xem K4). Tiêu huỷ bắt buộc lý do.</p>
+      <figure><a href="img/k04-nhan-kien-hang.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k04-nhan-kien-hang.jpg" alt="Thông tin kiện hàng" loading="lazy"></a><figcaption><span class="so">1</span> Phương án xử lý. <span class="so">2</span> Nhãn hàng.</figcaption></figure></li>
+    <li><b>Chụp ảnh và bấm Nhận hàng</b><p>Chụp ít nhất 1 ảnh kiện hàng (tối đa 10). Bấm <span class="nut chinh">Nhận hàng</span> ở thanh việc. App tạo phiếu và báo hệ gốc ngay; ảnh tải lên Google Drive sau (lỗi ảnh không mất phiếu). <span class="nut">Làm mới</span> = xoá form để nhận kiện tiếp.</p>
+      <figure><a href="img/k05-nhan-anh.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k05-nhan-anh.jpg" alt="Ảnh và nút Nhận hàng" loading="lazy"></a><figcaption><span class="so">1</span> Khối ảnh (bắt buộc). <span class="so">2</span> Nhận hàng.</figcaption></figure>
+      <figure class="dt"><a href="img/k16-dt-nhan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k16-dt-nhan.jpg" alt="Nhận hàng trên điện thoại" loading="lazy"></a><figcaption>Trên điện thoại: <span class="so">1</span> quét mã, <span class="so">2</span> nút Nhận hàng luôn ở đáy.</figcaption></figure></li>
+  </ol>
+  <table class="bang"><thead><tr><th>Báo lỗi / cảnh báo</th><th>Nghĩa &amp; cách xử lý</th></tr></thead><tbody>
+    <tr><td>Thiếu người gửi / nhãn hàng / số thùng / ảnh</td><td>Điền đủ ô có dấu <span style="color:var(--red)">*</span> rồi bấm lại.</td></tr>
+    <tr><td>Mã đã nằm ở phiếu khác</td><td>Thùng này đã được nhận — mở phiếu cũ để kiểm tra, không tạo trùng.</td></tr>
+    <tr><td>Phiếu tạo xong nhưng <span class="pill p-do">Lỗi cần bổ sung</span></td><td>Hệ gốc từ chối (vd thiếu lý do chậm, Kho chưa có tài khoản bên hệ gốc) → làm K3.</td></tr>
+    <tr><td><span class="pill p-do">Chưa đẩy được</span></td><td>Mạng / hệ gốc chưa trả lời — app tự đẩy lại (5 · 10 · 20 · 40 · 60 phút…); cần gấp thì làm K3.</td></tr>
+  </tbody></table>
+</div>
+
+<div class="card">
+  <h3>K3. Xử lý phiếu lỗi / chưa đẩy được</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho.</div><div><b>When</b> Menu Giao nhận có số đỏ ở "Lỗi cần bổ sung" hoặc "Chưa đẩy được".</div>
+    <div><b>Where</b> Giao nhận › <b>Lỗi cần bổ sung</b> / <b>Chưa đẩy được</b> → mở phiếu.</div>
+    <div><b>What</b> Bổ sung thông tin hệ gốc yêu cầu (lý do chậm, SL thực nhận…) rồi đẩy lại.</div>
+    <div><b>Why</b> Khi chưa báo được, app Bảo hành / app Đặt LK vẫn coi thùng là "chưa về kho".</div><div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Mở danh sách lỗi</b><p>Bấm mục menu có số đỏ → bấm dòng phiếu.</p>
+      <figure><a href="img/k06-loi.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k06-loi.jpg" alt="Danh sách lỗi" loading="lazy"></a><figcaption><span class="so">1</span> Mục menu lọc sẵn. <span class="so">2</span> Phiếu lỗi.</figcaption></figure></li>
+    <li><b>Xem luồng phiếu</b><p>Luồng ngang: mốc xanh = xong, mốc cam = đang xử lý, chấm đỏ = số lỗi. Khối "Bên nhận" ghi rõ lỗi hệ gốc trả về. "▾ Xem chi tiết" mở nhật ký và ảnh.</p>
+      <figure><a href="img/k07-ct-loi.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k07-ct-loi.jpg" alt="Chi tiết phiếu lỗi" loading="lazy"></a><figcaption><span class="so">1</span> Luồng: Kho nhận → Báo hệ gốc (lỗi). <span class="so">2</span> Nút Bổ sung &amp; đẩy lại.</figcaption></figure></li>
+    <li><b>Bổ sung và đẩy lại</b><p>Nhập thông tin còn thiếu → <span class="nut chinh">Đẩy lại</span>. Thông báo "Đã báo hệ gốc" là xong.</p>
+      <figure><a href="img/k08-bo-sung.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k08-bo-sung.jpg" alt="Bổ sung" loading="lazy"></a><figcaption><span class="so">1</span> Tấm bổ sung: lỗi hệ gốc ở trên, ô nhập bên dưới.</figcaption></figure></li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>K4. Gắn mã thùng còn thiếu</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho.</div><div><b>When</b> Phiếu đã nhận với "Chưa có mã thùng", sau khi KTV tạo thùng BH- trên app Bảo hành.</div>
+    <div><b>Where</b> Giao nhận › <b>Thiếu mã thùng</b> → mở phiếu → nút <span class="nut chinh">Gắn mã thùng</span>.</div>
+    <div><b>What</b> Chọn thùng BH- của KTV → khovan gắn vào phiếu và báo app Bảo hành.</div>
+    <div><b>Why</b> Không có mã thùng thì Admin BH không xác nhận được.</div><div><b>How</b> Mở phiếu → Gắn mã thùng → bấm <span class="nut">Gắn</span> cạnh thùng đúng. Không thấy thùng = KTV chưa tạo → nhắc KTV.</div>
+  </div>
+  <figure><a href="img/k09-thieu-ma.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k09-thieu-ma.jpg" alt="Thiếu mã thùng" loading="lazy"></a><figcaption><span class="so">1</span> Mục menu Thiếu mã thùng. <span class="so">2</span> Phiếu cần gắn mã.</figcaption></figure>
+</div>
+
+<div class="card">
+  <h3>K5. Gửi hàng đi (trả bảo hành TR- / xuất linh kiện PXK)</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho (quyền bàn giao).</div><div><b>When</b> Khi app Bảo hành / app Đặt LK đẩy phiếu gửi sang — menu Gửi đi có số "Chờ gửi"; số đỏ "Quá 8h chưa gửi".</div>
+    <div><b>Where</b> Gửi đi › <b>Chờ gửi</b> → mở phiếu.</div>
+    <div><b>What</b> Ghi nhận đã gửi (kèm mã vận đơn, ảnh đóng gói tuỳ chọn) → app gốc tự cập nhật.</div>
+    <div><b>Why</b> Người nhận (KTV / khách) theo dõi được hàng; app gốc không phải nhập lại.</div><div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Mở phiếu chờ gửi</b>
+      <figure><a href="img/k10-gui-di.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k10-gui-di.jpg" alt="Danh sách gửi đi" loading="lazy"></a><figcaption><span class="so">1</span> Chờ gửi. <span class="so">2</span> Phiếu (cột "Đã chờ" đỏ khi quá 8 giờ).</figcaption></figure></li>
+    <li><b>Xem luồng gửi</b><p>Hệ gốc báo → Đóng gói → Gửi → Kết thúc. Thanh việc: <span class="nut chinh">Gửi hàng</span> + Lưu ảnh đóng gói, Kết thúc không gửi / Hàng trừ kho, Đã xử lý trên app gốc, Mở trên app gốc.</p>
+      <figure><a href="img/k11-gui-ct.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k11-gui-ct.jpg" alt="Chi tiết gửi đi" loading="lazy"></a><figcaption><span class="so">1</span> Luồng gửi. <span class="so">2</span> Gửi hàng.</figcaption></figure></li>
+    <li><b>Nhập mã vận đơn và Gửi</b><p>Mã vận đơn <b>bắt buộc</b>; ảnh không bắt buộc. Bấm <span class="nut chinh">Gửi</span>.</p>
+      <figure><a href="img/k12-gui-form.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k12-gui-form.jpg" alt="Form gửi" loading="lazy"></a><figcaption><span class="so">1</span> Tấm gửi hàng.</figcaption></figure></li>
+  </ol>
+  <div class="note">Hệ gốc báo "sai trạng thái" (đã xử lý bên app gốc) → dùng <b>Đã xử lý trên app gốc</b> (bắt buộc ghi chú) để khovan ghi nhận, không gọi lại hệ gốc. <b>Kho xác nhận hộ</b> chỉ dùng khi người nhận không phản hồi — có hộp cảnh báo trước khi ghi.</div>
+</div>
+
+<div class="card">
+  <h3>K6. Đơn hàng &amp; ticket bàn giao phòng ban</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho (tạo ticket, ghi nhận phản hồi), Điều vận (tạo ticket).</div><div><b>When</b> Tra cứu 1 đơn bất kỳ; cần bàn giao hàng cho phòng ban khác.</div>
+    <div><b>Where</b> Cột icon › <b>Đơn hàng</b> → mở đơn.</div>
+    <div><b>What</b> Danh sách 1.000 đơn mới nhất (Enter ở ô tìm để tìm đơn cũ hơn trên máy chủ); chi tiết đơn có luồng, thông tin, người nhận, ticket, ảnh, lịch sử.</div>
+    <div><b>Why</b> 1 chỗ xem mọi đơn (nhận về và gửi đi) và giao việc cho phòng ban có ghi nhận.</div><div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Tìm đơn</b><p>Lọc cột Trạng thái / Khu vực, gõ mã ở ô tìm (Enter = tìm cả đơn cũ trên máy chủ).</p>
+      <figure><a href="img/k13-don-hang.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k13-don-hang.jpg" alt="Danh sách đơn hàng" loading="lazy"></a><figcaption><span class="so">1</span> Công cụ bảng trên thanh trên. <span class="so">2</span> Tiêu đề cột có lọc / sắp xếp.</figcaption></figure></li>
+    <li><b>Mở đơn</b><p>Luồng ngang cho biết đơn đang ở đâu. Nút chính ở thanh việc đổi theo luồng: Xác nhận đã nhận hàng · Gửi hàng · Ghi nhận ticket · Mở trên hệ gốc · Tạo ticket. Nút phụ: Tải ảnh lên Drive, Đóng gói, Kết thúc không gửi, Kho xác nhận hộ, ▾ Xem chi tiết.</p>
+      <figure><a href="img/k14-don-ct.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k14-don-ct.jpg" alt="Chi tiết đơn" loading="lazy"></a><figcaption><span class="so">1</span> Luồng đơn. <span class="so">2</span> Thanh việc.</figcaption></figure></li>
+    <li><b>Tạo ticket bàn giao</b><p>Chọn phòng ban (bắt buộc), phương thức, mã vận đơn, giờ dự kiến giao → <span class="nut chinh">Tạo ticket</span>. Phòng ban phản hồi qua hệ của họ hoặc Kho bấm "Ghi nhận đã xác nhận / từ chối".</p>
+      <figure><a href="img/k15-ticket.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k15-ticket.jpg" alt="Tạo ticket" loading="lazy"></a><figcaption><span class="so">1</span> Tấm tạo ticket.</figcaption></figure></li>
+  </ol>
+</div>
+
+<!-- ============================ KẾ TOÁN ============================ -->
+<h2 id="ketoan"><span class="ic c-kt">🧾</span>Kế toán</h2>
+<div class="card">
+  <div class="luong">
+    <div class="m"><i>1</i><span>Kho nhận hàng<small>phương án "Giao kế toán nhập kho"</small></span></div>
+    <div class="m"><i>2</i><span>Menu "Chờ Kế toán" có số</span></div>
+    <div class="m"><i>3</i><span>Tick phiếu → Xác nhận<small>nhập mã PNK / 3TDO</small></span></div>
+    <div class="m"><i>4</i><span>Phiếu xong</span></div>
+  </div>
+  <div class="w5">
+    <div><b>Who</b> Kế toán.</div><div><b>When</b> Khi Kho nhận hàng NCC / đối tác cần nhập kho kế toán.</div>
+    <div><b>Where</b> Giao nhận › <b>Chờ Kế toán</b>.</div>
+    <div><b>What</b> Xác nhận đã nhập kho (bắt buộc mã phiếu nhập <code>PNK…</code> / <code>3TDO-…</code>) hoặc từ chối (bắt buộc lý do). Làm 1 phiếu hoặc nhiều phiếu cùng lúc.</div>
+    <div><b>Why</b> Khớp hàng thực về kho với chứng từ kế toán; phiếu chờ &gt; 24h hiện cảnh báo.</div><div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Mở "Chờ Kế toán"</b><p>Danh sách chỉ gồm phiếu đang chờ bạn.</p>
+      <figure><a href="img/t01-cho-ke-toan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/t01-cho-ke-toan.jpg" alt="Chờ kế toán" loading="lazy"></a><figcaption><span class="so">1</span> Mục menu. <span class="so">2</span> Phiếu chờ. <span class="so">3</span> Thanh việc: số phiếu chờ.</figcaption></figure></li>
+    <li><b>Tick các phiếu cần xác nhận</b><p>Tick ô đầu dòng (hoặc ô trên tiêu đề để chọn tất cả đang lọc). Thanh việc đổi thành "n phiếu đã chọn" với <span class="nut chinh">Xác nhận</span> và <span class="nut">Từ chối</span>.</p>
+      <figure><a href="img/t02-tick.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/t02-tick.jpg" alt="Tick phiếu" loading="lazy"></a><figcaption><span class="so">1</span> Ô tick. <span class="so">2</span> Xác nhận.</figcaption></figure></li>
+    <li><b>Nhập mã phiếu nhập kho và Xác nhận</b>
+      <figure><a href="img/t03-xac-nhan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/t03-xac-nhan.jpg" alt="Xác nhận" loading="lazy"></a><figcaption><span class="so">1</span> Ô mã PNK / PO (bắt buộc) + ghi chú.</figcaption></figure></li>
+    <li><b>Hoặc xử lý từng phiếu</b><p>Bấm 1 dòng → xem luồng, thông tin hàng → <span class="nut chinh">Xác nhận</span> / <span class="nut">Từ chối</span> ở thanh việc.</p>
+      <figure><a href="img/t04-ct.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/t04-ct.jpg" alt="Chi tiết phiếu" loading="lazy"></a><figcaption><span class="so">1</span> Luồng phiếu (mốc cam = chờ Kế toán). <span class="so">2</span> Thanh việc.</figcaption></figure></li>
+  </ol>
+  <div class="note do">Từ chối bắt buộc ghi lý do — Kho thấy lý do ở khối "Bên nhận" của phiếu.</div>
+</div>
+
+<!-- ============================ SCVP ============================ -->
+<h2 id="scvp"><span class="ic c-scvp">🔧</span>KTV SCVP</h2>
+<div class="card">
+  <div class="luong">
+    <div class="m"><i>1</i><span>Kho nhận máy<small>phương án "Giao KTV SCVP"</small></span></div>
+    <div class="m"><i>2</i><span>Menu "Chờ SCVP"</span></div>
+    <div class="m"><i>3</i><span>Tick → Xác nhận / Từ chối</span></div>
+    <div class="m"><i>4</i><span>Phiếu xong</span></div>
+  </div>
+  <div class="w5">
+    <div><b>Who</b> KTV SCVP.</div><div><b>When</b> Kho bàn giao máy cho SCVP sửa.</div>
+    <div><b>Where</b> Giao nhận › <b>Chờ SCVP</b> (điện thoại: ⊞ › Chờ SCVP).</div>
+    <div><b>What</b> Xác nhận đã nhận máy (ghi chú tuỳ chọn) hoặc từ chối (bắt buộc lý do), 1 hay nhiều phiếu.</div>
+    <div><b>Why</b> Chốt trách nhiệm: máy đã rời Kho sang SCVP.</div>
+    <div><b>How</b> Giống Kế toán: tick phiếu → <span class="nut chinh">Xác nhận</span> → (ghi chú) → Xác nhận. Không cần mã phiếu nhập.</div>
+  </div>
+  <div class="hai">
+    <figure><a href="img/s01-cho-scvp.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/s01-cho-scvp.jpg" alt="Chờ SCVP" loading="lazy"></a><figcaption><span class="so">1</span> Chờ SCVP. <span class="so">2</span> Phiếu. <span class="so">3</span> Thanh việc.</figcaption></figure>
+    <figure class="dt"><a href="img/s02-dt-xac-nhan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/s02-dt-xac-nhan.jpg" alt="SCVP trên điện thoại" loading="lazy"></a><figcaption>Điện thoại: <span class="so">1</span> tick thẻ, <span class="so">2</span> Xác nhận.</figcaption></figure>
+  </div>
+</div>
+
+<!-- ============================ ADMIN ============================ -->
+<h2 id="admin"><span class="ic c-ad">⚙️</span>Quản trị viên</h2>
+<p class="lead">Cài đặt chỉ Quản trị viên thấy. Mọi danh sách là bảng Excel: bấm 1 dòng = tấm thao tác; tick nhiều dòng = làm hàng loạt ở thanh việc; "+ Thêm…" ở thanh việc.</p>
+
+<div class="card">
+  <h3>A1. Duyệt tài khoản &amp; gán vai trò / miền</h3>
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Có người mới đăng nhập (thanh việc báo "n tài khoản chờ gán vai trò").</div>
+    <div><b>Where</b> Cài đặt › <b>Người dùng</b>.</div>
+    <div><b>What</b> Gán vai trò (Kho, Điều vận, Kế toán, KTV SCVP, Xem báo cáo, Quản trị viên), miền (Bắc / Nam / cả 2), vô hiệu hoá / kích hoạt lại.</div>
+    <div><b>Why</b> Người mới không làm được gì tới khi có vai trò; miền quyết định thùng nào hiện ở Nhận hàng và lọc mặc định.</div>
+    <div><b>How</b> Bấm <span class="nut chinh">Xem n chờ duyệt</span> → bấm dòng → chọn Vai trò, Miền (lưu ngay khi chọn). Kho cần có tài khoản Kho cùng email ở app Bảo hành / app Đặt LK để báo được sang 2 app đó.</div>
+  </div>
+  <div class="hai">
+    <figure><a href="img/a01-nguoi-dung.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a01-nguoi-dung.jpg" alt="Người dùng" loading="lazy"></a><figcaption><span class="so">1</span> Tài khoản chờ duyệt. <span class="so">2</span> Lọc nhanh chờ duyệt.</figcaption></figure>
+    <figure><a href="img/a02-gan-vai-tro.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a02-gan-vai-tro.jpg" alt="Gán vai trò" loading="lazy"></a><figcaption><span class="so">1</span> Vai trò / Miền; Vô hiệu hoá ở chân tấm.</figcaption></figure>
+  </div>
+  <div class="note">Đổi vai trò / trạng thái của chính mình có hộp hỏi lại — có thể mất quyền vào Cài đặt.</div>
+</div>
+
+<div class="card">
+  <h3>A2. Kết nối hệ thống</h3>
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Tổng quan / Gửi đi báo kết nối lỗi, hệ gốc "im" quá 24h, hoặc sau khi đổi khoá.</div>
+    <div><b>Where</b> Cài đặt › <b>Kết nối hệ thống</b>.</div>
+    <div><b>What</b> Mỗi hệ (App Bảo hành, App Đặt LK): sức khoẻ 2 chiều, 4 ký tự cuối các khoá, rà soát đêm (00:00) và nút Rà soát ngay.</div>
+    <div><b>Why</b> Kết nối hỏng thì phiếu không báo sang hệ gốc / hệ gốc không đẩy phiếu gửi sang.</div>
+    <div><b>How</b> <span class="nut">Kiểm tra kết nối</span> → xem kết quả; đổi khoá ở kho khoá chung thì <span class="nut">Sửa / dán khoá</span> rồi kiểm tra lại; <span class="nut">Rà soát ngay</span> để đối chiếu đơn tồn với hệ gốc.</div>
+  </div>
+  <figure><a href="img/a03-ket-noi.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a03-ket-noi.jpg" alt="Kết nối hệ thống" loading="lazy"></a><figcaption><span class="so">1</span> Thẻ 1 hệ thống: trạng thái, khoá, rà soát, các nút.</figcaption></figure>
+</div>
+
+<div class="card">
+  <h3>A3. Danh mục: Phòng ban, Đối tác, Người gửi, Nhãn hàng</h3>
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Có đối tác / hãng / người gửi mới, hoặc ngừng dùng.</div>
+    <div><b>Where</b> Cài đặt › Phòng ban / Đối tác / Người gửi / Nhãn hàng.</div>
+    <div><b>What</b> Thêm, bật / tắt, xoá (KTV đồng bộ từ app Đặt LK chỉ bật / tắt). Phòng ban: cấp API key, webhook — khoá chỉ hiện 1 lần.</div>
+    <div><b>Why</b> Các ô chọn ở màn Nhận hàng lấy từ đây; tắt thay vì xoá để giữ lịch sử.</div>
+    <div><b>How</b> <span class="nut chinh">+ Thêm…</span> → nhập tên → Thêm. Bấm dòng → Tắt / Bật / Xoá. Tick nhiều dòng → Tắt (n) / Bật / Xoá hàng loạt.</div>
+  </div>
+  <div class="hai">
+    <figure><a href="img/a04-phong-ban.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a04-phong-ban.jpg" alt="Thêm phòng ban" loading="lazy"></a><figcaption><span class="so">1</span> Tấm thêm phòng ban (mã, tên, mô tả, webhook).</figcaption></figure>
+    <figure><a href="img/a05-doi-tac.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a05-doi-tac.jpg" alt="Đối tác hàng loạt" loading="lazy"></a><figcaption><span class="so">1</span> Tick dòng. <span class="so">2</span> Thanh việc: Tắt / Bật / Xoá hàng loạt.</figcaption></figure>
+    <figure><a href="img/a06-them-dm.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a06-them-dm.jpg" alt="Thêm nhãn hàng" loading="lazy"></a><figcaption><span class="so">1</span> Tấm thêm nhãn hàng.</figcaption></figure>
+  </div>
+  <div class="note do">Lưu khoá API / webhook secret ngay khi tạo — đóng tấm là không xem lại được (chỉ cấp lại khoá mới).</div>
+</div>
+
+<div class="card">
+  <h3>A4. Google Drive (ảnh thùng hàng)</h3>
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Lần đầu cài đặt hoặc khi ảnh không tải lên được.</div>
+    <div><b>Where</b> Cài đặt › <b>Google Drive</b>.</div><div><b>What</b> Uỷ quyền tài khoản Google lưu ảnh; mỗi đơn 1 thư mục con theo mã đơn.</div>
+    <div><b>Why</b> Không kết nối thì Kho chụp ảnh không lưu được.</div><div><b>How</b> <span class="nut chinh">Kết nối tài khoản Google</span> → đồng ý quyền → quay lại thấy "Đã kết nối". Ngắt / đổi tài khoản ở nút phụ.</div>
+  </div>
+  <figure><a href="img/a07-drive.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a07-drive.jpg" alt="Google Drive" loading="lazy"></a><figcaption><span class="so">1</span> Trạng thái. <span class="so">2</span> Kết nối.</figcaption></figure>
+  <div class="note">Báo "Google không trả về refresh token" → vào myaccount.google.com/permissions thu hồi quyền của ứng dụng rồi kết nối lại.</div>
+</div>
+
+<!-- ============================ BÁO CÁO ============================ -->
+<h2 id="baocao"><span class="ic c-bc">📈</span>Báo cáo (mọi vai trò có quyền xem báo cáo)</h2>
+<div class="card">
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên, Kho, Điều vận, Kế toán, SCVP, Xem báo cáo.</div><div><b>When</b> Cuối tuần / cuối tháng, hoặc khi cần số liệu.</div>
+    <div><b>Where</b> Cột icon › <b>Báo cáo</b>.</div>
+    <div><b>What</b> Theo tháng: tổng đơn, thời gian xử lý trung bình, số theo trạng thái (biểu đồ có số), theo phòng ban (số ticket, phản hồi TB), người gửi, đối tác, loại hàng. Tháng đã qua được chốt cố định.</div>
+    <div><b>Why</b> Đo khối lượng và tốc độ xử lý của kho và các phòng ban.</div>
+    <div><b>How</b> Chọn tháng ở thanh trên (điện thoại: hàng viên thuốc) → đọc số; bấm thẻ trạng thái để mở danh sách đơn đó; ↓ Excel ở từng bảng.</div>
+  </div>
+  <div class="hai">
+    <figure><a href="img/b01-bao-cao.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/b01-bao-cao.jpg" alt="Báo cáo" loading="lazy"></a><figcaption><span class="so">1</span> Chọn tháng. <span class="so">2</span> Thẻ số (bấm được). <span class="so">3</span> Biểu đồ trạng thái.</figcaption></figure>
+    <figure class="dt"><a href="img/b02-dt-bao-cao.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/b02-dt-bao-cao.jpg" alt="Báo cáo điện thoại" loading="lazy"></a><figcaption>Điện thoại: <span class="so">1</span> chọn tháng, <span class="so">2</span> thẻ số.</figcaption></figure>
+  </div>
+</div>
+
+<!-- ============================ HỎI ĐÁP ============================ -->
+<h2 id="hoi"><span class="ic c-chung">❓</span>Hỏi đáp nhanh</h2>
+<div class="card">
+  <table class="bang"><thead><tr><th>Tình huống</th><th>Làm gì</th></tr></thead><tbody>
+    <tr><td>Không thấy menu / nút cần dùng</td><td>Vai trò chưa có quyền đó — báo Quản trị viên kiểm tra vai trò ở Cài đặt › Người dùng.</td></tr>
+    <tr><td>Danh sách thiếu phiếu của miền kia</td><td>Bảng đang lọc Khu vực theo miền tài khoản — bấm × ở chip Khu vực, hoặc kiểm tra chọn kỳ (90 ngày / 1 năm / Tất cả).</td></tr>
+    <tr><td>Số trên menu khác số dòng</td><td>Kiểm tra chip đang lọc / ô tìm trên bảng; số menu đếm cùng phạm vi miền với danh sách khi chưa lọc thêm.</td></tr>
+    <tr><td>Gửi đi báo "hệ gốc chưa gửi dữ liệu hơn 24 giờ"</td><td>Danh sách có thể thiếu phiếu — báo Quản trị viên kiểm tra Kết nối hệ thống; tạm thời xử lý trên app gốc.</td></tr>
+    <tr><td>Muốn dữ liệu ra Excel</td><td>↓ Excel trên thanh trên: xuất mọi cột (kể cả cột ẩn), đúng các dòng đang lọc.</td></tr>
+    <tr><td>Muốn lưu bộ lọc hay dùng</td><td>☆ Bộ lọc → Lưu bộ lọc hiện tại → có thể đặt làm mặc định khi mở (lưu trên máy đang dùng).</td></tr>
+    <tr><td>Cài app ra màn hình chính điện thoại</td><td>Biểu tượng ⤓ trên thanh ứng dụng hoặc nút trong tấm Tài khoản (bấm avatar). iPhone: Safari › Chia sẻ › Thêm vào MH chính.</td></tr>
+  </tbody></table>
+</div>
+
+<footer>Kho vận 3T · Hướng dẫn sử dụng v1.031 · 14/12/2026 · Ảnh minh hoạ dùng dữ liệu mẫu.</footer>
+</main>
+</body>
+</html>
