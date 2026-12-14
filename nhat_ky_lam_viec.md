@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — Đợt 2 kế hoạch Thông báo + Thiếu hàng: khovan nhận thiếu hàng + app Đặt LK đẩy / báo trạng thái (chưa phát hành)
+## 2026-12-14 — v1.036: Đợt 2 kế hoạch Thông báo + Thiếu hàng — khovan nhận thiếu hàng + app Đặt LK đẩy / báo trạng thái (app Đặt LK v1.621)
 
 **Yêu cầu nguyên văn:** "tiếp tục" → chốt 3 câu hỏi: "Gộp phần nhận của khovan (Khuyến nghị)", "1 hàm chung đọc trạng thái (Khuyến nghị)", "TLK + THB trước, NTH sau (Khuyến nghị)".
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử (local 2 Worker nối nhau, cấu hình tạm của app Đặt LK không có binding remote — không chạm production):** Kho tiếp nhận TLK qua API → khovan có bản sao đúng trạng thái / miền / ngày dự kiến; THB tiếp nhận → miền MN; phiếu xuất "KTV da nhan" → khovan handed_over + bước + mã vận đơn; TRA- từ chối trước kho → huỷ, sau QC → qc_rejected; bản tin cũ bị bỏ qua; chặn bước không phải của Kho / người không có tài khoản / thiếu lý do. Typecheck 2 bên qua. Dữ liệu thử local 2 bên đã xoá / khôi phục.
 
-**Việc còn dở:** phát hành theo thứ tự khovan (migration 0006) → app Đặt LK (migration 0142, v1.621) khi chủ hệ thống cho phép; Đợt 3 (màn Thiếu hàng + kéo đối chiếu 30 phút + thông báo thiếu hàng mới); NTH qua khovan.
+**Lên bản thật 14/12/2026 (chủ hệ thống "Phát hành luôn", đúng thứ tự):** khovan **v1.036** (tag `v1.036`, Worker `3a678600`, migration `0006_thieu_hang` đã áp; `POST /api/v1/thieu-hang` không khoá trả 401) → app Đặt LK **v1.621** (commit `ee1aa01`, Worker `32c5db58`, migration `0142_khovan_outbox` đã áp — 6 trigger có mặt, hàng đợi rỗng). Lúc phát hành (tối) chưa có thay đổi nào nên khovan chưa nhận bản tin — **chưa xác nhận chạy thật**.
+
+**Việc còn dở:** sáng 15/12 kiểm `thieu_hang` khovan có bản tin + `khovan_outbox` app Đặt LK không ứ đọng + log `[khovanOutbox]`; Đợt 3 (màn Thiếu hàng + kéo đối chiếu 30 phút + thông báo thiếu hàng mới); NTH qua khovan.
 
 ## 2026-12-14 — v1.035: Đợt 1 kế hoạch Thông báo + Thiếu hàng — thông báo đẩy theo vai trò + sửa 5 lỗi đối chiếu
 
