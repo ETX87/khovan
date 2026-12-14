@@ -9,6 +9,7 @@ import { KhungCtx, TamTruot, type CauHinhTren } from "../gd/ThanhTren";
 import { apiGiaoNhan } from "../api/giaoNhan";
 import { apiGuiDi } from "../api/guiDi";
 import InstallAppButton from "./InstallAppButton";
+import { DsTimNhanh, TIM_TOI_THIEU } from "./TimNhanh";
 
 // 14/12/2026: tài liệu hướng dẫn tĩnh /huong-dan/ (frontend/public/huong-dan) — mở đúng phần của vai trò đang đăng nhập
 const HD_VAI: Record<string, string> = { kho: "kho", dieu_van: "kho", ke_toan: "ketoan", scvp: "scvp", admin: "admin", viewer: "baocao" };
@@ -35,10 +36,15 @@ export default function AppShell() {
   const toast = useCallback((s: string) => { setToastTxt(s); clearTimeout(toastT.current); toastT.current = window.setTimeout(() => setToastTxt(null), 2400); }, []);
   const [tam, setTam] = useState<null | "taikhoan" | "luoi">(null);
   const [timMo, setTimMo] = useState(false);
+  // 14/12/2026 tìm nhanh toàn hệ thống (components/TimNhanh): danh sách kết quả xổ dưới ô tìm
+  const [tnMo, setTnMo] = useState(false);
+  const [tnChi, setTnChi] = useState(0);
+  const tnDs = useRef<{ mo: () => void }[]>([]);
+  const datTnDs = useCallback((ds: { mo: () => void }[]) => { tnDs.current = ds; }, []);
   const [c2An, setC2An] = useState<boolean>(() => localStorage.getItem("c2-an") === "1");
   const loc = useLocation();
   const nav = useNavigate();
-  useEffect(() => { setTam(null); setQ(""); setTimMo(false); }, [loc.pathname, loc.search]);
+  useEffect(() => { setTam(null); setQ(""); setTimMo(false); setTnMo(false); }, [loc.pathname, loc.search]);
 
   const coQuyen = (ds?: string[]) => !ds || hasPermission(user, ...ds);
   const canhBao = useQuery({
@@ -146,8 +152,22 @@ export default function AppShell() {
               {!tren?.tabs && <div className="tb-tren" id="tb-tren" />}
               <NutTaiLai />
               <label className="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-                <input placeholder="Tìm mã phiếu / mã thùng / người gửi…" value={q} onChange={(e) => setQ(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && q.trim()) { if (tren?.timEnter) tren.timEnter(q.trim()); else if (!tren) nav(`/giao-nhan?q=${encodeURIComponent(q.trim())}`); } }} />
+                <input placeholder="Tìm mã phiếu / PXK / mã thùng / người gửi…" value={q} aria-autocomplete="list"
+                  onChange={(e) => { setQ(e.target.value); setTnMo(true); setTnChi(0); }} onFocus={() => setTnMo(true)} onBlur={() => setTnMo(false)}
+                  onKeyDown={(e) => {
+                    // ↑ ↓ chọn kết quả tìm nhanh, Enter mở kết quả đang chọn (không có kết quả → hành vi cũ của màn), Esc đóng danh sách
+                    const n = tnDs.current.length;
+                    if (e.key === "ArrowDown" && n) { e.preventDefault(); setTnMo(true); setTnChi((tnChi + 1) % n); }
+                    else if (e.key === "ArrowUp" && n) { e.preventDefault(); setTnChi((tnChi - 1 + n) % n); }
+                    else if (e.key === "Escape") setTnMo(false);
+                    else if (e.key === "Enter" && q.trim()) {
+                      const m = tnMo && q.trim().length >= TIM_TOI_THIEU ? tnDs.current[tnChi] : undefined;
+                      if (m) { m.mo(); setTnMo(false); (e.target as HTMLInputElement).blur(); }
+                      else if (tren?.timEnter) tren.timEnter(q.trim());
+                    }
+                  }} />
+                <DsTimNhanh q={q} mo={tnMo} chiSo={tnChi} setChiSo={setTnChi} onXong={() => { setTnMo(false); (document.activeElement as HTMLElement | null)?.blur?.(); }}
+                  onMuc={datTnDs} />
               </label>
               <button className="sbtn" aria-label="Tìm" onClick={() => setTimMo((v) => !v)}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
               <button className="fbtn" aria-label="Bộ lọc" onClick={() => (tren?.boLoc ? tren.boLoc() : toast("Màn này lọc ngay trên tiêu đề cột của bảng"))}>≡<span>BỘ LỌC</span></button>

@@ -17,11 +17,11 @@ const QUYEN = ["shipments:handover", "shipments:read"];
 export const SLA_GUI_GIO = 8; // B6 / L4 — SLA Kho gửi 8h (tính giờ đồng hồ, chưa trừ ngoài giờ làm việc)
 
 // Điều kiện "đơn gửi đi": tiền tố + nguồn hệ ngoài + không lưu trữ + không phải nhánh nhận hàng trả của app Đặt LK.
-const LA_GUI_DI = `s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0
+export const LA_GUI_DI = `s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0
   AND substr(s.order_code, 1, instr(s.order_code, '-') - 1) IN ('TR', 'PXK', 'PMH', 'PCN', 'PTL')
   AND NOT (json_valid(s.sender_info) AND COALESCE(json_extract(s.sender_info, '$.loai_don'), '') IN ('tra_hang', 'tra_hang_qc'))`;
-const HANH_DONG = `(SELECT group_concat(json_extract(e.data, '$.action'), ',') FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action')`;
-const TRANG_THAI_GUI = `CASE
+export const HANH_DONG = `(SELECT group_concat(json_extract(e.data, '$.action'), ',') FROM shipment_events e WHERE e.shipment_id = s.id AND e.event_type = 'external_action')`;
+export const TRANG_THAI_GUI = `CASE
   WHEN s.box_status = 'pending' THEN 'cho_gui'
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,kho_da_ket_thuc,*' THEN 'ket_thuc'
   WHEN s.box_status = 'handed_over' AND (',' || COALESCE(hd, '') || ',') GLOB '*,ket_thuc_khong_gui,*' THEN 'ket_thuc'

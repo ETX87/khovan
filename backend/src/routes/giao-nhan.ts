@@ -277,7 +277,7 @@ giaoNhan.post("/:id/xac-nhan", async (c) => {
 // ---- Danh sách, chi tiết, cảnh báo ----
 
 // Trạng thái tổng của phiếu (dùng ở danh sách + cảnh báo), thứ tự ưu tiên: lỗi > chưa đẩy được > thiếu mã > chờ xác nhận > từ chối > xong.
-const TRANG_THAI_TONG = `CASE
+export const TRANG_THAI_TONG = `CASE
   WHEN EXISTS (SELECT 1 FROM phieu_lien_ket l WHERE l.shipment_id = s.id AND l.trang_thai_day = 'loi_nghiep_vu') THEN 'loi'
   WHEN EXISTS (SELECT 1 FROM phieu_lien_ket l WHERE l.shipment_id = s.id AND l.trang_thai_day = 'cho_day') THEN 'cho_day'
   WHEN s.thieu_ma_thung = 1 THEN 'thieu_ma'

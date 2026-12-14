@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-14 — Tìm nhanh toàn hệ thống ở ô tìm thanh trên (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "sao đơn này bên linh kiện app đã ấn gửi ktv rồi mà bên kho vận vẫn không có thông tin? "PMH-004305"" → "tìm ở nút tìm kiếm tổng không ra" → duyệt kế hoạch: "Duyệt, làm đi".
+
+**Tra cứu (production, chỉ đọc, được cho phép):** PMH-004305 CÓ trên khovan — app Đặt LK chốt 09:43 (lúc còn tạm dừng đẩy), rà soát 09:54 tạo bổ sung "Chờ gửi", 16:14 Kho bấm "Gửi KTV" trên app Đặt LK → báo về "Đã gửi". Không lỡ dữ liệu. Lỗi thật: ô tìm thanh trên chỉ lọc bảng của màn đang mở (đứng ở Tổng quan / Giao nhận thì không ra phiếu Gửi đi).
+
+**Đã làm:** `GET /api/tim-nhanh?q=` (`routes/tim-nhanh.ts`, ≥ 3 ký tự, tối đa 20, khớp đúng mã lên đầu) tìm trên toàn bộ đơn theo mã phiếu, PXK, mã vận đơn, mã AppSheet, mã gốc liên kết (BH- / TR- / TRA-…), người gửi / nhận; chia nhóm Gửi đi / Giao nhận / Đơn hàng theo đúng điều kiện + trạng thái của từng màn (dùng lại `LA_GUI_DI`, `TRANG_THAI_GUI`, `TRANG_THAI_TONG`), chỉ trả nhóm tài khoản có quyền xem. Frontend `components/TimNhanh.tsx` (theo mẫu bộ khung 3T) xổ danh sách dưới ô tìm; ↑ ↓ chọn, Enter / bấm mở chi tiết, Esc đóng; ô tìm vẫn lọc bảng màn hiện tại.
+
+**Kiểm thử (local, tài khoản test):** API — tìm không phân biệt hoa thường, theo mã gốc BH- ra phiếu Giao nhận kèm trạng thái, khớp đúng mã lên đầu, ký tự `%` `_` không lọt, < 3 ký tự trả rỗng, chưa đăng nhập bị chặn. Giao diện — máy tính: ở Tổng quan gõ "2612000" ra nhóm Gửi đi, ↓ + Enter mở đúng chi tiết Gửi đi; điện thoại 375px: gõ "BH-2612" ra nhóm Giao nhận, chạm mở đúng chi tiết; console sạch. Typecheck backend + frontend qua.
+
+**Việc còn dở:** phát hành khi chủ hệ thống cho phép.
+
 ## 2026-12-14 — v1.032: nút mở Hướng dẫn sử dụng trong app + phát hành tài liệu
 
 **Yêu cầu nguyên văn:** "Thêm nút trong app rồi phát hành"

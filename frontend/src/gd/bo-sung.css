@@ -168,3 +168,8 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd .top{min-width:0}
 .gd .top .seg{flex:none}
 @media (min-width:980px){.gd .top .tb-tren{flex-shrink:1;min-width:0;overflow-x:auto;scrollbar-width:none}}
+/* 14/12/2026 tìm nhanh toàn hệ thống: nhãn trạng thái cạnh mã (components/TimNhanh) */
+.gd .srch .tn-muc b .tn-tt{font-style:normal;font-size:11px;font-weight:600;margin-left:6px;padding:1px 7px;border-radius:99px;background:#f0f0f3;color:var(--ink5)}
+.gd .srch .tn-muc b .tn-tt.ok{background:#e8f7ee;color:#1f8a3b}
+.gd .srch .tn-muc b .tn-tt.cam{background:#fff3e0;color:#c76a00}
+.gd .srch .tn-muc b .tn-tt.red{background:#ffeceb;color:#d70015}

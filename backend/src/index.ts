@@ -18,6 +18,7 @@ import drive from "./routes/drive";
 import reports from "./routes/reports";
 import giaoNhan from "./routes/giao-nhan";
 import guiDi from "./routes/gui-di";
+import timNhanh from "./routes/tim-nhanh";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
@@ -49,6 +50,7 @@ app.route("/api/settings/drive", drive);
 app.route("/api/reports", reports);
 app.route("/api/giao-nhan", giaoNhan); // GĐ1 Giao nhận tại kho (07/12/2026)
 app.route("/api/gui-di", guiDi); // GĐ2 Kho gửi hàng đi (10/12/2026)
+app.route("/api/tim-nhanh", timNhanh); // tìm nhanh toàn hệ thống — ô tìm thanh trên (14/12/2026)
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
