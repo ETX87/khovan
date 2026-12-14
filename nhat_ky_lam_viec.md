@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-14 — Đợt 3 kế hoạch Thông báo + Thiếu hàng: màn Thiếu hàng + kéo đối chiếu + thông báo thiếu hàng mới (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "tiếp tục" (sau khi Đợt 2 lên bản thật).
+
+**Đã làm:** migration `0007_quyen_thieu_hang` (thêm quyền vào mảng hiện có); `lib/thieuHang.ts` (lưu bản tin dùng chung đẩy + kéo, kéo đối chiếu, báo phiếu mới — chỉ phiếu tạo trong 24 giờ, tránh báo dồn phiếu cũ do cron EO bên app LK kích trigger); `routes/thieu-hang.ts` (danh sách, số đếm, chi tiết hỏi thẳng app LK, thao tác bước Kho, kéo / xem kết quả kéo); cron 30 phút; `thongBao.ts` thêm "Thiếu hàng mới" (Kho cùng miền) + "kênh đẩy bỏ sót" (Quản trị viên); frontend: menu Thiếu hàng (5 mục, số đếm, số trên icon cột 1 + nút lưới điện thoại), `pages/ThieuHang/DanhSach.tsx` (BangDemo, lọc mặc định miền), `ChiTiet.tsx` (luồng ngang 4–5 mốc + "▾ Xem chi tiết" nhật ký, thanh việc theo bước, tấm nhập giải trình / ngày / mã tương đương / lý do), 2 thẻ Tổng quan, dòng "Đối chiếu thiếu hàng" ở Kết nối hệ thống.
+
+**Kiểm thử (local khovan ↔ app Đặt LK local, cấu hình tạm không có binding remote):** mở màn kéo lần đầu 23 phiếu (không tính bỏ sót); menu + thanh việc cùng phạm vi miền (sửa lệch "23" vs "1" phát hiện lúc thử); chi tiết TLK hiện EO báo đã về, luồng mốc; Tiếp nhận để trống giải trình → chặn; tài khoản chưa duyệt bên app LK → báo rõ; Tiếp nhận → "Kho đã tiếp nhận", luồng sang Chờ hàng; Hàng đã về → app LK tự duyệt đơn gốc, ticket "Đã kết thúc", 5 mốc xong, số menu về 0; điện thoại 375px thẻ không tràn ngang; bản sao lệch → Admin "Đối chiếu ngay" sửa 1, bỏ sót 1; Kho bấm kéo → 403, Kế toán xem → 403. Typecheck + build qua. Dữ liệu thử khovan local đã xoá. **Lưu ý:** D1 local app Đặt LK còn thay đổi do thử thật luồng (TLK-000012 đóng, đơn DDH-000119 tự duyệt vào phiếu, thêm tài khoản `kho.test@local.test` cờ Kho đã duyệt) — không khôi phục được tự động (chuỗi tự duyệt tạo dữ liệu phiếu).
+
+**Việc còn dở:** phát hành (migration 0007) khi chủ hệ thống cho phép; tài khoản Kho trên khovan phải có cùng email Kho đã duyệt bên app Đặt LK; hướng dẫn sử dụng (`/huong-dan/`) chưa có phần Thiếu hàng; NTH qua khovan.
+
 ## 2026-12-14 — v1.036: Đợt 2 kế hoạch Thông báo + Thiếu hàng — khovan nhận thiếu hàng + app Đặt LK đẩy / báo trạng thái (app Đặt LK v1.621)
 
 **Yêu cầu nguyên văn:** "tiếp tục" → chốt 3 câu hỏi: "Gộp phần nhận của khovan (Khuyến nghị)", "1 hàm chung đọc trạng thái (Khuyến nghị)", "TLK + THB trước, NTH sau (Khuyến nghị)".

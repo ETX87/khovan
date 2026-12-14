@@ -4,6 +4,7 @@ import { api, request } from "../../api/client";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { apiThieuHang } from "../../api/thieuHang";
 
 type HeThong = {
   id: string; code: string; name: string; description: string | null; lookup_url: string | null; lookup_auth_header: string | null;
@@ -91,6 +92,7 @@ export default function ExternalSystemsSettings() {
       </div>
       <div className="card" style={{ marginBottom: 14 }}>
         <RaSoat kq={raSoat.data?.ket_qua ?? null} dang={dangRaSoat} />
+        <KeoThieuHang />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", gap: 14 }}>
         {dsHe.map((h) => { const k = kq[h.id]; const dangChon = chon?.id === h.id; return (
@@ -170,3 +172,21 @@ function RaSoat({ kq, dang }: { kq: KetQuaRaSoat | null; dang?: boolean }) {
     </div>
   );
 }
+
+/** Đối chiếu thiếu hàng với app Đặt LK (Đợt 3, 14/12/2026): cron 30 phút + khi mở màn Thiếu hàng. "Đẩy bỏ sót" > 0 = kênh đẩy app Đặt LK có vấn đề. */
+function KeoThieuHang() {
+  const k = useQuery({ queryKey: ["thieu-hang-keo"], queryFn: apiThieuHang.keo });
+  const kq = k.data?.keo;
+  const loi = !!kq?.loi.length || (kq?.bo_sot ?? 0) > 0;
+  return (
+    <div className={`note${loi ? "" : " blue"}`} style={{ marginTop: 8, fontSize: 12.5 }}>
+      <b>Đối chiếu thiếu hàng với App Đặt LK</b> (tự chạy mỗi 30 phút + khi mở màn Thiếu hàng; chạy ngay: nút ở thanh dưới màn Thiếu hàng){" "}
+      {!kq ? <span>— chưa chạy lần nào.</span> : <>
+        <div>Lần gần nhất {gioVN(kq.luc)} · {kq.nguon === "cron" ? "tự động" : kq.nguon === "mo_man" ? "khi mở màn" : kq.nguon}</div>
+        <div>Xét {kq.xet} · sửa {kq.sua} · thêm {kq.them} · đóng {kq.dong}{kq.bo_sot ? <b style={{ color: "var(--coral-600)" }}> · kênh đẩy bỏ sót {kq.bo_sot}</b> : ""}</div>
+        {kq.loi.map((l, i) => <div key={i} style={{ color: "var(--coral-600)" }}>✗ {l}</div>)}
+      </>}
+    </div>
+  );
+}
+

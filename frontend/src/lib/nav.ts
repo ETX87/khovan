@@ -31,6 +31,17 @@ export const NAV: NavItem[] = [
       { to: "/gui-di", label: "Tất cả", icon: "list", nhom: "Tra cứu" },
     ],
   },
+  {
+    // Đợt 3 (14/12/2026): thiếu hàng TLK / THB của app Đặt LK — Kho xử lý ngay trên khovan. dem = GET /api/thieu-hang/dem.
+    to: "/thieu-hang", label: "Thiếu hàng", icon: "bell", quyen: ["thieu_hang:xem", "thieu_hang:xu_ly"],
+    children: [
+      { to: "/thieu-hang?loc=cho_kho", label: "Chờ Kho xử lý", icon: "clock", dem: "th_cho_kho", mau: "cam", nhom: "Kho làm" },
+      { to: "/thieu-hang?loc=eo_ve", label: "EO báo đã về", icon: "check", dem: "th_eo_ve", mau: "cam" },
+      { to: "/thieu-hang?loc=cho_hang", label: "Đang chờ hàng", icon: "calendar", dem: "th_cho_hang", nhom: "Theo dõi" },
+      { to: "/thieu-hang?loc=dang_mo", label: "Đang mở", icon: "list" },
+      { to: "/thieu-hang", label: "Tất cả", icon: "list", nhom: "Tra cứu" },
+    ],
+  },
   { to: "/shipments", label: "Đơn hàng", icon: "file", quyen: ["shipments:read"] },
   { to: "/reports", label: "Báo cáo", icon: "trend", quyen: ["reports:view"] },
   {

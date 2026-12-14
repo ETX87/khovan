@@ -83,3 +83,21 @@ export async function baoKetNoiLoi(env: Env, tenHe: string, loi: string) {
     title: `Kết nối ${tenHe} đang lỗi`, body: loi.slice(0, 180), url: "/settings/external-systems", tag: `ket-noi-${tenHe}`,
   });
 }
+
+/** Thiếu hàng MỚI chờ Kho (Đợt 3, 14/12/2026) → vai Kho cùng miền → mở chi tiết Thiếu hàng. */
+export async function baoThieuHangMoi(env: Env, d: { loai: string; ma: string; ten: string; so_luong: number | null; ktv: string | null; mien: string | null }) {
+  if (!coCauHinhPush(env)) return;
+  await guiNhieu(env, await nguoiTheoVai(env, ["kho"], d.mien), {
+    title: `Thiếu hàng mới: ${d.ma}`, body: `${d.ten}${d.so_luong ? ` × ${d.so_luong}` : ""}${d.ktv ? ` · ${d.ktv}` : ""}${d.mien ? ` · ${d.mien}` : ""}`,
+    url: `/thieu-hang/${d.loai}/${encodeURIComponent(d.ma)}`, tag: d.ma,
+  });
+}
+
+/** Kéo đối chiếu thấy phiếu mà kênh đẩy app Đặt LK bỏ sót → Quản trị viên (kiểm kênh đẩy / khoá). */
+export async function baoKeoBoSot(env: Env, soPhieu: number) {
+  if (!coCauHinhPush(env)) return;
+  await guiNhieu(env, await nguoiTheoVai(env, ["admin"], null), {
+    title: "Kênh đẩy thiếu hàng bỏ sót phiếu", body: `Lượt kéo đối chiếu vừa vá ${soPhieu} phiếu thiếu hàng app Đặt LK không đẩy sang — kiểm kênh đẩy / khoá.`,
+    url: "/settings/external-systems", tag: "thieu-hang-bo-sot",
+  });
+}

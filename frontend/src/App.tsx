@@ -7,6 +7,8 @@ import GiaoNhanDanhSach from "./pages/GiaoNhan/DanhSach";
 import GiaoNhanChiTiet from "./pages/GiaoNhan/ChiTiet";
 import GuiDiDanhSach from "./pages/GuiDi/DanhSach";
 import GuiDiChiTiet from "./pages/GuiDi/ChiTiet";
+import ThieuHangDanhSach from "./pages/ThieuHang/DanhSach";
+import ThieuHangChiTiet from "./pages/ThieuHang/ChiTiet";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Reports from "./pages/Reports";
@@ -39,6 +41,8 @@ export default function App() {
             <Route path="/giao-nhan/:id" element={<GiaoNhanChiTiet />} />
             <Route path="/gui-di" element={<GuiDiDanhSach />} />
             <Route path="/gui-di/:id" element={<GuiDiChiTiet />} />
+            <Route path="/thieu-hang" element={<ThieuHangDanhSach />} />
+            <Route path="/thieu-hang/:loai/:ma" element={<ThieuHangChiTiet />} />
             <Route path="/shipments" element={<ShipmentList />} />
             {/* 14/12/2026: form "Tiếp nhận thùng hàng" cũ đã thay bằng Giao nhận › Nhận hàng — giữ đường dẫn cũ (bookmark / ?scan=1) chuyển hướng */}
             <Route path="/shipments/receive" element={<Navigate to="/giao-nhan/nhan-hang" replace />} />

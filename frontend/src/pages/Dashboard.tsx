@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { apiGiaoNhan } from "../api/giaoNhan";
+import { apiThieuHang } from "../api/thieuHang";
 import { useAuth, hasPermission } from "../context/AuthContext";
 import { useThanhTren } from "../gd/ThanhTren";
 import { Kpi } from "../gd/Khoi";
@@ -14,6 +15,8 @@ export default function Dashboard() {
   const xem = hasPermission(user, "giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp");
   const cb = useQuery({ queryKey: ["giao-nhan-canh-bao"], queryFn: apiGiaoNhan.canhBao, enabled: xem });
   const d = cb.data;
+  const xemThieu = hasPermission(user, "thieu_hang:xem", "thieu_hang:xu_ly");
+  const th = useQuery({ queryKey: ["thieu-hang-dem"], queryFn: apiThieuHang.dem, enabled: xemThieu });
   return (
     <div className="gd-p">
       {d?.ket_noi_loi.map((k) => (
@@ -30,6 +33,8 @@ export default function Dashboard() {
           <Kpi l="Chờ Kế toán" v={d?.cho_ke_toan ?? "…"} cls={d?.cho_ke_toan ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_ke_toan")} />
           <Kpi l="Chờ SCVP" v={d?.cho_scvp ?? "…"} cls={d?.cho_scvp ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_scvp")} />
           <Kpi l="Chờ xác nhận > 24h" v={d?.cho_qua_24h ?? "…"} cls={d?.cho_qua_24h ? "red" : ""} onClick={() => nav("/giao-nhan")} />
+          {xemThieu && <Kpi l="Thiếu hàng chờ Kho" v={th.data?.th_cho_kho ?? "…"} cls={th.data?.th_cho_kho ? "cam" : ""} onClick={() => nav("/thieu-hang?loc=cho_kho")} />}
+          {xemThieu && <Kpi l="Thiếu hàng — EO báo đã về" v={th.data?.th_eo_ve ?? "…"} cls={th.data?.th_eo_ve ? "cam" : ""} onClick={() => nav("/thieu-hang?loc=eo_ve")} />}
         </div>
       )}
       {hasPermission(user, "giao_nhan:nhan") && (

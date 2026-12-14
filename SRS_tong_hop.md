@@ -33,6 +33,8 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
 | `/gui-di` | Gửi đi (GĐ2) | Bảng Excel phiếu trả BH `TR-` + phiếu xuất LK họ PXK do hệ gốc đẩy sang; lọc nhanh theo menu: Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc; cảnh báo khi hệ gốc im quá 24h |
 | `/gui-di/:id` | Chi tiết gửi đi | Luồng ngang Hệ gốc báo → Đóng gói → Gửi → Kết thúc + "▾ Xem chi tiết" (hàng hoá, nhật ký, ảnh); thanh việc: Gửi (mã vận đơn, ảnh tuỳ chọn), Lưu ảnh, Kết thúc không gửi / Hàng trừ kho, Kho xác nhận hộ, Đã xử lý trên app gốc, Mở trên app gốc |
+| `/thieu-hang` | Thiếu hàng (Đợt 3) | Bảng Excel ticket thiếu LK (TLK) + thiếu hàng bảo hành (THB) của app Đặt LK, lọc mặc định miền tài khoản; menu: Chờ Kho xử lý, EO báo đã về, Đang chờ hàng, Đang mở, Tất cả (90 ngày / Tất cả); mở màn = đối chiếu với app Đặt LK; Admin có "Đối chiếu ngay" |
+| `/thieu-hang/:loai/:ma` | Chi tiết thiếu hàng | Luồng ngang Báo thiếu → Kho tiếp nhận → Chờ hàng / Mua hàng → Hàng đã về (hoặc từ chối) → Kết thúc (TLK) + "▾ Xem chi tiết" (nhật ký app Đặt LK); thanh việc theo bước Kho: Tiếp nhận (giải trình bắt buộc, ngày dự kiến), Đã có hàng (TLK), Hàng đã về (đổi mã LK tương đương tuỳ chọn), Cập nhật ngày dự kiến, Chuyển Mua hàng, Từ chối (lý do bắt buộc), Mở trên app Đặt LK |
 | `/settings/external-systems` | Kết nối hệ thống | Thẻ rà soát đêm (App Bảo hành + App Đặt LK: kết quả gần nhất theo nhóm, admin); mỗi hệ 1 thẻ: sức khoẻ 2 chiều, khoá (4 ký tự cuối). Bấm thẻ để chọn hệ (mặc định thẻ đang lỗi đầu tiên, thẻ chọn có viền màu thương hiệu + nhãn "Đang chọn"); thanh việc đáy thao tác trên hệ đang chọn: chính **Kiểm tra kết nối**, phụ Sửa / dán khoá · Tắt (hỏi xác nhận) / Bật · Rà soát ngay · + Thêm hệ thống (điện thoại: nút chính + ⋯ tấm trượt) |
 | `/` | Tổng quan | Thẻ số theo trạng thái, lọc nhanh |
 | `/shipments` | Đơn hàng | Bảng Excel 1.000 đơn mới nhất (lọc chọn nhiều / sắp xếp trên tiêu đề: Trạng thái, Khu vực mặc định miền tài khoản…); ô tìm thanh trên lọc bảng, Enter = tìm trên máy chủ (đơn cũ hơn); `?status=` (link cũ, từ Báo cáo) mở sẵn lọc Trạng thái |
@@ -79,6 +81,12 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Gửi bắt buộc mã vận đơn; ảnh đóng gói không bắt buộc (G3). Kho xác nhận hộ phải qua hộp cảnh báo.
 - Người thao tác ghi sang hệ gốc giữ cách cũ (G2). Nút Kho trên 2 hệ gốc giữ làm dự phòng (G4); bấm bên đó mà khovan chưa cập nhật → "Đã xử lý trên app gốc" (bắt buộc ghi chú).
 - SLA gửi 8 giờ (B6 / L4), hiện đỏ khi quá.
+
+### 4.8 Thiếu hàng từ app Đặt LK (Đợt 3, chốt 14/12/2026)
+- Quyền: `thieu_hang:xem` (Kho, Điều vận, Xem báo cáo), `thieu_hang:xu_ly` (Kho); Admin cả hai.
+- Kho thao tác ngay trên khovan; khovan gửi sang app Đặt LK bằng đúng email tài khoản đang đăng nhập — tài khoản đó phải là Kho đã duyệt bên app Đặt LK, không thì báo lỗi rõ. App Đặt LK nhận mới cập nhật khovan; chạy đúng luật bên đó (giải trình bắt buộc khi tiếp nhận, lý do bắt buộc khi từ chối, hàng đã về → đơn gốc tự duyệt vào phiếu, từ chối → đơn gốc tự huỷ).
+- Số menu / thẻ Tổng quan = cùng nguồn + phạm vi miền với danh sách. Thông báo đẩy "Thiếu hàng mới" cho Kho cùng miền (phiếu tạo trong 24 giờ). Kéo đối chiếu 30 phút; kênh đẩy bỏ sót → báo Quản trị viên + hiện ở Kết nối hệ thống.
+- Chưa làm: KTV báo nhận thiếu (NTH).
 
 ### 4.7 Thông báo đẩy theo vai trò (chốt 14/12/2026)
 - Mỗi người tự bật trên từng máy ở tấm **Tài khoản** (Bật thông báo / Gửi thử / Tắt trên máy này); sau đăng nhập nhắc 1 lần nếu máy chưa bật ("Để sau" = không nhắc lại trên máy đó). Vai trò Xem báo cáo không được nhắc.
