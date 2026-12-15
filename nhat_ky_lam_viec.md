@@ -14,6 +14,8 @@ CSS `gd/bo-sung.css`: chip lọc 40px, × xoá lọc 34px, Quay lại 40px, phâ
 
 **Kiểm thử (local, 390px, 10 màn):** nút quét 0 chỗ đè; không vượt mép thanh đáy; không chữ < 11px; không tràn ngang; 1440px: nút quét ẩn, thanh đáy giữ nguyên. Typecheck + build.
 
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành v1.049"):** khovan **v1.049** (tag `v1.049`, gồm cả 2 bản sửa icon menu); `/health` = 1.049; tệp CSS đang chạy có nút quét trong thanh đáy, menu không hiệu ứng chuyển nền, mục chọn icon cam đậm.
+
 ---
 
 ## 2026-12-15 — Sửa icon menu mất hình + QC toàn bộ giao diện web / điện thoại
