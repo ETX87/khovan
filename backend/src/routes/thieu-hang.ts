@@ -23,7 +23,7 @@ thieuHang.get("/", requirePermission(...XEM), async (c) => {
   }
   const tatCa = c.req.query("tat_ca") === "1";
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM thieu_hang WHERE loai IN ('TLK', 'THB') ${tatCa ? "" : "AND (dang_mo = 1 OR nhan_luc >= ?)"} ORDER BY dang_mo DESC, COALESCE(ngay_tao_goc, '') DESC LIMIT 5000`
+    `SELECT * FROM thieu_hang WHERE loai IN ('TLK', 'THB', 'NTH') ${tatCa ? "" : "AND (dang_mo = 1 OR nhan_luc >= ?)"} ORDER BY dang_mo DESC, COALESCE(ngay_tao_goc, '') DESC LIMIT 5000`
   ).bind(...(tatCa ? [] : [new Date(Date.now() - 90 * 86400_000).toISOString()])).all();
   return c.json({ phieu: results, keo });
 });
@@ -34,10 +34,11 @@ thieuHang.get("/dem", requirePermission(...XEM), async (c) => {
   const r = await c.env.DB.prepare(
     `SELECT SUM(trang_thai = 'Cho kho xu ly') AS cho_kho,
             SUM(trang_thai IN (SELECT value FROM json_each(?)) ) AS cho_hang,
-            SUM(COALESCE(eo_ve_du, '') NOT IN ('', '[]', 'null')) AS eo_ve
-       FROM thieu_hang WHERE dang_mo = 1 AND loai IN ('TLK', 'THB')${m.sql}`
-  ).bind(JSON.stringify(CHO_HANG), ...m.binds).first<{ cho_kho: number | null; cho_hang: number | null; eo_ve: number | null }>();
-  return c.json({ th_cho_kho: r?.cho_kho ?? 0, th_cho_hang: r?.cho_hang ?? 0, th_eo_ve: r?.eo_ve ?? 0 });
+            SUM(COALESCE(eo_ve_du, '') NOT IN ('', '[]', 'null')) AS eo_ve,
+            SUM(loai = 'NTH') AS nth
+       FROM thieu_hang WHERE dang_mo = 1 AND loai IN ('TLK', 'THB', 'NTH')${m.sql}`
+  ).bind(JSON.stringify(CHO_HANG), ...m.binds).first<{ cho_kho: number | null; cho_hang: number | null; eo_ve: number | null; nth: number | null }>();
+  return c.json({ th_cho_kho: r?.cho_kho ?? 0, th_cho_hang: r?.cho_hang ?? 0, th_eo_ve: r?.eo_ve ?? 0, th_nth: r?.nth ?? 0 });
 });
 
 // GET /keo — kết quả kéo đối chiếu gần nhất (màn Kết nối hệ thống); POST /keo — kéo ngay (Quản trị viên).
@@ -47,13 +48,13 @@ thieuHang.post("/keo", requirePermission("*"), async (c) => c.json({ keo: await 
 // GET /:loai/:ma — chi tiết mới nhất từ app Đặt LK (+ nhật ký); app LK lỗi → bản sao khovan kèm cảnh báo.
 thieuHang.get("/:loai/:ma", requirePermission(...XEM), async (c) => {
   const loai = c.req.param("loai").toUpperCase(), ma = c.req.param("ma").toUpperCase();
-  if (loai !== "TLK" && loai !== "THB") return c.json({ error: "Loại không hợp lệ" }, 400);
-  const r = await goiHeGoc<{ item: BanTin; log: { trang_thai: string; nguoi_xu_ly: string | null; nguoi_ten: string | null; ngay_xu_ly: string; ghi_chu: string | null }[] }>(
+  if (loai !== "TLK" && loai !== "THB" && loai !== "NTH") return c.json({ error: "Loại không hợp lệ" }, 400);
+  const r = await goiHeGoc<{ item: BanTin; log: { trang_thai: string; nguoi_xu_ly: string | null; nguoi_ten: string | null; ngay_xu_ly: string; ghi_chu: string | null }[]; nth?: unknown }>(
     c.env, "linhkien", "GET", `/thieu-hang/${loai}/${encodeURIComponent(ma)}`);
   if (r.ok) {
     await luuBanTin(c.env, [r.data.item], "keo");
     const ban = await c.env.DB.prepare("SELECT * FROM thieu_hang WHERE loai = ? AND ma = ?").bind(loai, ma).first();
-    return c.json({ phieu: ban ?? r.data.item, log: r.data.log, nguon: "he_goc" });
+    return c.json({ phieu: ban ?? r.data.item, log: r.data.log, nth: r.data.nth ?? null, nguon: "he_goc" });
   }
   const ban = await c.env.DB.prepare("SELECT * FROM thieu_hang WHERE loai = ? AND ma = ?").bind(loai, ma).first();
   if (!ban) return c.json({ error: r.status === 404 ? "Không tìm thấy phiếu" : `Không lấy được từ app Đặt LK: ${r.thongBao}` }, r.status === 404 ? 404 : 502);
@@ -63,7 +64,11 @@ thieuHang.get("/:loai/:ma", requirePermission(...XEM), async (c) => {
 // POST /:loai/:ma/thao-tac — bước Kho. TLK: Kho da tiep nhan · Kho da cap nhat · Da co hang · Kho xac nhan hang da ve · Kho tu choi sai TT · Cho mua hang.
 //                                    THB: Kho da tiep nhan · Cho mua hang · Kho xac nhan hang da ve · Kho tu choi.
 const thaoTacSchema = z.object({
-  trang_thai: z.string().min(2).max(40),
+  trang_thai: z.string().min(2).max(40).optional(),
+  // NTH (15/12/2026): Kho kiểm tra "KTV báo nhận thiếu" — từ chối (ghi chú bắt buộc) / xác nhận thiếu (SL thực nhận từng dòng + phương án).
+  hanh_dong: z.enum(["tu_choi", "dong_y"]).optional(),
+  phuong_an: z.enum(["gui_bu", "hoan_tien"]).optional(),
+  dong: z.array(z.object({ dat_don_hang_id: z.string().max(40), so_luong_nhan: z.number().int().min(0) })).max(100).optional(),
   ghi_chu: z.string().max(1000).optional(),
   ngay_du_kien: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   ma_lk_tuong_duong: z.string().max(40).optional(),
@@ -83,6 +88,12 @@ const LOI: Record<string, string> = {
   KHONG_PHAI_LK_TUONG_DUONG: "Mã mới không cùng nhóm linh kiện tương đương với mã đang đặt",
   MA_LK_NOT_FOUND: "Không tìm thấy mã linh kiện mới (hoặc mã đã đổi)",
   INVALID_NGAY: "Ngày dự kiến không hợp lệ",
+  INVALID_STATE: "Phiếu đã sang bước khác — tải lại để xem trạng thái mới",
+  INVALID_HANH_DONG: "Thao tác không hợp lệ",
+  MISSING_PHUONG_AN: "Chọn phương án: gửi bù hàng hoặc hoàn tiền / điều chỉnh SL",
+  SO_LUONG_KHONG_HOP_LE: "Số lượng thực nhận không hợp lệ (0 → SL đã xuất)",
+  KHONG_CO_DONG_THIEU: "Mọi dòng đều nhận đủ — dùng Từ chối nếu KTV báo sai",
+  FORBIDDEN_ROLE: "Tài khoản của bạn bên app Đặt LK chưa có quyền Kho",
 };
 thieuHang.post("/:loai/:ma/thao-tac", requirePermission("thieu_hang:xu_ly"), async (c) => {
   const loai = c.req.param("loai").toUpperCase(), ma = c.req.param("ma").toUpperCase();
@@ -90,7 +101,11 @@ thieuHang.post("/:loai/:ma/thao-tac", requirePermission("thieu_hang:xu_ly"), asy
   if (!b.success) return c.json({ error: "Dữ liệu không hợp lệ" }, 422);
   const user = c.get("user");
   const d = b.data;
-  const r = loai === "TLK"
+  if (loai === "NTH" ? !d.hanh_dong : !d.trang_thai) return c.json({ error: "Thiếu thao tác" }, 422);
+  const r = loai === "NTH"
+    ? await goiHeGoc(c.env, "linhkien", "POST", `/nhan-thieu/${encodeURIComponent(ma)}/kho`, {
+        hanh_dong: d.hanh_dong, ghi_chu: d.ghi_chu, phuong_an: d.phuong_an, dong: d.dong, actor_email: user.email })
+    : loai === "TLK"
     ? await goiHeGoc(c.env, "linhkien", "POST", `/thieu-lk/${encodeURIComponent(ma)}/log`, {
         trang_thai: d.trang_thai, ghi_chu: d.ghi_chu, ngay_du_kien_co_hang: d.ngay_du_kien, ma_lk_tuong_duong: d.ma_lk_tuong_duong, actor_email: user.email })
     : loai === "THB"

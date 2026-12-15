@@ -14,6 +14,7 @@ import { MIEN } from "../../api/guiDi";
 /** Lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /api/thieu-hang/dem. */
 export const LOC_THIEU: Record<string, { l: string; f: (r: PhieuThieu) => boolean }> = {
   cho_kho: { l: "Chờ Kho xử lý", f: (r) => !!r.dang_mo && r.trang_thai === "Cho kho xu ly" },
+  nth: { l: "KTV báo nhận thiếu", f: (r) => !!r.dang_mo && r.loai === "NTH" },
   eo_ve: { l: "EO báo đã về", f: (r) => !!r.dang_mo && coEoVe(r) },
   cho_hang: { l: "Đang chờ hàng", f: (r) => !!r.dang_mo && CHO_HANG.includes(r.trang_thai) },
   dang_mo: { l: "Đang mở", f: (r) => !!r.dang_mo },
@@ -69,7 +70,7 @@ export default function DanhSach() {
 
   // Cùng phạm vi với số menu (GET /dem): miền tài khoản + phiếu chưa rõ miền.
   const trongMien = (r: PhieuThieu) => !user?.mien || !r.mien || r.mien === user.mien;
-  const choKho = (ds.data?.phieu ?? []).filter((r) => LOC_THIEU.cho_kho.f(r) && trongMien(r)).length;
+  const choKho = (ds.data?.phieu ?? []).filter((r) => (LOC_THIEU.cho_kho.f(r) || LOC_THIEU.nth.f(r)) && trongMien(r)).length;
   const keo = ds.data?.keo;
   const laAdmin = hasPermission(user, "*");
 

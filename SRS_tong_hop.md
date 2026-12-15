@@ -86,7 +86,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Quyền: `thieu_hang:xem` (Kho, Điều vận, Xem báo cáo), `thieu_hang:xu_ly` (Kho); Admin cả hai.
 - Kho thao tác ngay trên khovan; khovan gửi sang app Đặt LK bằng đúng email tài khoản đang đăng nhập — tài khoản đó phải là Kho đã duyệt bên app Đặt LK, không thì báo lỗi rõ. App Đặt LK nhận mới cập nhật khovan; chạy đúng luật bên đó (giải trình bắt buộc khi tiếp nhận, lý do bắt buộc khi từ chối, hàng đã về → đơn gốc tự duyệt vào phiếu, từ chối → đơn gốc tự huỷ).
 - Số menu / thẻ Tổng quan = cùng nguồn + phạm vi miền với danh sách. Thông báo đẩy "Thiếu hàng mới" cho Kho cùng miền (phiếu tạo trong 24 giờ). Kéo đối chiếu 30 phút; kênh đẩy bỏ sót → báo Quản trị viên + hiện ở Kết nối hệ thống.
-- Chưa làm: KTV báo nhận thiếu (NTH).
+- KTV báo nhận thiếu (NTH, 15/12/2026): menu riêng; chi tiết có bảng dòng hàng; Kho Xác nhận thiếu (sửa SL thực nhận từng dòng + chọn Gửi bù / Hoàn tiền) hoặc Từ chối (ghi chú bắt buộc). Bước Kế toán vẫn trên app Đặt LK.
 
 ### 4.7 Thông báo đẩy theo vai trò (chốt 14/12/2026)
 - Mỗi người tự bật trên từng máy ở tấm **Tài khoản** (Bật thông báo / Gửi thử / Tắt trên máy này); sau đăng nhập nhắc 1 lần nếu máy chưa bật ("Để sau" = không nhắc lại trên máy đó). Vai trò Xem báo cáo không được nhắc.

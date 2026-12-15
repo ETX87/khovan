@@ -37,6 +37,7 @@ export const NAV: NavItem[] = [
     children: [
       { to: "/thieu-hang?loc=cho_kho", label: "Chờ Kho xử lý", icon: "clock", dem: "th_cho_kho", mau: "cam", nhom: "Kho làm" },
       { to: "/thieu-hang?loc=eo_ve", label: "EO báo đã về", icon: "check", dem: "th_eo_ve", mau: "cam" },
+      { to: "/thieu-hang?loc=nth", label: "KTV báo nhận thiếu", icon: "x", dem: "th_nth", mau: "red" },
       { to: "/thieu-hang?loc=cho_hang", label: "Đang chờ hàng", icon: "calendar", dem: "th_cho_hang", nhom: "Theo dõi" },
       { to: "/thieu-hang?loc=dang_mo", label: "Đang mở", icon: "list" },
       { to: "/thieu-hang", label: "Tất cả", icon: "list", nhom: "Tra cứu" },

@@ -22,6 +22,13 @@ export const TT_THIEU: Record<string, [string, "cam" | "ok" | "red" | ""]> = {
   "Mua hang tu choi": ["Mua hàng từ chối", "red"],
   "Da ket thuc": ["Đã kết thúc", "ok"],
   "Da huy bo": ["Đã huỷ", "red"],
+  // NTH — KTV báo nhận thiếu (15/12/2026)
+  "Cho kho kiem tra": ["Chờ Kho kiểm tra", "cam"],
+  "Cho ke toan": ["Chờ Kế toán", ""],
+  "Da hoan tien": ["Đã hoàn tiền", "ok"],
+  "Da gui bu": ["Đã gửi bù", "ok"],
+  "Da can doi": ["Đã cân đối", "ok"],
+  "Da huy": ["Đã huỷ", "red"],
 };
 
 export type BanTin = {
@@ -75,7 +82,7 @@ export async function luuBanTin(env: Env, items: BanTin[], nguon: "day" | "keo")
 export async function baoPhieuMoi(env: Env, moi: BanTin[]) {
   // Chỉ ticket TẠO trong 24 giờ gần nhất: ticket cũ lần đầu sang khovan (vd cron app LK cập nhật "EO đã về" kích trigger) không phải việc mới.
   const moc = gioVNChuoi(new Date().toISOString(), 24 * 60);
-  const can = moi.filter((i) => i.dang_mo && i.trang_thai === "Cho kho xu ly" && (i.ngay_tao_goc ?? "") >= moc);
+  const can = moi.filter((i) => i.dang_mo && (i.trang_thai === "Cho kho xu ly" || i.trang_thai === "Cho kho kiem tra") && (i.ngay_tao_goc ?? "") >= moc);
   for (const i of can.slice(0, 30)) {
     await baoThieuHangMoi(env, { loai: i.loai, ma: i.ma.trim().toUpperCase(), ten: `${i.ma_lk ?? ""} ${i.ten_lk ?? ""}`.trim(), so_luong: i.so_luong ?? null,
       ktv: i.ktv_ten ?? i.ktv_email ?? null, mien: chuanMien(i.mien) ?? chuanMien(i.khu_vuc_ma) }).catch((e) => console.error("[thongBao]", e));
@@ -115,7 +122,7 @@ export async function keoDoiChieu(env: Env, nguon: "cron" | "mo_man" | string): 
     if (!lanDau) kq.bo_sot += moi.filter(cuRoi).length;
     // Bản khovan còn "mở" mà app LK không còn trả trong tập mở → hỏi chi tiết từng phiếu (tối đa 50 / lượt) để đóng đúng trạng thái.
     const moApp = new Set(items.filter((i) => i.dang_mo).map((i) => `${i.loai}|${i.ma.trim().toUpperCase()}`));
-    const { results: moKv } = await env.DB.prepare("SELECT loai, ma FROM thieu_hang WHERE dang_mo = 1 AND loai IN ('TLK', 'THB')").all<{ loai: string; ma: string }>();
+    const { results: moKv } = await env.DB.prepare("SELECT loai, ma FROM thieu_hang WHERE dang_mo = 1 AND loai IN ('TLK', 'THB', 'NTH')").all<{ loai: string; ma: string }>();
     const lech = moKv.filter((x) => !moApp.has(`${x.loai}|${x.ma}`)).slice(0, 50);
     for (const x of lech) {
       const ct = await goiHeGoc<{ item: BanTin }>(env, "linhkien", "GET", `/thieu-hang/${x.loai}/${encodeURIComponent(x.ma)}`);

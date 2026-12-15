@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — NTH: Kho xử lý "KTV báo nhận thiếu" trên khovan (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "Làm NTH trước".
+
+**Đã làm (khovan):** `lib/thieuHang.ts` nhãn trạng thái NTH, kéo đối chiếu + báo phiếu mới gồm NTH ("Cho kho kiem tra"); `routes/thieu-hang.ts` danh sách / số `th_nth` / chi tiết (kèm dòng, ảnh, phương án) / thao tác NTH (`hanh_dong`, `phuong_an`, `dong[]` → app Đặt LK L5); thông báo "KTV báo nhận thiếu"; frontend: menu "KTV báo nhận thiếu", lọc `?loc=nth`, `ChiTietNthView` (luồng 4 mốc, bảng dòng thiếu, ảnh KTV, tấm Xác nhận thiếu sửa SL + phương án, tấm Từ chối).
+
+**Đã làm (app Đặt LK, repo riêng):** trigger NTH (migration 0143), bản tin NTH, tách `khoXuLyNhanThieu` (logic không đổi — diff 10 dòng), L1 / L2 trả NTH, L5 `POST /nhan-thieu/:id/kho`.
+
+**Kiểm thử (local 2 Worker, không binding remote; D1 local app Đặt LK sao lưu trước, khôi phục sau):** 2 phiếu NTH thử vào khovan qua hàng đợi (số menu 2); Xác nhận thiếu không chọn phương án → chặn; sửa SL dòng 1 về 0 + Gửi bù → app Đặt LK: "Cho ke toan", gui_bu, SL xác nhận 0 / 0, PXK "KTV da nhan", người xử lý = tài khoản Kho; Từ chối thiếu ghi chú → chặn, có ghi chú → "Kho tu choi", PXK giữ "Dang gui KTV" + hạn tự xác nhận +10 ngày; điện thoại 375px không tràn. Typecheck + build qua.
+
+**Việc còn dở:** phát hành: khovan v1.039 trước → app Đặt LK v1.622 (migration 0143) sau; hướng dẫn sử dụng phần Thiếu hàng / Thông báo.
+
 ## 2026-12-15 — v1.038: đổi khoá VAPID khovan — đưa bản gốc vào kho khoá etx87-khoa
 
 **Yêu cầu:** cảnh báo "Mây — kiểm khoá bí mật nhánh ETX87 · 2026-12-15": khovan `VAPID_SERVER_PRIVATE_KEY` có trên Cloudflare nhưng CHƯA có bản gốc trong etx87-khoa ("đưa khoá vào etx87-khoa … lệnh dat-khoa, không cài tay lên Cloudflare") → chủ hệ thống "ok".

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiThieuHang, CHO_HANG, coEoVe, LOAI_THIEU, moTaEoVe, nhanTT, type LogThieu } from "../../api/thieuHang";
+import { apiThieuHang, CHO_HANG, coEoVe, LOAI_THIEU, moTaEoVe, nhanTT, type ChiTietNth, type LogThieu, type PhieuThieu } from "../../api/thieuHang";
 import { useAuth, hasPermission } from "../../context/AuthContext";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
@@ -61,6 +61,7 @@ export default function ChiTiet() {
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải từ app Đặt LK…</div></div>;
   if (!q.data || !p) return <div className="gd-p"><div className="empty">{q.isError ? (q.error as Error).message : "Không tìm thấy phiếu."}</div></div>;
 
+  if (p.loai === "NTH") return <ChiTietNthView p={p} log={q.data.log} nth={q.data.nth ?? null} banSao={q.data.nguon === "ban_sao" ? q.data.loi ?? "lỗi" : null} />;
   const log: LogThieu[] = q.data.log;
   const tt = p.trang_thai;
   const [ttL, ttC] = nhanTT(tt);
@@ -176,3 +177,144 @@ export default function ChiTiet() {
     </div>
   );
 }
+
+/**
+ * CHI TIẾT "KTV BÁO NHẬN THIẾU" (NTH, 15/12/2026): luồng KTV báo → Kho kiểm tra → Kế toán cân đối → Xong + "▾ Xem chi tiết" (nhật ký).
+ * Kho: Xác nhận thiếu (SL thực nhận từng dòng — mặc định = SL KTV báo — + phương án Gửi bù / Hoàn tiền) hoặc Từ chối (ghi chú bắt buộc).
+ * Gửi sang app Đặt LK (cùng hàm Kho bấm trên app đó). Bước Kho KHÔNG đụng tiền — hoàn tiền / tạo đơn gửi bù là việc Kế toán trên app Đặt LK.
+ */
+function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[]; nth: ChiTietNth | null; banSao: string | null }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [moRong, setMoRong] = useState(false);
+  const [form, setForm] = useState<null | "xac_nhan" | "tu_choi">(null);
+  const [ghiChu, setGhiChu] = useState("");
+  const [pa, setPa] = useState<"" | "gui_bu" | "hoan_tien">("");
+  const [sl, setSl] = useState<Record<string, string>>({});
+  const [dangLam, setDangLam] = useState(false);
+  const tt = p.trang_thai;
+  const [ttL, ttC] = nhanTT(tt);
+  const dong = nth?.dong ?? [];
+  const lan = (...ds: string[]) => [...log].reverse().find((l) => ds.includes(l.trang_thai));
+  const ngan = (s?: string | null) => (s ? s.slice(5, 16).replace("-", "/") : undefined);
+  const tuChoi = tt === "Kho tu choi" || tt === "Da huy";
+  const xong = ["Da hoan tien", "Da gui bu", "Da can doi"].includes(tt);
+  const evKho = lan("Kho tu choi", "Cho ke toan");
+  const evKt = lan("Da hoan tien", "Da gui bu", "Da can doi");
+  const moc: MocLuong[] = [
+    { k: "1", l: "KTV báo", tt: "done", ngay: ngan(p.ngay_tao_goc), tip: `${p.ktv_ten ?? p.ktv_email ?? ""} · ${p.ly_do ?? ""}` },
+    { k: "2", l: tuChoi ? ttL : "Kho kiểm tra", tt: tt === "Cho kho kiem tra" ? "cur" : "done", loi: tuChoi ? 1 : 0, ngay: ngan(evKho?.ngay_xu_ly),
+      tip: evKho ? `${evKho.nguoi_ten ?? evKho.nguoi_xu_ly ?? ""} · ${evKho.ghi_chu ?? ""}` : "Kho kiểm tra hàng đã giao / ảnh KTV gửi" },
+    { k: "3", l: "Kế toán cân đối", tt: tt === "Cho ke toan" ? "cur" : xong ? "done" : "", ngay: ngan(evKt?.ngay_xu_ly), tip: "Kế toán cân đối phiếu trên MISA theo SL thực nhận (app Đặt LK)" },
+    { k: "4", l: xong ? ttL : "Xong", tt: xong ? "done" : "", tip: "Hoàn tiền về quỹ KTV / tạo đơn gửi bù — trên app Đặt LK" },
+  ];
+  const quyen = hasPermission(user, "thieu_hang:xu_ly") && !banSao && tt === "Cho kho kiem tra";
+  const phu: ViecPhu[] = [];
+  if (quyen) phu.push({ label: "Từ chối (không thiếu)", onClick: () => { setGhiChu(""); setForm("tu_choi"); }, nguyHiem: true });
+  if (p.work_url) phu.push({ label: "Mở phiếu trên app Đặt LK ↗", onClick: () => window.open(p.work_url!, "_blank", "noopener,noreferrer") });
+  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
+  const moXacNhan = () => { setGhiChu(""); setPa(""); setSl(Object.fromEntries(dong.map((d) => [d.dat_don_hang_id, String(d.so_luong_ktv_bao)]))); setForm("xac_nhan"); };
+
+  async function gui() {
+    if (dangLam) return;
+    let body: Parameters<typeof apiThieuHang.thaoTac>[2];
+    if (form === "tu_choi") {
+      if (!ghiChu.trim()) { toast("Nhập ghi chú kết quả kiểm tra"); return; }
+      body = { hanh_dong: "tu_choi", ghi_chu: ghiChu.trim() };
+    } else {
+      if (!pa) { toast("Chọn phương án: gửi bù hoặc hoàn tiền"); return; }
+      const ds = dong.map((d) => ({ dat_don_hang_id: d.dat_don_hang_id, so_luong_nhan: Number(sl[d.dat_don_hang_id]) }));
+      const sai = ds.find((x, i) => !Number.isInteger(x.so_luong_nhan) || x.so_luong_nhan < 0 || x.so_luong_nhan > dong[i].so_luong_xuat);
+      if (sai) { toast(`SL thực nhận dòng ${sai.dat_don_hang_id} phải từ 0 đến SL đã xuất`); return; }
+      if (ds.every((x, i) => x.so_luong_nhan >= dong[i].so_luong_xuat)) { toast("Mọi dòng đều nhận đủ — dùng Từ chối nếu KTV báo sai"); return; }
+      body = { hanh_dong: "dong_y", phuong_an: pa, dong: ds, ghi_chu: ghiChu.trim() || undefined };
+    }
+    setDangLam(true);
+    try {
+      await apiThieuHang.thaoTac("NTH", p.ma, body);
+      toast(form === "tu_choi" ? "Đã từ chối — KTV xác nhận lại đã nhận hàng" : "Đã xác nhận thiếu — chuyển Kế toán cân đối");
+      setForm(null);
+      ["thieu-hang", "thieu-hang-ds", "thieu-hang-dem"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    } catch (e) { toast((e as Error).message); } finally { setDangLam(false); }
+  }
+
+  return (
+    <div className="gd-p">
+      {banSao && <div className="note" style={{ marginBottom: 10 }}>⚠ Không lấy được bản mới nhất từ app Đặt LK ({banSao}) — đang hiện bản sao, chưa thao tác được.</div>}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>
+          <div className="sp" /><button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+        <LuongMoc ds={moc} />
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
+        <TheHop tieuDe="Thông tin báo nhận thiếu" dong={[
+          ["Mã phiếu", <MaCopy ma={p.ma} />, "big"],
+          ["Phiếu xuất", <MaCopy ma={p.ma_don_goc} dam={false} />],
+          ["KTV", p.ktv_ten ? `${p.ktv_ten}${p.ktv_email ? ` (${p.ktv_email})` : ""}` : p.ktv_email ?? "—"],
+          ["Khu vực", p.mien ? MIEN[p.mien] ?? p.mien : p.khu_vuc_ma ?? "Chưa rõ"],
+          ["Lý do", p.ly_do ?? "—"],
+          ["KTV ghi chú", p.ghi_chu ?? "—"],
+          ["Ngày báo", p.ngay_tao_goc ?? "—"],
+          ...(nth?.phuong_an ? [["Phương án", nth.phuong_an === "gui_bu" ? "Gửi bù hàng" : "Hoàn tiền / điều chỉnh SL"] as [string, string]] : []),
+        ]} />
+        <div className="card" style={{ minWidth: 0, overflowX: "auto" }}>
+          <div className="fhead"><h3>Dòng thiếu</h3><span className="badge">{dong.length}</span></div>
+          <table className="tbl" style={{ width: "100%", fontSize: 13 }}>
+            <thead><tr><th style={{ textAlign: "left" }}>Linh kiện</th><th>Đã xuất</th><th>KTV báo nhận</th><th>Kho xác nhận</th></tr></thead>
+            <tbody>{dong.map((d) => (
+              <tr key={d.dat_don_hang_id}>
+                <td><b>{d.ma_lk}</b> <span className="muted">{d.ten_lk ?? ""}</span><div className="muted" style={{ fontSize: 11.5 }}>{d.dat_don_hang_id}</div></td>
+                <td style={{ textAlign: "center" }}>{d.so_luong_xuat}</td>
+                <td style={{ textAlign: "center", color: d.so_luong_ktv_bao < d.so_luong_xuat ? "var(--coral-600)" : undefined }}>{d.so_luong_ktv_bao}</td>
+                <td style={{ textAlign: "center" }}>{d.so_luong_xac_nhan ?? "—"}</td>
+              </tr>))}
+              {!dong.length && <tr><td colSpan={4} className="muted">{banSao ? "Chưa lấy được dòng từ app Đặt LK" : "Không có dòng"}</td></tr>}</tbody>
+          </table>
+          {nth?.anh?.length ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+            {nth.anh.map((u, i) => <a key={i} className="btn sm" href={u} target="_blank" rel="noopener noreferrer">Ảnh KTV {i + 1}</a>)}</div> : null}
+        </div>
+      </div>
+      {moRong && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="fhead"><h3>Nhật ký (app Đặt LK)</h3><span className="badge">{log.length}</span></div>
+          {log.map((l, i) => (
+            <div key={i} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
+              <span className="muted tnum" style={{ minWidth: 120 }}>{l.ngay_xu_ly}</span>
+              <span style={{ flex: 1 }}><b>{nhanTT(l.trang_thai)[0]}</b>{l.ghi_chu ? ` — ${l.ghi_chu}` : ""}</span>
+              <span className="muted">{l.nguoi_ten ?? l.nguoi_xu_ly ?? ""}</span>
+            </div>))}
+        </div>
+      )}
+      <ThanhViec buoc={ttL} vaiTro="Kho" moTa={quyen ? `KTV báo ${p.ly_do?.toLowerCase() ?? "nhận thiếu"} · ${p.ma_don_goc ?? ""}` : tt === "Cho kho kiem tra" ? "Chỉ Kho thao tác được" : "Kho đã xử lý"}
+        chinh={quyen ? { label: "Xác nhận thiếu", onClick: moXacNhan } : null} phu={phu} />
+      {form && (
+        <TamTruot tieuDe={`${form === "tu_choi" ? "Từ chối báo nhận thiếu" : "Xác nhận thiếu"} — ${p.ma}`} onClose={() => setForm(null)}
+          nutOk={dangLam ? "Đang gửi…" : form === "tu_choi" ? "Từ chối" : "Xác nhận thiếu"} okCls={form === "tu_choi" ? "warn" : "pri"} onOk={gui}>
+          {form === "tu_choi" ? (
+            <><div className="note" style={{ marginBottom: 10 }}>Kho kiểm tra thấy KHÔNG thiếu — phiếu chờ KTV xác nhận lại đã nhận hàng (hạn tự xác nhận thêm 10 ngày).</div>
+              <span className="fl">Kết quả kiểm tra <span className="req">*</span></span>
+              <textarea className="inp" rows={3} value={ghiChu} autoFocus onChange={(e) => setGhiChu(e.target.value)} /></>
+          ) : (
+            <><div className="note blue" style={{ marginBottom: 10 }}>Chốt SL KTV thực nhận từng dòng (mặc định = SL KTV báo) và phương án. Phiếu xuất chuyển "KTV đã nhận", ticket sang Kế toán cân đối — tiền / đơn gửi bù do Kế toán xử lý trên app Đặt LK.</div>
+              {dong.map((d) => (
+                <div key={d.dat_don_hang_id} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 96px", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                  <span style={{ fontSize: 13 }}><b>{d.ma_lk}</b> {d.ten_lk ?? ""}<div className="muted" style={{ fontSize: 12 }}>Đã xuất {d.so_luong_xuat} · KTV báo {d.so_luong_ktv_bao}</div></span>
+                  <input className="inp" type="number" min={0} max={d.so_luong_xuat} value={sl[d.dat_don_hang_id] ?? ""} aria-label={`SL thực nhận ${d.ma_lk}`}
+                    onChange={(e) => setSl({ ...sl, [d.dat_don_hang_id]: e.target.value })} />
+                </div>))}
+              <span className="fl">Phương án <span className="req">*</span></span>
+              <div className="seg" style={{ marginBottom: 10 }}>
+                <button className={pa === "gui_bu" ? "on" : ""} onClick={() => setPa("gui_bu")}>Gửi bù hàng</button>
+                <button className={pa === "hoan_tien" ? "on" : ""} onClick={() => setPa("hoan_tien")}>Hoàn tiền / điều chỉnh SL</button>
+              </div>
+              <span className="fl">Ghi chú</span>
+              <textarea className="inp" rows={2} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></>
+          )}
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>khovan gửi sang app Đặt LK bằng tài khoản <b>{user?.email}</b> — app Đặt LK nhận mới ghi bên khovan.</div>
+        </TamTruot>
+      )}
+    </div>
+  );
+}
+

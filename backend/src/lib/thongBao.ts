@@ -88,7 +88,7 @@ export async function baoKetNoiLoi(env: Env, tenHe: string, loi: string) {
 export async function baoThieuHangMoi(env: Env, d: { loai: string; ma: string; ten: string; so_luong: number | null; ktv: string | null; mien: string | null }) {
   if (!coCauHinhPush(env)) return;
   await guiNhieu(env, await nguoiTheoVai(env, ["kho"], d.mien), {
-    title: `Thiếu hàng mới: ${d.ma}`, body: `${d.ten}${d.so_luong ? ` × ${d.so_luong}` : ""}${d.ktv ? ` · ${d.ktv}` : ""}${d.mien ? ` · ${d.mien}` : ""}`,
+    title: `${d.loai === "NTH" ? "KTV báo nhận thiếu" : "Thiếu hàng mới"}: ${d.ma}`, body: `${d.ten}${d.so_luong ? ` × ${d.so_luong}` : ""}${d.ktv ? ` · ${d.ktv}` : ""}${d.mien ? ` · ${d.mien}` : ""}`,
     url: `/thieu-hang/${d.loai}/${encodeURIComponent(d.ma)}`, tag: d.ma,
   });
 }

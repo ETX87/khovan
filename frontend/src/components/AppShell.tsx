@@ -87,7 +87,7 @@ export default function AppShell() {
   const doiC2 = () => setC2An((v) => { localStorage.setItem("c2-an", v ? "0" : "1"); return !v; });
   const tongViec = (demCua("loi") ?? 0) + (demCua("cho_day") ?? 0) + (demCua("thieu_ma") ?? 0);
   const viecGui = demCua("cho_gui") ?? 0;
-  const viecThieu = hasPermission(user, "thieu_hang:xu_ly") ? demCua("th_cho_kho") ?? 0 : 0;
+  const viecThieu = hasPermission(user, "thieu_hang:xu_ly") ? (demCua("th_cho_kho") ?? 0) + (demCua("th_nth") ?? 0) : 0;
   const uName = user?.name ?? user?.email ?? "—";
 
   const ctx = useMemo(() => ({ datTren: setTren, q, datQ: setQ, datDock, toast }), [q, datDock, toast]);

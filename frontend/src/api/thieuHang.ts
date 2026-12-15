@@ -3,7 +3,7 @@ import { request } from "./client";
 // API màn Thiếu hàng (Đợt 3, 14/12/2026) — backend routes/thieu-hang.ts. Ticket thiếu LK (TLK) + thiếu hàng bảo hành (THB) của app Đặt LK.
 
 export type PhieuThieu = {
-  loai: "TLK" | "THB"; ma: string; ma_lk: string | null; ten_lk: string | null; so_luong: number | null; ktv_email: string | null; ktv_ten: string | null;
+  loai: "TLK" | "THB" | "NTH"; ma: string; ma_lk: string | null; ten_lk: string | null; so_luong: number | null; ktv_email: string | null; ktv_ten: string | null;
   khu_vuc_ma: string | null; mien: string | null; ma_su_co: string | null; ma_don_goc: string | null; trang_thai: string; dang_mo: number;
   ngay_du_kien: string | null; ma_eo: string | null; eo_ve_du: string | null; ly_do: string | null; ghi_chu: string | null; nguoi_xu_ly: string | null;
   work_url: string | null; ngay_tao_goc: string | null; cap_nhat_goc: string | null; doc_luc: string; nhan_luc: string; nguon: string;
@@ -25,9 +25,18 @@ export const TT_THIEU: Record<string, [string, "cam" | "ok" | "red" | ""]> = {
   "Da ket thuc": ["Đã kết thúc", "ok"],
   "Da huy bo": ["Đã huỷ", "red"],
   "Khong con ben he goc": ["Không còn bên app Đặt LK", "red"],
+  // NTH — KTV báo nhận thiếu (15/12/2026)
+  "Cho kho kiem tra": ["Chờ Kho kiểm tra", "cam"],
+  "Cho ke toan": ["Chờ Kế toán", ""],
+  "Da hoan tien": ["Đã hoàn tiền", "ok"],
+  "Da gui bu": ["Đã gửi bù", "ok"],
+  "Da can doi": ["Đã cân đối", "ok"],
+  "Da huy": ["Đã huỷ", "red"],
 };
 export const nhanTT = (t: string) => TT_THIEU[t] ?? [t, ""];
-export const LOAI_THIEU: Record<string, string> = { TLK: "Thiếu LK (đặt hàng)", THB: "Thiếu hàng bảo hành" };
+export const LOAI_THIEU: Record<string, string> = { TLK: "Thiếu LK (đặt hàng)", THB: "Thiếu hàng bảo hành", NTH: "KTV báo nhận thiếu" };
+/** Chi tiết riêng của NTH (app Đặt LK L2): dòng thiếu, ảnh KTV, phương án đã chọn. */
+export type ChiTietNth = { dong: { dat_don_hang_id: string; so_luong_xuat: number; so_luong_ktv_bao: number; so_luong_xac_nhan: number | null; so_tien_thieu: number | null; ma_lk: string; ten_lk: string | null }[]; anh: string[]; phuong_an: string | null; nguoi_bao: string | null };
 export const CHO_HANG = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"];
 /** EO báo đã về: app Đặt LK lưu JSON cảnh báo (rỗng / "[]" = không có). */
 export const coEoVe = (p: Pick<PhieuThieu, "eo_ve_du">) => !!p.eo_ve_du && !["", "[]", "null"].includes(p.eo_ve_du.trim());
@@ -44,10 +53,11 @@ export function moTaEoVe(s: string | null): string {
 export const apiThieuHang = {
   ds: (opt: { keo?: boolean; tatCa?: boolean } = {}) =>
     request<{ phieu: PhieuThieu[]; keo: KetQuaKeo | null }>(`/api/thieu-hang?${opt.keo ? "keo=1&" : ""}${opt.tatCa ? "tat_ca=1" : ""}`),
-  dem: () => request<{ th_cho_kho: number; th_cho_hang: number; th_eo_ve: number }>("/api/thieu-hang/dem"),
+  dem: () => request<{ th_cho_kho: number; th_cho_hang: number; th_eo_ve: number; th_nth: number }>("/api/thieu-hang/dem"),
   chiTiet: (loai: string, ma: string) =>
-    request<{ phieu: PhieuThieu; log: LogThieu[]; nguon: "he_goc" | "ban_sao"; loi?: string }>(`/api/thieu-hang/${encodeURIComponent(loai)}/${encodeURIComponent(ma)}`),
-  thaoTac: (loai: string, ma: string, body: { trang_thai: string; ghi_chu?: string; ngay_du_kien?: string; ma_lk_tuong_duong?: string }) =>
+    request<{ phieu: PhieuThieu; log: LogThieu[]; nth?: ChiTietNth | null; nguon: "he_goc" | "ban_sao"; loi?: string }>(`/api/thieu-hang/${encodeURIComponent(loai)}/${encodeURIComponent(ma)}`),
+  thaoTac: (loai: string, ma: string, body: { trang_thai?: string; ghi_chu?: string; ngay_du_kien?: string; ma_lk_tuong_duong?: string;
+    hanh_dong?: "tu_choi" | "dong_y"; phuong_an?: "gui_bu" | "hoan_tien"; dong?: { dat_don_hang_id: string; so_luong_nhan: number }[] }) =>
     request<{ success: boolean }>(`/api/thieu-hang/${encodeURIComponent(loai)}/${encodeURIComponent(ma)}/thao-tac`, { method: "POST", body: JSON.stringify(body) }),
   keo: () => request<{ keo: KetQuaKeo | null }>("/api/thieu-hang/keo"),
   keoNgay: () => request<{ keo: KetQuaKeo }>("/api/thieu-hang/keo", { method: "POST" }),
