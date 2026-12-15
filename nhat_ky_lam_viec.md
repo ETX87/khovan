@@ -15,7 +15,9 @@
 **Kiểm thử (local 2 Worker, D1 tạm):** typecheck + build cả 2 repo. API: tạo phiếu 2 mã yêu cầu → `inquiry_code` "SC111, LD999"; Kho khác xem → không được sửa, PATCH → 403; người tạo sửa số thùng / ghi chú / mã / đổi phương án Kế toán → SCVP → ticket đổi sang SCVP chờ, nhật ký cũ → mới; PATCH không đổi → `doi` rỗng; sang Tiêu huỷ không lý do → chặn; gỡ ảnh khi chỉ còn ≤ 1 ảnh → chặn. Giao diện: chi tiết đủ 18 ô, link ↗ BH-000458 → `suachua…/BH-000458`; Sửa phiếu → Đối tác → "＋ Thêm đối tác mới" → thêm + chọn, lưu → nhật ký ghi tên đối tác; gõ lại tên không dấu → dùng lại, không thêm bản ghi; Nhận hàng 375px không tràn.
 **Chưa thử được ở local:** tra mã thật (DVBH / Lada chỉ trả lời Worker đã phát hành — local nhận "DVBH không phản hồi", đã đúng nhánh cảnh báo vàng); xem ảnh Drive thật (local không kết nối Drive → hiện ô "mở trên Drive").
 
-**Việc còn dở:** phát hành app Bảo hành (API tra mã) → khovan; sau phát hành kiểm tra 1 mã case + 1 mã Lada thật và ảnh 1 phiếu thật.
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn", đúng thứ tự):** app Bảo hành **v1.237** (commit `155b479`, Worker `22dbfbec`) → khovan **v1.043** (tag `v1.043`, Worker `829729ac`, không migration). `/health` = 1.043; `GET /api/giao-nhan/tra-ma-yc` (khovan) và `/api/partner/kho-action/tra-ma-yeu-cau` (app Bảo hành) có mặt (401 khi chưa đăng nhập / thiếu khoá); tài nguyên giao diện mới trả 200.
+
+**Việc còn dở:** chưa thử trên bản thật bằng tài khoản đăng nhập: tra 1 mã case + 1 mã Lada thật, xem ảnh Drive của 1 phiếu thật, thêm đối tác, sửa phiếu.
 
 ## 2026-12-15 — Nút quét camera cho ô "Mã vận chuyển" (màn Nhận hàng)
 
