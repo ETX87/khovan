@@ -17,6 +17,8 @@
 **Nút quét trên điện thoại:** nút "📷 Quét" (bước 1) và nút quét Mã vận chuyển chỉ hiện khi trình duyệt có `BarcodeDetector` (Chrome Android) → iPhone (Safari / Chrome iPhone), trình duyệt trong Zalo, Firefox… **ẩn nút**. Chủ hệ thống "Cho cài, làm tiếp" → đã sửa `lib/useBarcodeScanner.ts`: có bộ đọc của trình duyệt thì dùng, không có → thư viện `barcode-detector` 3.2.6 (ZXing WASM), tải gói riêng khi bấm quét lần đầu (~16 KB + WASM ~416 KB nén), tệp WASM đóng gói cùng app (không CDN); ZXing đọc mỗi ~200 ms để máy yếu đỡ giật. Nút hiện khi máy có camera. Nút "📷 Quét" bước 1 nay báo lỗi khi chưa cho quyền camera (trước im lặng). Áp cho cả 3 nút quét (bước 1, Mã vận chuyển, Mã case / Lada).
 **Kiểm thử quét (local, trình duyệt KHÔNG có BarcodeDetector như iPhone, cỡ 375px):** 3 nút quét đều hiện; gói thư viện + WASM đã build đọc đúng ảnh Code 128 "BH-001912" (96 ms) và QR (13 ms), WASM tải từ chính khovan; bấm Quét khi camera bị chặn → báo "Chưa cho phép dùng camera…". **Chưa thử** camera thật trên iPhone.
 
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành v1.044"):** khovan **v1.044** (tag `v1.044`, Worker `2448b62a`, không migration). `/health` = 1.044; WASM đọc mã trả 200 `application/wasm`; bản thật ở cỡ 375px trên trình duyệt không có BarcodeDetector: 3 nút quét hiện, gói thư viện đọc đúng mã QR mẫu.
+
 **Việc còn dở:** 20 phiếu đã tạo thiếu ảnh → sau khi phát hành, Kho bổ sung ảnh qua Sửa phiếu (trong 48 giờ; quá hạn nhờ Admin); phát hành bản sửa; thử quét bằng camera thật trên iPhone + Android.
 
 ## 2026-12-15 — Giao nhận: mã case / Lada, sửa phiếu 48h, chọn ảnh từ thư mục, chi tiết đủ thông tin + ảnh, thêm đối tác, link hệ gốc
