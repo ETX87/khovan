@@ -27,8 +27,12 @@ GS đúng khu vực thấy, GS khác không; GS xác nhận → khovan "xong" ng
 khovan "Bị từ chối", đổi phương án sau đó bị chặn; quá hạn → vi phạm bộ phận Giám sát. Ảnh: lỗi (local không Drive) → ô đỏ "✕ Lỗi / Thử lại" + lý do; giả lập tải thành công
 → 25% → 75% → "✓ Đã lưu"; Lưu khi chỉ thêm ảnh → "Đã lưu 1 ảnh mới …" và đóng. Typecheck + build qua.
 
-**Việc còn dở:** phát hành app Đặt LK v1.623 (migration 0144) TRƯỚC → khovan v1.046 (migration 0008); kiểm 1 phiếu thật; khu vực trên app Đặt LK cần có GS chính (chưa có →
-Kho chọn khu vực khác / GS phụ khu vực xử lý).
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn", đúng thứ tự):** app Đặt LK v1.623 (Worker `73fe2043`, migration 0144) → khovan **v1.046** (tag `v1.046`,
+migration 0008, gồm cả thay đổi quyền Sửa phiếu cùng miền của phiên khác). `/health` = 1.046; bản thật: `GET /gs-khu-vuc` trả 19 khu vực (14 có GS chính), nút phương án
+"GS khu vực xác nhận" có ở Nhận hàng, cảnh báo GS = 0.
+
+**Việc còn dở:** khovan mới biết khu vực của 58 KTV (app Đặt LK có 684 KTV có khu vực — đồng bộ KTV chỉ gửi KTV vừa đổi, khovan lưu khu vực từ 07/12) → phần lớn KTV
+chưa hiện sẵn GS, Kho chọn tay cho tới khi đồng bộ lại toàn bộ KTV sang khovan; kiểm 1 phiếu thật; 5 khu vực chưa có GS chính (THUNGAN-MN/MB, Khác MB/MN, Chưa có khu vực).
 
 ## 2026-12-15 — Mở quyền Sửa phiếu 48 giờ cho Kho / Điều vận cùng miền
 
