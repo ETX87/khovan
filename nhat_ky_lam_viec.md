@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-15 — Danh sách 1 dòng cho Đơn hàng + Thiếu hàng
+
+**Yêu cầu nguyên văn:** "Áp cả 2 màn" (sau câu hỏi áp kiểu 1 dòng cho Đơn hàng và Thiếu hàng).
+
+**Đã làm:** `pages/Shipments/List.tsx` — `mDong`: mã đơn (mã phiếu xuất nếu có) · người nhận / gửi · ngày cập nhật, chấm màu theo `box_status` (chờ cam · đã nhận xanh dương · đã bàn giao xanh lá · QC từ chối / hư đỏ · huỷ xám). `pages/ThieuHang/DanhSach.tsx` — mã phiếu · KTV · ngày báo, chấm màu theo trạng thái; rê / đọc màn hình ra tên linh kiện × SL; chip "Đang lọc" về cùng hàng số dòng. `lib/tenGon.ts`: `ngayNganVN` (ngày dạng giờ VN "YYYY-MM-DD HH:MM" của dữ liệu đồng bộ app Đặt LK); `tenNguoi` lấy người trong ngoặc cuối "(trả cho KTV …)" / "(giao …)".
+
+**Kiểm thử:** typecheck; local khổ 375px: Đơn hàng 8 đơn mẫu 8 dòng (tên "Kho SC-BH (trả cho KTV …)" → tên KTV, "Xuất kho PXK… (giao …)" → người nhận), Thiếu hàng 6 phiếu 6 dòng, giờ VN đúng (hôm nay chỉ giờ).
+
+---
+
 ## 2026-12-15 — Danh sách điện thoại 1 dòng / phiếu (Giao nhận, Gửi đi)
 
 **Yêu cầu nguyên văn:** (ảnh danh sách "Chờ SCVP xác nhận" trên iPhone) "thông tin hiện thị trên web rối mắt và trống nhiều quá: tìm skill repo nhiều sao nào tối ưu giao diện cho mobile về tham khảo: 1. Chỉ cần hiện ID, người gửi, ngày gửi trên 1 dòng. 2. Tối ưu lại giao diện hiện thị"

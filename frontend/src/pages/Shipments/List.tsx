@@ -8,10 +8,12 @@ import { useThanhTren } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { MaCopy } from "../../components/MaCopy";
 import { gioVN } from "../GiaoNhan/DanhSach";
-import { locMienMacDinh, tenGon } from "../../lib/tenGon";
+import { locMienMacDinh, tenGon, tenNguoi, ngayNgan } from "../../lib/tenGon";
 
 type DongDon = Shipment & { mien?: string | null };
 const SO_DON = 1000;
+// 15/12/2026: chấm màu trạng thái ở danh sách 1 dòng trên điện thoại (cùng ý nghĩa nhãn BADGE_DON)
+const MAU_DON: Record<string, string> = { pending: "cam", received: "xanh", handed_over: "ok", damaged: "red", cancelled: "", qc_rejected: "red" };
 export const BADGE_DON: Record<string, string> = { pending: "b-warn", received: "b-info", handed_over: "b-ok", damaged: "b-err", cancelled: "", qc_rejected: "b-err" };
 const ttDon = (s: string) => STATUS_LABEL[s as BoxStatus] ?? s;
 
@@ -54,7 +56,9 @@ export default function ShipmentList() {
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="don-hang-ds" cot={cot} dong={dong} tieuDe="Đơn hàng" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
           bam={(r) => nav(`/shipments/${r.id}`)} tenFile="don-hang" anMacDinh={["order_code2", "carrier_name", "sender_name", "po_eo_code", "goods_received_at"]}
-          locMacDinh={locMacDinh} trong={timMayChu ? "Không có đơn nào khớp trên máy chủ" : "Không có đơn hàng nào"} />
+          locMacDinh={locMacDinh} trong={timMayChu ? "Không có đơn nào khớp trên máy chủ" : "Không có đơn hàng nào"}
+          mDong={{ id: (r) => r.export_slip_code || r.order_code, ten: (r) => tenNguoi(tenGon(r.receiver_name ?? r.sender_name)), ngay: (r) => ngayNgan(r.updated_at),
+            mau: (r) => MAU_DON[r.box_status] ?? "", tip: (r) => `${ttDon(r.box_status)} · ${tenGon(r.receiver_name ?? r.sender_name) ?? ""}` }} />
       )}
       {dong.length >= SO_DON && !timMayChu && <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Đang xem {SO_DON.toLocaleString("vi-VN")} đơn mới nhất — gõ mã vào ô tìm rồi Enter để tìm đơn cũ hơn trên máy chủ.</div>}
     </div>

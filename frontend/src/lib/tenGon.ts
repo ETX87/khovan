@@ -16,6 +16,9 @@ export function locMienMacDinh(mien?: string | null, cot = "mien"): Record<strin
 export function tenNguoi(s?: string | null): string {
   const t = String(s ?? "").trim();
   if (!t) return "—";
+  // "Kho SC-BH (trả cho KTV Trần A)" → "Trần A"; "Xuất kho PXK… (giao a@b.vn)" → "a@b.vn" (người nhận thật nằm trong ngoặc cuối)
+  const trongNgoac = /\((?:trả cho(?: KTV)?|giao)\s+([^)]+)\)\s*$/i.exec(t)?.[1]?.trim();
+  if (trongNgoac) return trongNgoac;
   const boMa = t.replace(/^\([^)]*\)\s*/, "");
   const i = boMa.lastIndexOf(" - ");
   return (i > 0 ? boMa.slice(i + 3) : boMa).trim() || t;
@@ -32,4 +35,10 @@ export function ngayNgan(iso?: string | null): string {
   if (d.toISOString().slice(0, 10) === homNay.toISOString().slice(0, 10)) return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
   return d.getUTCFullYear() === namNay ? `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`
     : `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${String(d.getUTCFullYear()).slice(2)}`;
+}
+/** Như ngayNgan nhưng đầu vào là chuỗi giờ VN "YYYY-MM-DD HH:MM[:SS]" (dữ liệu đồng bộ từ app Đặt LK, vd thiếu hàng). */
+export function ngayNganVN(s?: string | null): string {
+  if (!s) return "—";
+  const t = Date.parse(String(s).trim().replace(" ", "T").slice(0, 19) + "Z");
+  return Number.isNaN(t) ? String(s).slice(0, 10) : ngayNgan(new Date(t - 7 * 3600_000).toISOString());
 }

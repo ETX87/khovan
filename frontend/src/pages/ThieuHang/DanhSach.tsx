@@ -7,7 +7,7 @@ import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { useAuth, hasPermission } from "../../context/AuthContext";
-import { locMienMacDinh } from "../../lib/tenGon";
+import { locMienMacDinh, tenNguoi, ngayNganVN } from "../../lib/tenGon";
 import { MaCopy } from "../../components/MaCopy";
 import { MIEN } from "../../api/guiDi";
 
@@ -79,10 +79,12 @@ export default function DanhSach() {
       {keo?.loi.length ? (
         <div className="note" style={{ marginBottom: 10 }}>⚠ Lần đối chiếu gần nhất với app Đặt LK ({gioVN(keo.luc)}) lỗi: {keo.loi.join("; ")} — danh sách có thể chưa mới nhất.</div>
       ) : null}
-      {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC_THIEU[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải… (đối chiếu với app Đặt LK)</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="thieu-hang-ds" cot={cot} dong={dong} tieuDe="Thiếu hàng" khoa={(r) => `${r.loai}-${r.ma}`} soDongTrang={[20, 50, 100, 200]}
           bam={(r) => nav(`/thieu-hang/${r.loai}/${encodeURIComponent(r.ma)}`)} tenFile="thieu-hang"
+          congCu={loc ? <span className="chip">Đang lọc: {LOC_THIEU[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
+          mDong={{ id: (r) => r.ma, ten: (r) => tenNguoi(r.ktv_ten ?? r.ktv_email), ngay: (r) => ngayNganVN(r.ngay_tao_goc),
+            mau: (r) => nhanTT(r.trang_thai)[1], tip: (r) => `${nhanTT(r.trang_thai)[0]} · ${r.ten_lk ?? ""} × ${r.so_luong}` }}
           anMacDinh={["nguoi_xu_ly", "ma_su_co", "ma_don_goc", "ma_eo", "cap_nhat"]} locMacDinh={locMienMacDinh(user?.mien)}
           trong={loc === "cho_kho" ? "Không có phiếu nào chờ Kho xử lý" : "Chưa có phiếu thiếu hàng nào"} />
       )}
