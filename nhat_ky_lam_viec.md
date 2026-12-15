@@ -20,7 +20,9 @@ Chờ KTV nhận"); chốt "Đồng bộ 2 chiều", "Chỉ đánh dấu"; duy�
 báo chưa in → khovan đổi + nhật ký; app Đặt LK đổi cờ → trigger → hàng đợi → khovan "Đã in"; giao diện 390px: menu + số đếm đúng, tick 2 phiếu → "Đã in phiếu" → 1 phiếu sang "Kho đã in",
 phiếu giả không có bên app Bảo hành giữ nguyên. Chiều khovan → app Đặt LK ở local lẫn Worker trùng tên của phiên khác (API app Đặt LK gọi thẳng chạy đúng). Typecheck + build 3 repo.
 
-**Việc còn dở:** phát hành app Bảo hành v1.238 → app Đặt LK v1.624 (migration 0145) → khovan v1.050 (migration 0009); kiểm 1 phiếu thật mỗi hệ.
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn", đúng thứ tự):** app Bảo hành **v1.239** (Worker 4cd3f46d; số 1.238 đã bị phiên khác dùng → tăng 1.239) → app Đặt LK **v1.626** (migration 0145, Worker ece5ad34; 1.624 / 1.625 phiên khác đã dùng) → khovan **v1.050** (tag `v1.050`, migration 0009). `/health` = 1.050. Đưa lại 17 PXK đã in vào hàng đợi app Đặt LK (bản tin lúc migration chạy tới khovan cũ bị bỏ qua). Phiếu trả đã in bên app Bảo hành đồng bộ ở rà soát đêm 00:00.
+
+**Việc còn dở:** kiểm 1 phiếu thật mỗi hệ.
 
 ---
 
