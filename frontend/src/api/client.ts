@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL;
+export const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export type SessionUser = {
   id: string;
@@ -76,6 +76,8 @@ export type Sender = {
   name: string;
   source: "ktv_sync" | "manual";
   external_ref: string | null;
+  /** 15/12/2026: mã khu vực KTV đồng bộ từ app Đặt LK — để hiện sẵn GS khu vực (phương án "GS khu vực xác nhận") */
+  khu_vuc?: string | null;
   active: number;
   created_at: string;
 };

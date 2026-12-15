@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
       { to: "/giao-nhan?loc=thieu_ma", label: "Thiếu mã thùng", icon: "tag", dem: "thieu_ma", mau: "cam", quyen: ["giao_nhan:nhan"] },
       { to: "/giao-nhan?loc=cho_ke_toan", label: "Chờ Kế toán", icon: "check", dem: "cho_ke_toan", mau: "cam", nhom: "Chờ xác nhận" },
       { to: "/giao-nhan?loc=cho_scvp", label: "Chờ SCVP", icon: "check", dem: "cho_scvp", mau: "cam" },
+      { to: "/giao-nhan?loc=cho_gs", label: "Chờ GS khu vực", icon: "check", dem: "cho_gs", mau: "cam" },
       { to: "/giao-nhan", label: "Tất cả phiếu", icon: "list", nhom: "Tra cứu" },
     ],
   },

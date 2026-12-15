@@ -28,6 +28,8 @@ const LOC: Record<string, { l: string; f: (r: PhieuDong) => boolean }> = {
   thieu_ma: { l: "Thiếu mã thùng", f: (r) => r.thieu_ma_thung === 1 },
   cho_ke_toan: { l: "Chờ Kế toán xác nhận", f: (r) => tinhViec(r) && r.phuong_an === "ke_toan_nhap_kho" && r.xac_nhan_tt === "pending" },
   cho_scvp: { l: "Chờ SCVP xác nhận", f: (r) => tinhViec(r) && r.phuong_an === "scvp" && r.xac_nhan_tt === "pending" },
+  // 15/12/2026: GS khu vực xác nhận trên app Đặt LK (cùng điều kiện số đếm cho_gs — mọi phiếu, không giới hạn ngày dùng thật vì chỉ có trên khovan)
+  cho_gs: { l: "Chờ GS khu vực xác nhận", f: (r) => r.phuong_an === "gs_khu_vuc" && r.xac_nhan_tt === "pending" },
   // 15/12/2026: 2 thẻ Tổng quan "Nhận hôm nay", "Chờ xác nhận > 24h" mở đúng danh sách của mình
   hom_nay: { l: "Nhận hôm nay", f: (r) => r.created_at >= mocHomNay() },
   cho_qua_24h: { l: "Chờ Kế toán / SCVP xác nhận quá 24h", f: (r) => tinhViec(r) && (r.phuong_an === "ke_toan_nhap_kho" || r.phuong_an === "scvp")
@@ -77,6 +79,7 @@ export default function DanhSach() {
     { k: "item_condition", l: "Tình trạng", t: "set", v: (r) => TINH_TRANG_NHAN[r.item_condition ?? ""] ?? "" },
     { k: "brand_name", l: "Nhãn hàng", t: "set", v: (r) => r.brand_name ?? "" },
     { k: "so_thung", l: "Số thùng", t: "num", al: "r", v: (r) => r.so_thung ?? 0 },
+    { k: "gs", l: "GS khu vực", t: "set", v: (r) => (r.phuong_an === "gs_khu_vuc" ? [r.gs_khu_vuc_ten, r.gs_ten ?? r.gs_email].filter(Boolean).join(" · ") : "") },
     { k: "inquiry_code", l: "Mã case / Lada", t: "text", v: (r) => r.inquiry_code ?? "" },
     { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "", r: (r) => r.ma_lien_ket ? <span>{r.ma_lien_ket.split(/\s+/).filter(Boolean).map((m, i) => <span key={m}>{i > 0 && " "}<MaHeGoc ma={m} /></span>)}</span> : "" },
     { k: "carrier_name", l: "ĐVVC", t: "set", v: (r) => r.carrier_name ?? "" },

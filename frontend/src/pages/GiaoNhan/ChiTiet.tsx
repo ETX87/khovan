@@ -91,7 +91,7 @@ export default function ChiTiet() {
     if (!p.sender_ma) { setGanMa([]); return; }
     try { const kq = await apiGiaoNhan.viecCuaKtv(p.sender_ma); setGanMa(kq.thung); } catch (e) { toast((e as Error).message); }
   } };
-  // 15/12/2026: sửa phiếu trong 48 giờ (người tạo + Admin) — backend quyết định quyền, giao diện chỉ hiện nút khi được sửa.
+  // 15/12/2026: sửa phiếu trong 48 giờ (Kho / Điều vận cùng miền phiếu + Admin mọi lúc) — backend quyết định quyền, giao diện chỉ hiện nút khi được sửa.
   const suaQ = q.data.sua;
   const conGio = suaQ.den ? Math.max(0, Math.floor((Date.parse(suaQ.den) - Date.now()) / 3600_000)) : 0;
   if (suaQ.duoc) phu.push({ label: `✎ Sửa phiếu${hasPermission(user, "*") && conGio <= 0 ? " (Admin)" : ` (còn ${conGio}h)`}`, onClick: () => setSua(true) });
@@ -160,6 +160,13 @@ export default function ChiTiet() {
           ...lks.map((l): [ReactNode, string, string?] => [<MaHeGoc ma={l.ma_goc} />, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
             l.trang_thai_day === "loi_nghiep_vu" || l.trang_thai_day === "cho_day" ? "red" : l.trang_thai_day === "da_day" ? "grn" : undefined]),
           ...(p.thieu_ma_thung ? [["Mã thùng", "Chưa gắn — cần gắn mã thùng BH- của KTV", "cam"] as [string, string, string]] : []),
+          // 15/12/2026: phương án GS khu vực — GS được giao + trạng thái gửi sang app Đặt LK (GS xác nhận ở đó, SLA 8h làm việc)
+          ...(p.phuong_an === "gs_khu_vuc" ? [
+            ["GS được giao", [p.gs_khu_vuc_ten ?? p.gs_khu_vuc_ma, p.gs_ten ?? p.gs_email].filter(Boolean).join(" · ") || "—"] as [string, string],
+            ["App Đặt LK", p.gs_day === 1
+              ? <a href={`https://linhkien.dichvu3t.workers.dev/?gs_may=${encodeURIComponent(p.order_code)}`} target="_blank" rel="noopener noreferrer">Đã gửi GS — mở trên app Đặt LK ↗</a>
+              : `Chưa gửi được${p.gs_day_loi ? `: ${p.gs_day_loi}` : ""} — tự thử lại 5 phút / lần`, p.gs_day === 1 ? undefined : "cam"] as [string, ReactNode, string?],
+          ] : []),
           ...tickets.map((t): [string, string, string?] => [t.department_name,
             t.response_status === "pending" ? "Chờ xác nhận" : `${t.response_status === "acknowledged" ? "Đã xác nhận" : t.response_status === "rejected" ? "Từ chối" : t.response_status} · ${t.responded_by ?? ""}${t.ma_xac_nhan ? ` · ${t.ma_xac_nhan}` : ""}${t.response_note ? ` — ${t.response_note}` : ""}`,
             t.response_status === "pending" ? "cam" : t.response_status === "rejected" ? "red" : "grn"]),

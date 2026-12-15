@@ -76,7 +76,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - App gốc lỗi / không trả lời: phiếu lưu tạm, tự đẩy lại, báo đỏ (chốt Q6). Không nhận trùng 1 mã thùng ở 2 phiếu.
 - Mã yêu cầu (case SC… / mã Lada): tuỳ chọn, nhập được nhiều mã, tra thông tin qua app Bảo hành; không tìm thấy vẫn lưu (chốt 15/12/2026 "Tuỳ chọn, nhiều mã").
 - Ảnh: chụp bằng camera hoặc chọn từ thư mục (chọn nhiều).
-- Sửa phiếu: người tạo phiếu trong 48 giờ sau khi nhập + Admin mọi lúc; đổi được cả phương án khi chưa gắn thùng hệ gốc và bên nhận chưa xác nhận; ghi nhật ký cũ → mới (chốt 15/12/2026).
+- Sửa phiếu (cả thông tin + ảnh): trong 48 giờ sau khi nhập mọi Nhân viên Kho / Điều vận thuộc miền của phiếu (phiếu trống miền: ai trong Kho cũng sửa) + Admin mọi lúc (mở rộng từ "chỉ người tạo" ngày 15/12/2026); đổi được cả phương án khi chưa gắn thùng hệ gốc và bên nhận chưa xác nhận; ghi nhật ký cũ → mới (chốt 15/12/2026).
 - Chi tiết phiếu: hiện đủ thông tin nhập liệu + ảnh thu nhỏ xem ngay (không cần quyền Drive); mã thùng liên kết có link mở ở hệ gốc (app Bảo hành / app Đặt LK) (15/12/2026).
 - Đối tác thiếu: Kho thêm được đối tác mới vào danh mục ngay lúc nhận / sửa phiếu (chống trùng tên), và bổ sung đối tác cho phiếu đã tạo (chốt "Cả hai", 15/12/2026).
 - Lý do tiêu huỷ: chọn nhanh từ lý do dùng gần đây (mọi tài khoản, 180 ngày) hoặc gõ mới (15/12/2026).

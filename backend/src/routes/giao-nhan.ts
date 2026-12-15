@@ -6,6 +6,7 @@ import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { dsThungDangGui, dsTraChoKho, lyDoChamLinhKien, traMaYeuCau } from "../lib/heGoc";
 import { dayLienKet, sinhMaPhieu } from "../lib/giaoNhan";
 import { taiFileDrive } from "../lib/google";
+import { DEPT_GS, dayYeuCauGs, dsKhuVucGs, huyYeuCauGs } from "../lib/gsKhuVuc";
 import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
@@ -15,17 +16,33 @@ import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 //   ke_toan_nhap_kho → Kế toán xác nhận trên khovan (mã PNK / 3TDO)      (chốt Q7)
 //   scvp             → KTV SCVP xác nhận trên khovan                     (chốt Q7)
 //   tieu_huy         → chỉ ghi nhận, bắt buộc ảnh + lý do, không duyệt   (chốt Q7)
+//   gs_khu_vuc       → GS khu vực xác nhận trên app Đặt LK, SLA 8h làm việc (15/12/2026, lib/gsKhuVuc.ts)
 // Ngày khovan bắt đầu dùng thật cho Giao nhận (07/12/2026 00:00 giờ VN) — phiếu AppSheet từ mốc này tính vào số việc (Tổng quan, menu).
 export const MOC_DUNG_THAT = "2026-12-06T17:00:00.000Z";
 const giaoNhan = new Hono<AppEnv>();
 giaoNhan.use("*", requireAuth);
 
-const PHUONG_AN = ["admin_bh", "tra_hang", "ke_toan_nhap_kho", "scvp", "tieu_huy"] as const;
+const PHUONG_AN = ["admin_bh", "tra_hang", "ke_toan_nhap_kho", "scvp", "tieu_huy", "gs_khu_vuc"] as const;
 const DEPT_THEO_PA: Record<string, string | undefined> = {
   admin_bh: "dept_admin_bh",
   ke_toan_nhap_kho: "dept_ke_toan",
   scvp: "dept_scvp",
+  gs_khu_vuc: DEPT_GS,
 };
+
+// 15/12/2026: GS khu vực được giao (phương án gs_khu_vuc) — mặc định GS chính khu vực của KTV, không có thì Kho chọn.
+const gsSchema = z.object({
+  khu_vuc_ma: z.string().max(50).nullish(),
+  khu_vuc_ten: z.string().max(200).nullish(),
+  email_gs: z.string().max(200).nullish(),
+  gs_ten: z.string().max(200).nullish(),
+}).refine((g) => !!(g.khu_vuc_ma?.trim() || g.email_gs?.trim()), { message: "Chọn khu vực / GS" });
+
+// GET /gs-khu-vuc — danh sách khu vực + GS chính từ app Đặt LK (Kho chọn khi KTV chưa có khu vực / người gửi không phải KTV).
+giaoNhan.get("/gs-khu-vuc", requirePermission("giao_nhan:nhan"), async (c) => {
+  const kq = await dsKhuVucGs(c.env);
+  return c.json({ khu_vuc: kq.ok ? kq.data.khu_vuc : [], loi: kq.ok ? null : kq.thongBao });
+});
 
 // ---- Tra cứu ----
 
@@ -150,6 +167,7 @@ const taoSchema = z.object({
   thieu_ma_thung: z.boolean().optional(),
   lien_ket: z.array(lienKetSchema).max(50).default([]),
   ma_yeu_cau: maYcSchema.optional(),
+  gs: gsSchema.optional(),
 });
 
 async function kiemTrung(db: D1Database, maGoc: string[], boQuaShipment?: string) {
@@ -205,6 +223,7 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
   if (b.phuong_an !== "admin_bh" && coBH) return c.json({ error: "Thùng BH- chỉ dùng với phương án Giao Admin BH" }, 422);
   if (b.phuong_an !== "tra_hang" && coTra) return c.json({ error: "Thùng TRA- chỉ dùng với phương án Trả hàng" }, 422);
   if (b.phuong_an === "tieu_huy" && !b.ly_do_tieu_huy?.trim()) return c.json({ error: "Tiêu huỷ: bắt buộc nhập lý do" }, 422);
+  if (b.phuong_an === "gs_khu_vuc" && !b.gs) return c.json({ error: "GS khu vực xác nhận: chọn khu vực / GS" }, 422);
 
   const trung = await kiemTrung(c.env.DB, b.lien_ket.map((l) => l.ma_goc.trim().toUpperCase()));
   if (trung) return c.json({ error: `Mã ${trung.ma_goc} đã được nhận ở phiếu ${trung.order_code}` }, 409);
@@ -218,14 +237,18 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
        id, order_code, source_type, sender_name, sender_ma, sender_email, partner_id, brand_id, goods_type, item_condition,
        loai_doi_tuong, so_thung, phuong_an, theo_doi_xac, mien, thieu_ma_thung, ly_do_tieu_huy,
        carrier_name, tracking_code, shipping_cost, po_eo_code, note,
-       info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at, inquiry_code, raw_payload
-     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?)`
+       info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at, inquiry_code, raw_payload,
+       gs_khu_vuc_ma, gs_khu_vuc_ten, gs_email, gs_ten, gs_day
+     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     id, maPhieu, b.sender_name.trim(), b.sender_ma ?? null, b.sender_email?.toLowerCase() ?? null, b.partner_id ?? null, b.brand_id,
     b.goods_type, b.item_condition, b.loai_doi_tuong, b.so_thung, b.phuong_an, b.theo_doi_xac ? 1 : 0, b.mien ?? user.mien ?? null,
     thieuMa, b.ly_do_tieu_huy?.trim() || null, b.carrier_name ?? null, b.tracking_code?.trim() || null, b.shipping_cost ?? null,
     b.po_eo_code?.trim() || null, b.note?.trim() || null, now, now, user.id, now, now,
-    chuoiMaYc(b.ma_yeu_cau ?? []), b.ma_yeu_cau?.length ? JSON.stringify({ ma_yeu_cau: b.ma_yeu_cau }) : null
+    chuoiMaYc(b.ma_yeu_cau ?? []), b.ma_yeu_cau?.length ? JSON.stringify({ ma_yeu_cau: b.ma_yeu_cau }) : null,
+    ...(b.phuong_an === "gs_khu_vuc" && b.gs
+      ? [b.gs.khu_vuc_ma?.trim() || null, b.gs.khu_vuc_ten?.trim() || null, b.gs.email_gs?.trim().toLowerCase() || null, b.gs.gs_ten?.trim() || null, 0]
+      : [null, null, null, null, null])
   ).run();
 
   const dept = DEPT_THEO_PA[b.phuong_an];
@@ -236,6 +259,8 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
     ).bind(nanoid(), id, dept, user.id, now, now).run();
     chayNen(c.executionCtx, baoChoXacNhan(c.env, { id, order_code: maPhieu, mien: b.mien ?? user.mien ?? null, dept, sender_name: b.sender_name.trim() }));
   }
+  // GS khu vực: đẩy ngay sang app Đặt LK (lỗi → cron 5 phút đẩy lại). Chạy nền — ảnh còn đang tải lên sau, GS xem ảnh mới nhất qua khovan.
+  if (b.phuong_an === "gs_khu_vuc") chayNen(c.executionCtx, dayYeuCauGs(c.env, id).then(() => undefined));
   await c.env.DB.prepare(
     "INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'received', ?, ?, ?)"
   ).bind(nanoid(), id, user.id, JSON.stringify({ note: "Kho nhận hàng (Giao nhận tại kho)", phuong_an: b.phuong_an, so_lien_ket: b.lien_ket.length }), now).run();
@@ -345,7 +370,7 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
   const { results } = await c.env.DB.prepare(
     `SELECT s.id, s.order_code, s.source_type, s.appsheet_id, s.created_at, s.loai_doi_tuong, s.sender_name, s.sender_ma, s.goods_type, s.item_condition,
             b.name AS brand_name, s.so_thung, s.phuong_an, s.theo_doi_xac, s.mien, s.carrier_name, s.tracking_code, s.shipping_cost, s.note,
-            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email,
+            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, s.gs_khu_vuc_ten, s.gs_ten, s.gs_email, s.gs_day, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email,
             (SELECT group_concat(l.ma_goc, ' ') FROM phieu_lien_ket l WHERE l.shipment_id = s.id) AS ma_lien_ket,
             (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh,
             t.response_status AS xac_nhan_tt, t.ma_xac_nhan, t.responded_by AS xac_nhan_boi, t.responded_at AS xac_nhan_luc, t.response_note AS xac_nhan_ghi_chu,
@@ -380,10 +405,13 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
        (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id = 'dept_ke_toan' AND t.response_status = 'pending'${M}) AS cho_ke_toan,
        (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id = 'dept_scvp' AND t.response_status = 'pending'${M}) AS cho_scvp,
        (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.response_status = 'pending' AND t.created_at < ?${M}) AS cho_qua_24h,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE t.department_id = '${DEPT_GS}' AND t.response_status = 'pending'${M}) AS cho_gs,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE t.department_id = '${DEPT_GS}' AND t.response_status = 'pending' AND t.created_at < ?${M}) AS cho_gs_qua_8h,
+       (SELECT COUNT(*) FROM shipments s WHERE s.phuong_an = 'gs_khu_vuc' AND s.gs_day = 0${M}) AS gs_chua_day,
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type IN ('giao_nhan', 'appsheet') AND s.created_at >= ?${M}) AS hom_nay,
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'BH-%'${M}) AS dang_ve_bh,
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'TRA-%'${M}) AS dang_ve_tra`
-  ).bind(moc24h, homNay).first<Record<string, number>>();
+  ).bind(moc24h, new Date(Date.now() - 8 * 3600_000).toISOString(), homNay).first<Record<string, number>>();
   const ketNoi = await c.env.DB.prepare(
     "SELECT code, name, last_outbound_ok_at, last_outbound_err, last_outbound_err_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_outbound_ok_at: string | null; last_outbound_err: string | null; last_outbound_err_at: string | null }>();
@@ -396,12 +424,15 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
 export const GIO_SUA = 48;
 type PhieuSua = { id: string; order_code: string; source_type: string; created_at: string; goods_received_by: string | null; phuong_an: string | null; mien: string | null; sender_name: string | null; raw_payload: string | null } & Record<string, unknown>;
 
-/** Quyền sửa: phiếu tạo trên khovan; Admin mọi lúc; người tạo trong 48 giờ. */
-function quyenSua(user: { id: string; permissions: string[] }, s: PhieuSua): { duoc: boolean; den: string | null; ly_do?: string } {
+/** Quyền sửa: phiếu tạo trên khovan; Admin mọi lúc; trong 48 giờ: mọi người có quyền Nhận hàng (Kho, Điều vận) thuộc miền của phiếu
+ *  (15/12/2026 — chủ hệ thống: "mở quyền sửa … cho tất cả nhân viên kho vận + kho tại khu vực họ có quyền"; chốt "Sửa cả phiếu + ảnh",
+ *  phiếu trống miền "Ai trong Kho cũng sửa"). Người dùng không gắn miền = cả 2 miền. */
+function quyenSua(user: { id: string; permissions: string[]; mien?: string | null }, s: PhieuSua): { duoc: boolean; den: string | null; ly_do?: string } {
   if (s.source_type !== "giao_nhan") return { duoc: false, den: null, ly_do: "Phiếu chuyển từ AppSheet không sửa được" };
   const den = new Date(new Date(s.created_at).getTime() + GIO_SUA * 3600_000).toISOString();
   if (user.permissions.includes("*")) return { duoc: true, den };
-  if (s.goods_received_by !== user.id) return { duoc: false, den, ly_do: "Chỉ người tạo phiếu (hoặc Admin) được sửa" };
+  if (!user.permissions.includes("giao_nhan:nhan")) return { duoc: false, den, ly_do: "Chỉ Kho / Điều vận (hoặc Admin) được sửa" };
+  if (user.mien && s.mien && s.mien !== user.mien) return { duoc: false, den, ly_do: `Phiếu thuộc miền ${s.mien} — chỉ Kho miền ${s.mien} (hoặc Admin) được sửa` };
   if (Date.now() > Date.parse(den)) return { duoc: false, den, ly_do: `Đã quá ${GIO_SUA} giờ kể từ lúc nhập — nhờ Admin sửa` };
   return { duoc: true, den };
 }
@@ -424,7 +455,8 @@ const suaSchema = z.object({
   note: z.string().max(2000).nullable().optional(),
   ly_do_tieu_huy: z.string().max(1000).nullable().optional(),
   ma_yeu_cau: maYcSchema.optional(),
-  phuong_an: z.enum(["admin_bh", "ke_toan_nhap_kho", "scvp", "tieu_huy"]).optional(),
+  phuong_an: z.enum(["admin_bh", "ke_toan_nhap_kho", "scvp", "tieu_huy", "gs_khu_vuc"]).optional(),
+  gs: gsSchema.optional(),
 });
 const COT_SUA = ["loai_doi_tuong", "sender_name", "sender_ma", "sender_email", "partner_id", "goods_type", "item_condition", "brand_id", "so_thung",
   "theo_doi_xac", "carrier_name", "tracking_code", "shipping_cost", "po_eo_code", "note", "ly_do_tieu_huy"] as const;
@@ -475,6 +507,21 @@ giaoNhan.patch("/:id", requirePermission("giao_nhan:nhan"), async (c) => {
     }
   }
 
+  // GS khu vực (15/12/2026): đổi khu vực / GS được giao — áp khi phương án sau sửa là gs_khu_vuc.
+  const paSau = b.phuong_an ?? s.phuong_an;
+  if (paSau === "gs_khu_vuc" && b.gs) {
+    const moi = { ma: b.gs.khu_vuc_ma?.trim() || null, ten: b.gs.khu_vuc_ten?.trim() || null, email: b.gs.email_gs?.trim().toLowerCase() || null, gsTen: b.gs.gs_ten?.trim() || null };
+    if ((s.gs_khu_vuc_ma ?? null) !== moi.ma || (s.gs_email ?? null) !== moi.email) {
+      const daXnGs = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM handover_tickets WHERE shipment_id = ? AND department_id = ? AND response_status != 'pending'").bind(id, DEPT_GS).first<{ n: number }>();
+      if ((daXnGs?.n ?? 0) > 0) return c.json({ error: "GS đã xác nhận / từ chối — không đổi được GS" }, 409);
+      doi.gs = [[s.gs_khu_vuc_ten ?? s.gs_khu_vuc_ma, s.gs_ten ?? s.gs_email].filter(Boolean).join(" · ") || null, [moi.ten ?? moi.ma, moi.gsTen ?? moi.email].filter(Boolean).join(" · ")];
+      sets.push("gs_khu_vuc_ma = ?", "gs_khu_vuc_ten = ?", "gs_email = ?", "gs_ten = ?", "gs_day = 0"); vals.push(moi.ma, moi.ten, moi.email, moi.gsTen);
+    }
+  }
+  if (b.phuong_an === "gs_khu_vuc" && s.phuong_an !== "gs_khu_vuc" && !b.gs && !s.gs_khu_vuc_ma && !s.gs_email) {
+    return c.json({ error: "GS khu vực xác nhận: chọn khu vực / GS" }, 422);
+  }
+
   // Đổi phương án
   const stmts: D1PreparedStatement[] = [];
   let deptMoi: string | undefined;
@@ -485,6 +532,13 @@ giaoNhan.patch("/:id", requirePermission("giao_nhan:nhan"), async (c) => {
     if ((daXn?.n ?? 0) > 0) return c.json({ error: "Bên nhận đã xác nhận / từ chối — không đổi được phương án" }, 409);
     const lyDoHuy = b.ly_do_tieu_huy !== undefined ? b.ly_do_tieu_huy : (s.ly_do_tieu_huy as string | null);
     if (b.phuong_an === "tieu_huy" && !String(lyDoHuy ?? "").trim()) return c.json({ error: "Tiêu huỷ: bắt buộc nhập lý do" }, 422);
+    // Bỏ phương án GS khu vực → huỷ yêu cầu bên app Đặt LK trước (GS đã xử lý bên đó → chặn).
+    if (s.phuong_an === "gs_khu_vuc") {
+      const h = await huyYeuCauGs(c.env, id);
+      if (h === "da_xu_ly") return c.json({ error: "GS đã xác nhận / từ chối trên app Đặt LK — không đổi được phương án" }, 409);
+      if (h === "loi") return c.json({ error: "Chưa huỷ được yêu cầu bên app Đặt LK — thử lại sau" }, 502);
+    }
+    if (b.phuong_an === "gs_khu_vuc") sets.push("gs_day = 0");
     doi.phuong_an = [s.phuong_an, b.phuong_an];
     sets.push("phuong_an = ?", "thieu_ma_thung = ?"); vals.push(b.phuong_an, b.phuong_an === "admin_bh" ? 1 : 0);
     stmts.push(c.env.DB.prepare("DELETE FROM handover_tickets WHERE shipment_id = ? AND response_status = 'pending'").bind(id));
@@ -500,9 +554,11 @@ giaoNhan.patch("/:id", requirePermission("giao_nhan:nhan"), async (c) => {
     c.env.DB.prepare(`UPDATE shipments SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, id),
     ...stmts,
     c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'chinh_sua', ?, ?, ?)")
-      .bind(nanoid(), id, user.id, JSON.stringify({ doi, note: `Sửa phiếu (${user.permissions.includes("*") ? "Admin" : "người tạo"})` }), now),
+      .bind(nanoid(), id, user.id, JSON.stringify({ doi, note: `Sửa phiếu (${user.permissions.includes("*") ? "Admin" : s.goods_received_by === user.id ? "người tạo" : "Kho"})` }), now),
   ]);
   if (deptMoi) chayNen(c.executionCtx, baoChoXacNhan(c.env, { id, order_code: s.order_code, mien: s.mien, dept: deptMoi, sender_name: (b.sender_name ?? s.sender_name) }));
+  // Phương án GS (giữ hoặc vừa đổi sang): đẩy thông tin mới sang app Đặt LK (cập nhật yêu cầu đang chờ / mở lượt mới).
+  if (paSau === "gs_khu_vuc") chayNen(c.executionCtx, dayYeuCauGs(c.env, id).then(() => undefined));
   return c.json({ success: true, doi });
 });
 

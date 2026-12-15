@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-15 — Mở quyền Sửa phiếu 48 giờ cho Kho / Điều vận cùng miền
+
+**Yêu cầu nguyên văn:** "mở quyền sửa ảnh 48 cho tất cả nhân viên kho vận + kho tại khu vực họ có quyền". Chốt: "Sửa cả phiếu + ảnh"; phiếu chưa gắn miền: "Ai trong Kho cũng sửa".
+
+**Đã làm:** `backend/src/routes/giao-nhan.ts` `quyenSua` — bỏ điều kiện "chỉ người tạo"; trong 48 giờ mọi người có `giao_nhan:nhan` (vai Nhân viên Kho, Điều vận) sửa được nếu miền của họ trống (cả 2 miền) hoặc trùng miền phiếu, hoặc phiếu trống miền. Admin giữ mọi lúc. Áp chung cho sửa thông tin, đổi phương án, gỡ ảnh và nút "✎ Sửa phiếu" ở chi tiết (giao diện đọc quyền từ backend). Nhật ký sự kiện ghi "Sửa phiếu (Kho)" khi người sửa không phải người tạo.
+
+**Kiểm thử:** typecheck backend + frontend. Chưa deploy.
+
 ## 2026-12-15 — Lọc nhanh Hôm nay / Hôm qua / Tuần này + nút quét ở ô tìm nhanh
 
 **Yêu cầu nguyên văn:** "1. thêm nút filter nhanh 'Hôm nay/Hôm qua/Tuần này/' bỏ 90 ngày, 1 năm đi" (ảnh nút "90 ngày · 1 năm · Tất cả"); "2. ở nút tìm kiếm, thêm nút quét nhanh để quét mã qc tìm nhanh đơn hàng cần kiểm tra".

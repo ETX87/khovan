@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {
-  apiGiaoNhan, DVVC, PHUONG_AN_NHAN, type MaYc, type DongTra, type KetQuaTra, type LienKet, type LienKetGui, type PhuongAn, type ThungBH,
+  apiGiaoNhan, DVVC, PHUONG_AN_NHAN, type MaYc, type GsGiao, type DongTra, type KetQuaTra, type LienKet, type LienKetGui, type PhuongAn, type ThungBH,
 } from "../../api/giaoNhan";
 import { useAuth } from "../../context/AuthContext";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
@@ -12,8 +12,11 @@ import SearchableSelect from "../../components/SearchableSelect";
 import { useBarcodeScanner } from "../../lib/useBarcodeScanner";
 import { NutQuetMa } from "../../components/NutQuetMa";
 import { ChonAnh } from "../../components/ChonAnh";
+import { LuoiAnh } from "../../components/LuoiAnh";
+import { taiAnhTienDo, taoAnhTai, type AnhTai } from "../../lib/taiAnhTienDo";
 import { ChonDoiTac } from "../../components/ChonDoiTac";
 import { LyDoTieuHuy } from "../../components/LyDoTieuHuy";
+import { ChonGsKhuVuc } from "../../components/ChonGsKhuVuc";
 import { MaHeGoc } from "../../components/MaCopy";
 import { TheMaYeuCau } from "../../components/TheMaYeuCau";
 
@@ -24,7 +27,7 @@ import { TheMaYeuCau } from "../../components/TheMaYeuCau";
  */
 type DoiTuong = "ktv" | "doi_tac" | "khach_le";
 const SEG_DT: [DoiTuong, string][] = [["ktv", "KTV"], ["doi_tac", "Đối tác"], ["khach_le", "Khách lẻ"]];
-const PA_TAY: PhuongAn[] = ["admin_bh", "ke_toan_nhap_kho", "scvp", "tieu_huy"];
+const PA_TAY: PhuongAn[] = ["admin_bh", "ke_toan_nhap_kho", "scvp", "gs_khu_vuc", "tieu_huy"];
 
 type ChonBH = { t: ThungBH; lyDoCham: string; suCo: string };
 type ChonTra = { d: DongTra; sl: number; lyDoId: string };
@@ -62,8 +65,9 @@ export default function NhanHang() {
   const [ghiChu, setGhiChu] = useState("");
   const [theoDoiXac, setTheoDoiXac] = useState(false);
   const [lyDoHuy, setLyDoHuy] = useState("");
-  const [anh, setAnh] = useState<File[]>([]);
+  const [anh, setAnh] = useState<AnhTai[]>([]); // 15/12/2026: giữ kèm ảnh xem trước + tiến độ tải từng ảnh
   const [maYc, setMaYc] = useState<MaYc[]>([]);
+  const [gs, setGs] = useState<GsGiao | null>(null); // 15/12/2026: phương án "GS khu vực xác nhận"
   const [dangGui, setDangGui] = useState(false);
   const [xong, setXong] = useState<null | { id: string; order_code: string; lien_ket: LienKet[]; loiAnh: string | null }>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -73,6 +77,7 @@ export default function NhanHang() {
   const brandOpts = useMemo(() => (brands.data?.brands ?? []).filter((b) => b.active).map((b) => ({ value: b.id, label: b.name })), [brands.data]);
   useEffect(() => { if (!brandId && brandOpts.length) setBrandId(brandOpts.find((b) => b.label.toLowerCase() === "karofi")?.value ?? brandOpts[0].value); }, [brandOpts, brandId]);
 
+  const khuVucKtv = useMemo(() => (senders.data?.senders ?? []).find((s) => s.source === "ktv_sync" && s.external_ref === ktvMa)?.khu_vuc ?? null, [senders.data, ktvMa]);
   const coBH = Object.keys(chonBH).length > 0;
   const coTra = Object.keys(chonTra).length > 0;
   const phuongAn: PhuongAn = coBH ? "admin_bh" : coTra ? "tra_hang" : paTay;
@@ -134,9 +139,18 @@ export default function NhanHang() {
   }, []);
   const scanner = useBarcodeScanner((v) => { setMa(v); traMa(v); });
 
+  const capNhatAnh = (key: string, v: Partial<AnhTai>) => setAnh((ds) => ds.map((a) => (a.key === key ? { ...a, ...v } : a)));
+  async function taiMotAnh(shipmentId: string, a: AnhTai) {
+    capNhatAnh(a.key, { tt: "dang", pct: 0, loi: undefined });
+    try { await taiAnhTienDo(shipmentId, a.file, (pct) => capNhatAnh(a.key, { pct })); capNhatAnh(a.key, { tt: "xong", pct: 100 }); }
+    catch (e) { capNhatAnh(a.key, { tt: "loi", loi: (e as Error).message }); }
+  }
+  const dangTaiAnh = anh.some((a) => a.tt === "dang" || (xong && a.tt === "cho"));
+
   function lamMoi() {
+    if (dangTaiAnh) { toast("Ảnh đang tải lên — chờ xong rồi nhận kiện tiếp"); return; }
     setMa(""); setKetQua(null); setChonBH({}); setChonTra({}); setKtvMa(""); setTenGui(""); setPartnerId(""); setThieuMa(false);
-    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setMaYc([]); setXong(null);
+    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setMaYc([]); setGs(null); setXong(null);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
 
@@ -147,6 +161,7 @@ export default function NhanHang() {
     if (!anh.length) return "Chụp / chọn ít nhất 1 ảnh kiện hàng";
     if (phuongAn === "admin_bh" && !coBH && !thieuMa) return "Hàng bảo hành: tick thùng của KTV, hoặc tích \"Chưa có mã thùng\"";
     if (phuongAn === "tieu_huy" && !lyDoHuy.trim()) return "Tiêu huỷ: nhập lý do";
+    if (phuongAn === "gs_khu_vuc" && !gs?.khu_vuc_ma && !gs?.email_gs) return "GS khu vực xác nhận: chọn khu vực / GS";
     for (const c of Object.values(chonBH)) if (c.t.qua_han && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
     for (const c of Object.values(chonTra)) if (c.d.qua_han && !c.lyDoId) return `Thùng ${c.d.ma_thung_tra} quá hạn — chọn lý do chậm`;
     return null;
@@ -174,13 +189,12 @@ export default function NhanHang() {
         shipping_cost: chiPhi ? Number(chiPhi) : undefined, po_eo_code: maPo.trim() || undefined, note: ghiChu.trim() || undefined,
         mien: user?.mien ?? undefined, ly_do_tieu_huy: phuongAn === "tieu_huy" ? lyDoHuy.trim() : undefined,
         thieu_ma_thung: phuongAn === "admin_bh" && !coBH ? true : undefined, lien_ket: lienKet, ma_yeu_cau: maYc.length ? maYc : undefined,
+        gs: phuongAn === "gs_khu_vuc" && gs ? gs : undefined,
       });
-      // Ảnh tải sau khi có phiếu (Google Drive) — lỗi ảnh không làm mất phiếu.
-      let loiAnh: string | null = null;
-      for (const f of anh) {
-        try { await apiGiaoNhan.taiAnh(kq.id, f); } catch (e) { loiAnh = (e as Error).message; }
-      }
-      setXong({ ...kq, loiAnh });
+      // Ảnh tải sau khi có phiếu (Google Drive) — lỗi ảnh không làm mất phiếu. 15/12/2026: mở ngay tấm "Đã nhận", tải từng ảnh có % (xem tấm),
+      // ảnh lỗi có "Thử lại" (hoặc thêm sau ở Sửa phiếu).
+      setXong({ ...kq, loiAnh: null });
+      for (const a of anh) await taiMotAnh(kq.id, a);
       qc.invalidateQueries({ queryKey: ["giao-nhan-canh-bao"] });
       qc.invalidateQueries({ queryKey: ["giao-nhan-ds"] });
     } catch (e) {
@@ -289,6 +303,8 @@ export default function NhanHang() {
             <div style={{ display: "flex", gap: 6 }}><input className="inp" style={{ flex: 1, minWidth: 0 }} value={maVc} onChange={(e) => setMaVc(e.target.value)} placeholder="Gõ hoặc bấm 📷 quét" />
               <NutQuetMa tieuDe="Quét mã vận chuyển" onMa={setMaVc} /></div></div>
           <div><span className="fl">Chi phí (đ)</span><input className="inp" type="number" min={0} value={chiPhi} onChange={(e) => setChiPhi(e.target.value)} /></div>
+          {phuongAn === "gs_khu_vuc" && <div className="w3"><span className="fl">GS khu vực xác nhận <span className="req">*</span></span>
+            <ChonGsKhuVuc khuVucKtv={doiTuong === "ktv" ? khuVucKtv : null} value={gs} onChange={setGs} /></div>}
           {phuongAn === "ke_toan_nhap_kho" && <div><span className="fl">Mã PO (nếu có)</span><input className="inp" value={maPo} placeholder="3TDO-…" onChange={(e) => setMaPo(e.target.value)} /></div>}
           {phuongAn === "tieu_huy" && <div className="w3"><span className="fl">Lý do tiêu huỷ <span className="req">*</span></span><LyDoTieuHuy value={lyDoHuy} onChange={setLyDoHuy} /></div>}
           <div className="w3"><span className="fl">Ghi chú</span><input className="inp" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Tình trạng thùng, mã case…" /></div>
@@ -305,9 +321,8 @@ export default function NhanHang() {
       {/* 5. Ảnh */}
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>5 · Ảnh kiện hàng <span className="req" style={{ color: "var(--coral-500)" }}>*</span></h3><div className="sp" /><span className="badge">{anh.length} / 10</span></div>
-        <ChonAnh tat={anh.length >= 10} onThem={(f) => setAnh((cu) => [...cu, ...f].slice(0, 10))} />
-        {anh.length > 0 && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-          {anh.map((f, i) => <span key={i} className="chip">{f.name.slice(0, 24)}<button onClick={() => setAnh((cu) => cu.filter((_, j) => j !== i))}>×</button></span>)}</div>}
+        <ChonAnh tat={anh.length >= 10} onThem={(f) => setAnh((cu) => [...cu, ...f.map(taoAnhTai)].slice(0, 10))} />
+        <LuoiAnh ds={anh.map((a) => ({ key: a.key, src: a.src, ten: a.file.name, onXoa: () => setAnh((cu) => cu.filter((x) => x.key !== a.key)) }))} />
       </div>
 
       <ThanhViec buoc="Nhận hàng" vaiTro="Kho" moTa={`${tenPA}${soLienKet ? ` · ${soLienKet} thùng` : ""} · ${anh.length} ảnh`}
@@ -338,7 +353,11 @@ export default function NhanHang() {
             </div>
           ))}
           {!xong.lien_ket.length && <div className="muted">Phiếu không nối thùng ở hệ khác{phuongAn === "admin_bh" ? " — nhớ gắn mã thùng sau" : ""}.</div>}
-          {xong.loiAnh && <div className="note" style={{ marginTop: 10 }}>Phiếu đã lưu nhưng có ảnh chưa tải được: {xong.loiAnh}</div>}
+          {anh.length > 0 && <div style={{ marginTop: 12 }}>
+            <div className="fl">Ảnh: {anh.filter((a) => a.tt === "xong").length} / {anh.length} đã lưu{dangTaiAnh ? " — đang tải…" : ""}{anh.some((a) => a.tt === "loi") ? ` · ${anh.filter((a) => a.tt === "loi").length} lỗi` : ""}</div>
+            <LuoiAnh ds={anh.map((a) => ({ key: a.key, src: a.src, ten: a.file.name, pct: a.pct, tt: a.tt, loi: a.loi, onThuLai: a.tt === "loi" ? () => taiMotAnh(xong.id, a) : undefined }))} />
+            {anh.some((a) => a.tt === "loi") && <div className="note" style={{ marginTop: 8, fontSize: 12.5 }}>Phiếu đã lưu, có ảnh chưa tải được ({anh.find((a) => a.tt === "loi")?.loi}) — bấm "Thử lại" trên ảnh hoặc thêm sau ở Sửa phiếu.</div>}
+          </div>}
         </TamTruot>
       )}
     </div>

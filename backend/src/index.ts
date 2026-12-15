@@ -21,11 +21,13 @@ import guiDi from "./routes/gui-di";
 import timNhanh from "./routes/tim-nhanh";
 import push from "./routes/push";
 import thieuHangIn from "./routes/thieu-hang-in";
+import gsMayIn from "./routes/gs-may-in";
 import thieuHangRoutes from "./routes/thieu-hang";
 import { keoDoiChieu } from "./lib/thieuHang";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
+import { cronGs } from "./lib/gsKhuVuc";
 import { raSoatDem } from "./lib/raSoatDem";
 
 const app = new Hono<AppEnv>();
@@ -60,6 +62,7 @@ app.route("/api/tim-nhanh", timNhanh); // tìm nhanh toàn hệ thống — ô t
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào
+app.route("/api/v1/gs-may", gsMayIn); // app Đặt LK: ảnh + kết quả GS khu vực xác nhận (15/12/2026)
 app.route("/api/v1/thieu-hang", thieuHangIn); // app Đặt LK đẩy thiếu hàng TLK / THB (14/12/2026)
 app.route("/api/partner/sync", partnerSync); // linh-kien-app đẩy đồng bộ KTV (người gửi)
 app.route("/api/v1/department", departmentApi); // mục 2: phòng ban tự tra cứu (pull)
@@ -99,6 +102,7 @@ export default {
       // Giao nhận tại kho (07/12/2026): đẩy lại liên kết hệ gốc đến hạn (chốt Q6) + đối chiếu Admin BH đã nhận thùng.
       ctx.waitUntil(dayLaiDenHan(env).catch((e) => console.error("[dayLai]", e)));
       ctx.waitUntil(doiChieuAdminBH(env).catch((e) => console.error("[doiChieuAdminBH]", e)));
+      ctx.waitUntil(cronGs(env).catch((e) => console.error("[cronGs]", e))); // GS khu vực: đẩy lại + đối chiếu (15/12/2026)
       // Thiếu hàng (Đợt 3, 14/12/2026): kéo đối chiếu với app Đặt LK mỗi 30 phút (phút 0–4 và 30–34 của lượt */5).
       if (new Date(event.scheduledTime).getUTCMinutes() % 30 < 5) ctx.waitUntil(keoDoiChieu(env, "cron").then(() => undefined).catch((e) => console.error("[keoThieuHang]", e)));
     }

@@ -12,7 +12,7 @@ senders.use("*", requireAuth);
 
 senders.get("/", async (c) => {
   const { results } = await c.env.DB.prepare(
-    "SELECT id, name, source, external_ref, active, created_at FROM senders ORDER BY name ASC"
+    "SELECT id, name, source, external_ref, khu_vuc, active, created_at FROM senders ORDER BY name ASC"
   ).all();
   return c.json({ senders: results });
 });

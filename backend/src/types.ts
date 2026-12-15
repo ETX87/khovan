@@ -154,7 +154,7 @@ export type ShipmentRow = {
   anh_appsheet?: string | null;
 };
 
-export type PhuongAn = "admin_bh" | "tra_hang" | "ke_toan_nhap_kho" | "scvp" | "tieu_huy";
+export type PhuongAn = "admin_bh" | "tra_hang" | "ke_toan_nhap_kho" | "scvp" | "tieu_huy" | "gs_khu_vuc";
 
 export type LienKetRow = {
   id: string;
