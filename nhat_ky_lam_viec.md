@@ -31,7 +31,10 @@ khovan "Bị từ chối", đổi phương án sau đó bị chặn; quá hạn 
 migration 0008, gồm cả thay đổi quyền Sửa phiếu cùng miền của phiên khác). `/health` = 1.046; bản thật: `GET /gs-khu-vuc` trả 19 khu vực (14 có GS chính), nút phương án
 "GS khu vực xác nhận" có ở Nhận hàng, cảnh báo GS = 0.
 
-**Việc còn dở:** khovan mới biết khu vực của 58 KTV (app Đặt LK có 684 KTV có khu vực — đồng bộ KTV chỉ gửi KTV vừa đổi, khovan lưu khu vực từ 07/12) → phần lớn KTV
+**Đồng bộ lại KTV 15/12/2026 (chủ hệ thống "Đồng bộ lại"):** app Đặt LK `dvbh_sync_state` (entity ktv, target khovan) đưa về 1970 (chỉ 1 dòng, các nơi nhận khác giữ nguyên)
+→ lần đồng bộ kế tiếp (11:13) gửi lại toàn bộ → khovan 1.359 KTV, **684 có khu vực** (khớp app Đặt LK) → GS hiện sẵn theo khu vực KTV.
+
+**Việc còn dở (trước khi đồng bộ lại):** khovan mới biết khu vực của 58 KTV (app Đặt LK có 684 KTV có khu vực — đồng bộ KTV chỉ gửi KTV vừa đổi, khovan lưu khu vực từ 07/12) → phần lớn KTV
 chưa hiện sẵn GS, Kho chọn tay cho tới khi đồng bộ lại toàn bộ KTV sang khovan; kiểm 1 phiếu thật; 5 khu vực chưa có GS chính (THUNGAN-MN/MB, Khác MB/MN, Chưa có khu vực).
 
 ## 2026-12-15 — Mở quyền Sửa phiếu 48 giờ cho Kho / Điều vận cùng miền
