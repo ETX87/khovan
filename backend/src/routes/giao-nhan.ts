@@ -3,8 +3,9 @@ import { z } from "zod";
 import { nanoid } from "nanoid";
 import type { AppEnv, LienKetRow, ShipmentRow } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
-import { dsThungDangGui, dsTraChoKho, lyDoChamLinhKien } from "../lib/heGoc";
+import { dsThungDangGui, dsTraChoKho, lyDoChamLinhKien, traMaYeuCau } from "../lib/heGoc";
 import { dayLienKet, sinhMaPhieu } from "../lib/giaoNhan";
+import { taiFileDrive } from "../lib/google";
 import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
@@ -68,7 +69,26 @@ giaoNhan.get("/ly-do-cham-lk", requirePermission("giao_nhan:nhan"), async (c) =>
   return c.json({ ly_do: kq.ok ? kq.data.ly_do : [], loi: kq.ok ? null : kq.thongBao });
 });
 
+// GET /tra-ma-yc?id= — 15/12/2026: tra mã yêu cầu (case SC… / mã Lada) qua app Bảo hành, cho thẻ "Mã yêu cầu" ở Nhận hàng / Sửa phiếu.
+giaoNhan.get("/tra-ma-yc", requirePermission("giao_nhan:nhan"), async (c) => {
+  const id = (c.req.query("id") || "").trim().toUpperCase();
+  if (id.length < 3) return c.json({ error: "Mã quá ngắn" }, 400);
+  const r = await traMaYeuCau(c.env, id);
+  if (!r.ok) return c.json({ ma: id, loai: "case", found: false, loi: r.thongBao, preview: null });
+  return c.json(r.data);
+});
+
 // ---- Tạo phiếu ----
+
+// 15/12/2026: mã yêu cầu (tuỳ chọn, nhiều mã — chủ hệ thống chọn "Tuỳ chọn, nhiều mã"). Lưu shipments.inquiry_code = "SC1, D123" (cùng cột "Mã truy vấn"
+// của AppSheet) + raw_payload.ma_yeu_cau = kết quả tra lúc nhập (thông tin khách / sản phẩm để xem lại; mã không tìm thấy vẫn lưu).
+const maYcSchema = z.array(z.object({
+  ma: z.string().min(3).max(40),
+  loai: z.enum(["case", "lada"]).optional(),
+  found: z.boolean().optional(),
+  preview: z.record(z.any()).nullable().optional(),
+})).max(20);
+const chuoiMaYc = (ds: z.infer<typeof maYcSchema>) => [...new Set(ds.map((x) => x.ma.trim().toUpperCase()).filter(Boolean))].join(", ") || null;
 
 const lienKetSchema = z.discriminatedUnion("he", [
   z.object({
@@ -108,6 +128,7 @@ const taoSchema = z.object({
   ly_do_tieu_huy: z.string().max(1000).optional(),
   thieu_ma_thung: z.boolean().optional(),
   lien_ket: z.array(lienKetSchema).max(50).default([]),
+  ma_yeu_cau: maYcSchema.optional(),
 });
 
 async function kiemTrung(db: D1Database, maGoc: string[], boQuaShipment?: string) {
@@ -176,13 +197,14 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
        id, order_code, source_type, sender_name, sender_ma, sender_email, partner_id, brand_id, goods_type, item_condition,
        loai_doi_tuong, so_thung, phuong_an, theo_doi_xac, mien, thieu_ma_thung, ly_do_tieu_huy,
        carrier_name, tracking_code, shipping_cost, po_eo_code, note,
-       info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at
-     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?)`
+       info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at, inquiry_code, raw_payload
+     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?)`
   ).bind(
     id, maPhieu, b.sender_name.trim(), b.sender_ma ?? null, b.sender_email?.toLowerCase() ?? null, b.partner_id ?? null, b.brand_id,
     b.goods_type, b.item_condition, b.loai_doi_tuong, b.so_thung, b.phuong_an, b.theo_doi_xac ? 1 : 0, b.mien ?? user.mien ?? null,
     thieuMa, b.ly_do_tieu_huy?.trim() || null, b.carrier_name ?? null, b.tracking_code?.trim() || null, b.shipping_cost ?? null,
-    b.po_eo_code?.trim() || null, b.note?.trim() || null, now, now, user.id, now, now
+    b.po_eo_code?.trim() || null, b.note?.trim() || null, now, now, user.id, now, now,
+    chuoiMaYc(b.ma_yeu_cau ?? []), b.ma_yeu_cau?.length ? JSON.stringify({ ma_yeu_cau: b.ma_yeu_cau }) : null
   ).run();
 
   const dept = DEPT_THEO_PA[b.phuong_an];
@@ -302,7 +324,7 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
   const { results } = await c.env.DB.prepare(
     `SELECT s.id, s.order_code, s.source_type, s.appsheet_id, s.created_at, s.loai_doi_tuong, s.sender_name, s.sender_ma, s.goods_type, s.item_condition,
             b.name AS brand_name, s.so_thung, s.phuong_an, s.theo_doi_xac, s.mien, s.carrier_name, s.tracking_code, s.shipping_cost, s.note,
-            s.thieu_ma_thung, s.ly_do_tieu_huy, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email,
+            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email,
             (SELECT group_concat(l.ma_goc, ' ') FROM phieu_lien_ket l WHERE l.shipment_id = s.id) AS ma_lien_ket,
             (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh,
             t.response_status AS xac_nhan_tt, t.ma_xac_nhan, t.responded_by AS xac_nhan_boi, t.responded_at AS xac_nhan_luc, t.response_note AS xac_nhan_ghi_chu,
@@ -348,6 +370,157 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
   return c.json({ ...row, dang_ve: (row?.dang_ve_bh ?? 0) + (row?.dang_ve_tra ?? 0), moc_hom_nay: homNay, moc_dung_that: MOC_DUNG_THAT, ket_noi_loi: ketNoiLoi });
 });
 
+// ---- Sửa phiếu trong 48 giờ (15/12/2026 — chủ hệ thống: "Cho phép kho sửa lại thông tin trong vòng 48 sau khi nhập";
+// chốt: "Người tạo phiếu + Admin", "Cả phương án, khi bên nhận chưa xác nhận") ----
+export const GIO_SUA = 48;
+type PhieuSua = { id: string; order_code: string; source_type: string; created_at: string; goods_received_by: string | null; phuong_an: string | null; mien: string | null; sender_name: string | null; raw_payload: string | null } & Record<string, unknown>;
+
+/** Quyền sửa: phiếu tạo trên khovan; Admin mọi lúc; người tạo trong 48 giờ. */
+function quyenSua(user: { id: string; permissions: string[] }, s: PhieuSua): { duoc: boolean; den: string | null; ly_do?: string } {
+  if (s.source_type !== "giao_nhan") return { duoc: false, den: null, ly_do: "Phiếu chuyển từ AppSheet không sửa được" };
+  const den = new Date(new Date(s.created_at).getTime() + GIO_SUA * 3600_000).toISOString();
+  if (user.permissions.includes("*")) return { duoc: true, den };
+  if (s.goods_received_by !== user.id) return { duoc: false, den, ly_do: "Chỉ người tạo phiếu (hoặc Admin) được sửa" };
+  if (Date.now() > Date.parse(den)) return { duoc: false, den, ly_do: `Đã quá ${GIO_SUA} giờ kể từ lúc nhập — nhờ Admin sửa` };
+  return { duoc: true, den };
+}
+
+const suaSchema = z.object({
+  loai_doi_tuong: z.enum(["ktv", "doi_tac", "khach_le"]).optional(),
+  sender_name: z.string().min(1).max(200).optional(),
+  sender_ma: z.string().max(100).nullable().optional(),
+  sender_email: z.string().max(200).nullable().optional(),
+  partner_id: z.string().nullable().optional(),
+  goods_type: z.enum(["may", "linh_kien"]).optional(),
+  item_condition: z.enum(["cu", "moi", "xac"]).optional(),
+  brand_id: z.string().min(1).optional(),
+  so_thung: z.number().int().min(1).max(500).optional(),
+  theo_doi_xac: z.boolean().optional(),
+  carrier_name: z.string().max(100).nullable().optional(),
+  tracking_code: z.string().max(100).nullable().optional(),
+  shipping_cost: z.number().min(0).nullable().optional(),
+  po_eo_code: z.string().max(100).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
+  ly_do_tieu_huy: z.string().max(1000).nullable().optional(),
+  ma_yeu_cau: maYcSchema.optional(),
+  phuong_an: z.enum(["admin_bh", "ke_toan_nhap_kho", "scvp", "tieu_huy"]).optional(),
+});
+const COT_SUA = ["loai_doi_tuong", "sender_name", "sender_ma", "sender_email", "partner_id", "goods_type", "item_condition", "brand_id", "so_thung",
+  "theo_doi_xac", "carrier_name", "tracking_code", "shipping_cost", "po_eo_code", "note", "ly_do_tieu_huy"] as const;
+
+// PATCH /:id — sửa phiếu. Đổi phương án chỉ khi phiếu KHÔNG có thùng đã báo hệ gốc và bên nhận CHƯA xác nhận (huỷ yêu cầu cũ, tạo yêu cầu mới).
+giaoNhan.patch("/:id", requirePermission("giao_nhan:nhan"), async (c) => {
+  const user = c.get("user");
+  const id = c.req.param("id");
+  const s = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<PhieuSua>();
+  if (!s) return c.json({ error: "Không tìm thấy phiếu" }, 404);
+  const q = quyenSua(user, s);
+  if (!q.duoc) return c.json({ error: q.ly_do }, 403);
+  const parsed = suaSchema.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: "Dữ liệu chưa hợp lệ", details: parsed.error.flatten() }, 422);
+  const b = parsed.data;
+
+  const now = new Date().toISOString();
+  const doi: Record<string, [unknown, unknown]> = {};
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  for (const k of COT_SUA) {
+    if (!(k in b)) continue;
+    let v = (b as Record<string, unknown>)[k];
+    if (k === "theo_doi_xac") v = v ? 1 : 0;
+    if (typeof v === "string") v = v.trim() || (k === "sender_name" ? v : null);
+    if ((s[k] ?? null) === (v ?? null)) continue;
+    doi[k] = [s[k] ?? null, v ?? null];
+    sets.push(`${k} = ?`); vals.push(v ?? null);
+  }
+  // nhật ký ghi TÊN nhãn hàng (không ghi mã nội bộ)
+  if (doi.brand_id) {
+    const ten = await c.env.DB.prepare("SELECT id, name FROM brands WHERE id IN (?, ?)").bind(doi.brand_id[0] ?? "", doi.brand_id[1] ?? "").all<{ id: string; name: string }>();
+    const tenCua = (x: unknown) => ten.results.find((r) => r.id === x)?.name ?? x;
+    doi.brand_id = [tenCua(doi.brand_id[0]), tenCua(doi.brand_id[1])];
+  }
+  if (doi.partner_id) {
+    const ten = await c.env.DB.prepare("SELECT id, name FROM partners WHERE id IN (?, ?)").bind(doi.partner_id[0] ?? "", doi.partner_id[1] ?? "").all<{ id: string; name: string }>();
+    const tenCua = (x: unknown) => ten.results.find((r) => r.id === x)?.name ?? x;
+    doi.partner_id = [tenCua(doi.partner_id[0]), tenCua(doi.partner_id[1])];
+  }
+  if (b.ma_yeu_cau) {
+    const moi = chuoiMaYc(b.ma_yeu_cau);
+    if ((s.inquiry_code ?? null) !== moi) {
+      doi.inquiry_code = [s.inquiry_code ?? null, moi];
+      let raw: Record<string, unknown> = {};
+      try { raw = s.raw_payload ? JSON.parse(s.raw_payload) : {}; } catch { raw = {}; }
+      sets.push("inquiry_code = ?", "raw_payload = ?"); vals.push(moi, JSON.stringify({ ...raw, ma_yeu_cau: b.ma_yeu_cau }));
+    }
+  }
+
+  // Đổi phương án
+  const stmts: D1PreparedStatement[] = [];
+  let deptMoi: string | undefined;
+  if (b.phuong_an && b.phuong_an !== s.phuong_an) {
+    const lk = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM phieu_lien_ket WHERE shipment_id = ?").bind(id).first<{ n: number }>();
+    if ((lk?.n ?? 0) > 0) return c.json({ error: "Phiếu đã gắn thùng báo sang hệ gốc — không đổi được phương án (huỷ phiếu, lập lại nếu cần)" }, 409);
+    const daXn = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM handover_tickets WHERE shipment_id = ? AND response_status != 'pending'").bind(id).first<{ n: number }>();
+    if ((daXn?.n ?? 0) > 0) return c.json({ error: "Bên nhận đã xác nhận / từ chối — không đổi được phương án" }, 409);
+    const lyDoHuy = b.ly_do_tieu_huy !== undefined ? b.ly_do_tieu_huy : (s.ly_do_tieu_huy as string | null);
+    if (b.phuong_an === "tieu_huy" && !String(lyDoHuy ?? "").trim()) return c.json({ error: "Tiêu huỷ: bắt buộc nhập lý do" }, 422);
+    doi.phuong_an = [s.phuong_an, b.phuong_an];
+    sets.push("phuong_an = ?", "thieu_ma_thung = ?"); vals.push(b.phuong_an, b.phuong_an === "admin_bh" ? 1 : 0);
+    stmts.push(c.env.DB.prepare("DELETE FROM handover_tickets WHERE shipment_id = ? AND response_status = 'pending'").bind(id));
+    deptMoi = DEPT_THEO_PA[b.phuong_an];
+    if (deptMoi) stmts.push(c.env.DB.prepare(
+      `INSERT INTO handover_tickets (id, shipment_id, department_id, delivery_method, response_status, created_by, created_at, updated_at)
+       VALUES (?, ?, ?, 'khac', 'pending', ?, ?, ?)`).bind(nanoid(), id, deptMoi, user.id, now, now));
+  }
+  if (!sets.length) return c.json({ success: true, doi: {} });
+
+  sets.push("updated_at = ?"); vals.push(now);
+  await c.env.DB.batch([
+    c.env.DB.prepare(`UPDATE shipments SET ${sets.join(", ")} WHERE id = ?`).bind(...vals, id),
+    ...stmts,
+    c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'chinh_sua', ?, ?, ?)")
+      .bind(nanoid(), id, user.id, JSON.stringify({ doi, note: `Sửa phiếu (${user.permissions.includes("*") ? "Admin" : "người tạo"})` }), now),
+  ]);
+  if (deptMoi) chayNen(c.executionCtx, baoChoXacNhan(c.env, { id, order_code: s.order_code, mien: s.mien, dept: deptMoi, sender_name: (b.sender_name ?? s.sender_name) }));
+  return c.json({ success: true, doi });
+});
+
+// DELETE /:id/anh/:attId — gỡ 1 ảnh khỏi phiếu trong thời hạn sửa (file trên Google Drive vẫn giữ). Còn ít nhất 1 ảnh.
+giaoNhan.delete("/:id/anh/:attId", requirePermission("giao_nhan:nhan"), async (c) => {
+  const user = c.get("user");
+  const id = c.req.param("id");
+  const s = await c.env.DB.prepare("SELECT * FROM shipments WHERE id = ?").bind(id).first<PhieuSua>();
+  if (!s) return c.json({ error: "Không tìm thấy phiếu" }, 404);
+  const q = quyenSua(user, s);
+  if (!q.duoc) return c.json({ error: q.ly_do }, 403);
+  const n = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM attachments WHERE shipment_id = ?").bind(id).first<{ n: number }>();
+  if ((n?.n ?? 0) <= 1) return c.json({ error: "Phiếu phải còn ít nhất 1 ảnh — thêm ảnh mới trước rồi gỡ ảnh cũ" }, 409);
+  const at = await c.env.DB.prepare("SELECT * FROM attachments WHERE id = ? AND shipment_id = ?").bind(c.req.param("attId"), id).first<Record<string, unknown>>();
+  if (!at) return c.json({ error: "Không tìm thấy ảnh" }, 404);
+  const now = new Date().toISOString();
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM attachments WHERE id = ?").bind(at.id),
+    c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'chinh_sua', ?, ?, ?)")
+      .bind(nanoid(), id, user.id, JSON.stringify({ doi: { anh: [at.drive_file_id ?? at.id, null] }, note: "Gỡ ảnh khỏi phiếu (file Drive vẫn giữ)" }), now),
+  ]);
+  return c.json({ success: true });
+});
+
+// GET /:id/anh/:attId — 15/12/2026: xem ảnh phiếu ngay trong khovan (khovan đọc hộ từ Drive; người xem không cần quyền Drive).
+giaoNhan.get("/:id/anh/:attId", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"), async (c) => {
+  const at = await c.env.DB.prepare("SELECT drive_file_id, mime_type FROM attachments WHERE id = ? AND shipment_id = ?")
+    .bind(c.req.param("attId"), c.req.param("id")).first<{ drive_file_id: string | null; mime_type: string | null }>();
+  if (!at?.drive_file_id) return c.json({ error: "Không tìm thấy ảnh" }, 404);
+  try {
+    const r = await taiFileDrive(c.env, at.drive_file_id);
+    if (!r.ok || !r.body) return c.json({ error: `Drive trả lỗi ${r.status}` }, 502);
+    return new Response(r.body, { headers: {
+      "Content-Type": at.mime_type || r.headers.get("Content-Type") || "image/jpeg",
+      "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff",
+    } });
+  } catch (e) { return c.json({ error: (e as Error).message }, 502); }
+});
+
 // GET /:id — chi tiết phiếu.
 giaoNhan.get("/:id", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"), async (c) => {
   const id = c.req.param("id");
@@ -367,7 +540,10 @@ giaoNhan.get("/:id", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_
     ).bind(id).all(),
     c.env.DB.prepare("SELECT * FROM attachments WHERE shipment_id = ? ORDER BY created_at").bind(id).all(),
   ]);
-  return c.json({ phieu: s, lien_ket: lk.results, tickets: tk.results, events: ev.results, attachments: at.results });
+  const q = quyenSua(c.get("user"), s as unknown as PhieuSua);
+  const coQuyenNhan = c.get("user").permissions.includes("*") || c.get("user").permissions.includes("giao_nhan:nhan");
+  return c.json({ phieu: s, lien_ket: lk.results, tickets: tk.results, events: ev.results, attachments: at.results,
+    sua: { duoc: coQuyenNhan && q.duoc, den: q.den, ly_do: q.ly_do ?? null, gio: GIO_SUA } });
 });
 
 export default giaoNhan;

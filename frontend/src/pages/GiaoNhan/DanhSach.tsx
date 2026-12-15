@@ -9,7 +9,7 @@ import { locMienMacDinh } from "../../lib/tenGon";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
-import { MaCopy } from "../../components/MaCopy";
+import { MaHeGoc, MaCopy } from "../../components/MaCopy";
 
 // Giờ VN (+7) từ ISO UTC.
 export const gioVN = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 16).replace("T", " ") : "");
@@ -76,7 +76,8 @@ export default function DanhSach() {
     { k: "item_condition", l: "Tình trạng", t: "set", v: (r) => TINH_TRANG_NHAN[r.item_condition ?? ""] ?? "" },
     { k: "brand_name", l: "Nhãn hàng", t: "set", v: (r) => r.brand_name ?? "" },
     { k: "so_thung", l: "Số thùng", t: "num", al: "r", v: (r) => r.so_thung ?? 0 },
-    { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "", r: (r) => <MaCopy ma={r.ma_lien_ket} dam={false} hien={r.ma_lien_ket ?? ""} /> },
+    { k: "inquiry_code", l: "Mã case / Lada", t: "text", v: (r) => r.inquiry_code ?? "" },
+    { k: "ma_lien_ket", l: "Mã thùng hệ gốc", t: "text", v: (r) => r.ma_lien_ket ?? "", r: (r) => r.ma_lien_ket ? <span>{r.ma_lien_ket.split(/\s+/).filter(Boolean).map((m, i) => <span key={m}>{i > 0 && " "}<MaHeGoc ma={m} /></span>)}</span> : "" },
     { k: "carrier_name", l: "ĐVVC", t: "set", v: (r) => r.carrier_name ?? "" },
     { k: "tracking_code", l: "Mã vận chuyển", t: "text", v: (r) => r.tracking_code ?? "", r: (r) => <MaCopy ma={r.tracking_code} dam={false} hien={r.tracking_code ?? ""} /> },
     { k: "shipping_cost", l: "Chi phí", t: "num", al: "r", v: (r) => r.shipping_cost ?? 0 },

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import {
-  apiGiaoNhan, DVVC, PHUONG_AN_NHAN, type DongTra, type KetQuaTra, type LienKet, type LienKetGui, type PhuongAn, type ThungBH,
+  apiGiaoNhan, DVVC, PHUONG_AN_NHAN, type MaYc, type DongTra, type KetQuaTra, type LienKet, type LienKetGui, type PhuongAn, type ThungBH,
 } from "../../api/giaoNhan";
 import { useAuth } from "../../context/AuthContext";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
@@ -11,6 +11,10 @@ import { ThanhViec } from "../../components/ThanhViec";
 import SearchableSelect from "../../components/SearchableSelect";
 import { useBarcodeScanner } from "../../lib/useBarcodeScanner";
 import { NutQuetMa } from "../../components/NutQuetMa";
+import { ChonAnh } from "../../components/ChonAnh";
+import { ChonDoiTac } from "../../components/ChonDoiTac";
+import { MaHeGoc } from "../../components/MaCopy";
+import { TheMaYeuCau } from "../../components/TheMaYeuCau";
 
 /**
  * NHẬN HÀNG — Giao nhận tại kho 1 lần thao tác (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho").
@@ -33,7 +37,6 @@ export default function NhanHang() {
 
   const senders = useQuery({ queryKey: ["senders"], queryFn: () => api.senders.list() });
   const brands = useQuery({ queryKey: ["brands"], queryFn: () => api.brands.list() });
-  const partners = useQuery({ queryKey: ["partners"], queryFn: () => api.partners.list() });
   const lyDoLk = useQuery({ queryKey: ["ly-do-cham-lk"], queryFn: apiGiaoNhan.lyDoChamLk, staleTime: 600_000 });
 
   const [ma, setMa] = useState("");
@@ -59,6 +62,7 @@ export default function NhanHang() {
   const [theoDoiXac, setTheoDoiXac] = useState(false);
   const [lyDoHuy, setLyDoHuy] = useState("");
   const [anh, setAnh] = useState<File[]>([]);
+  const [maYc, setMaYc] = useState<MaYc[]>([]);
   const [dangGui, setDangGui] = useState(false);
   const [xong, setXong] = useState<null | { id: string; order_code: string; lien_ket: LienKet[]; loiAnh: string | null }>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -66,7 +70,6 @@ export default function NhanHang() {
   const ktvOpts = useMemo(() => (senders.data?.senders ?? []).filter((s) => s.source === "ktv_sync" && s.active && s.external_ref)
     .map((s) => ({ value: s.external_ref!, label: `${s.name} (${s.external_ref})` })), [senders.data]);
   const brandOpts = useMemo(() => (brands.data?.brands ?? []).filter((b) => b.active).map((b) => ({ value: b.id, label: b.name })), [brands.data]);
-  const partnerOpts = useMemo(() => (partners.data?.partners ?? []).filter((p) => p.active).map((p) => ({ value: p.id, label: p.name })), [partners.data]);
   useEffect(() => { if (!brandId && brandOpts.length) setBrandId(brandOpts.find((b) => b.label.toLowerCase() === "karofi")?.value ?? brandOpts[0].value); }, [brandOpts, brandId]);
 
   const coBH = Object.keys(chonBH).length > 0;
@@ -132,7 +135,7 @@ export default function NhanHang() {
 
   function lamMoi() {
     setMa(""); setKetQua(null); setChonBH({}); setChonTra({}); setKtvMa(""); setTenGui(""); setPartnerId(""); setThieuMa(false);
-    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setXong(null);
+    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setMaYc([]); setXong(null);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
 
@@ -169,7 +172,7 @@ export default function NhanHang() {
         so_thung: soThung, phuong_an: phuongAn, theo_doi_xac: theoDoiXac, carrier_name: dvvc || undefined, tracking_code: maVc.trim() || undefined,
         shipping_cost: chiPhi ? Number(chiPhi) : undefined, po_eo_code: maPo.trim() || undefined, note: ghiChu.trim() || undefined,
         mien: user?.mien ?? undefined, ly_do_tieu_huy: phuongAn === "tieu_huy" ? lyDoHuy.trim() : undefined,
-        thieu_ma_thung: phuongAn === "admin_bh" && !coBH ? true : undefined, lien_ket: lienKet,
+        thieu_ma_thung: phuongAn === "admin_bh" && !coBH ? true : undefined, lien_ket: lienKet, ma_yeu_cau: maYc.length ? maYc : undefined,
       });
       // Ảnh tải sau khi có phiếu (Google Drive) — lỗi ảnh không làm mất phiếu.
       let loiAnh: string | null = null;
@@ -215,7 +218,7 @@ export default function NhanHang() {
           {doiTuong === "ktv" && <div className="w2"><span className="fl">KTV <span className="req">*</span></span>
             <SearchableSelect options={ktvOpts} value={ktvMa} onChange={setKtvMa} placeholder="Tìm tên / mã KTV" /></div>}
           {doiTuong === "doi_tac" && <div><span className="fl">Đối tác (danh mục)</span>
-            <SearchableSelect options={partnerOpts} value={partnerId} onChange={(v) => { setPartnerId(v); const p = partnerOpts.find((o) => o.value === v); if (p) setTenGui(p.label); }} /></div>}
+            <ChonDoiTac value={partnerId} onChange={(v, ten) => { setPartnerId(v); if (ten) setTenGui(ten); }} /></div>}
           {doiTuong !== "ktv" && <div className={doiTuong === "doi_tac" ? "" : "w2"}><span className="fl">Tên người gửi <span className="req">*</span></span>
             <input className="inp" value={tenGui} onChange={(e) => setTenGui(e.target.value)} placeholder="Tên hãng / đối tác / khách" /></div>}
         </div>
@@ -289,10 +292,16 @@ export default function NhanHang() {
         </div>
       </div>
 
+      {/* 15/12/2026: Mã yêu cầu (case SC… / mã Lada) — tuỳ chọn, nhiều mã */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>Mã yêu cầu (case / Lada)</h3><div className="sp" /><span className="muted" style={{ fontSize: 12.5 }}>Không bắt buộc · nhập được nhiều mã</span></div>
+        <TheMaYeuCau ds={maYc} onDoi={setMaYc} />
+      </div>
+
       {/* 5. Ảnh */}
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>5 · Ảnh kiện hàng <span className="req" style={{ color: "var(--coral-500)" }}>*</span></h3><div className="sp" /><span className="badge">{anh.length} / 10</span></div>
-        <input type="file" accept="image/*" multiple capture="environment" onChange={(e) => { const f = Array.from(e.target.files ?? []); setAnh((cu) => [...cu, ...f].slice(0, 10)); e.target.value = ""; }} />
+        <ChonAnh tat={anh.length >= 10} onThem={(f) => setAnh((cu) => [...cu, ...f].slice(0, 10))} />
         {anh.length > 0 && <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
           {anh.map((f, i) => <span key={i} className="chip">{f.name.slice(0, 24)}<button onClick={() => setAnh((cu) => cu.filter((_, j) => j !== i))}>×</button></span>)}</div>}
       </div>
@@ -316,7 +325,7 @@ export default function NhanHang() {
           <div className="note blue" style={{ marginBottom: 10 }}>Phương án: <b>{tenPA}</b></div>
           {xong.lien_ket.map((l) => (
             <div key={l.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line)" }}>
-              <b style={{ minWidth: 110 }}>{l.ma_goc}</b>
+              <span style={{ minWidth: 110 }}><MaHeGoc ma={l.ma_goc} dam /></span>
               {l.trang_thai_day === "da_day" && <span className="badge b-ok">Đã báo {l.he === "suachua" ? "app Bảo hành" : "app Đặt LK"}</span>}
               {l.trang_thai_day === "bo_qua" && <span className="badge">Đã được nhận trước ở hệ gốc</span>}
               {l.trang_thai_day === "cho_day" && <span className="badge b-warn">Chưa đẩy được — tự thử lại</span>}

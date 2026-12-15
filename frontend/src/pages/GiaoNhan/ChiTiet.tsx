@@ -10,14 +10,23 @@ import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "./DanhSach";
-import { MaCopy, NutCopy } from "../../components/MaCopy";
+import { MaCopy, MaHeGoc, NutCopy } from "../../components/MaCopy";
+import { TamSuaPhieu } from "./SuaPhieu";
+import { docMaYc } from "../../components/TheMaYeuCau";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
 const DAY_NHAN: Record<LienKet["trang_thai_day"], [string, string]> = {
   da_day: ["Đã báo hệ gốc", "b-ok"], bo_qua: ["Đã nhận trước ở hệ gốc", ""], cho_day: ["Chưa đẩy được — tự thử lại", "b-warn"], loi_nghiep_vu: ["Lỗi — cần bổ sung", "b-err"],
 };
+// 15/12/2026: tên cột hiển thị trong nhật ký "Sửa phiếu" (cũ → mới)
+const TEN_COT: Record<string, string> = {
+  loai_doi_tuong: "Đối tượng", sender_name: "Người gửi", sender_ma: "Mã KTV", partner_id: "Đối tác", goods_type: "Hàng", item_condition: "Tình trạng", brand_id: "Nhãn hàng",
+  so_thung: "Số thùng", theo_doi_xac: "Theo dõi xác", carrier_name: "ĐVVC", tracking_code: "Mã vận chuyển", shipping_cost: "Chi phí", po_eo_code: "Mã PO",
+  note: "Ghi chú", ly_do_tieu_huy: "Lý do tiêu huỷ", inquiry_code: "Mã case / Lada", phuong_an: "Phương án", anh: "Ảnh",
+};
 const SU_KIEN: Record<string, string> = {
   received: "Kho nhận hàng", day_he_goc: "Đẩy sang hệ gốc", ticket_response: "Bên nhận phản hồi", gan_ma_thung: "Gắn mã thùng", photo_uploaded: "Tải ảnh",
+  chinh_sua: "Sửa phiếu",
 };
 
 /**
@@ -39,6 +48,9 @@ export default function ChiTiet() {
   const [xn, setXn] = useState<null | "xac_nhan" | "tu_choi">(null);
   const [maXn, setMaXn] = useState("");
   const [ghiChu, setGhiChu] = useState("");
+  const [sua, setSua] = useState(false);
+  const [xemAnh, setXemAnh] = useState<string | null>(null);
+  const [anhLoi, setAnhLoi] = useState<Record<string, boolean>>({});
   const lyDoLk = useQuery({ queryKey: ["ly-do-cham-lk"], queryFn: apiGiaoNhan.lyDoChamLk, staleTime: 600_000, enabled: boSung?.he === "linhkien" });
 
   const p = q.data?.phieu;
@@ -79,6 +91,10 @@ export default function ChiTiet() {
     if (!p.sender_ma) { setGanMa([]); return; }
     try { const kq = await apiGiaoNhan.viecCuaKtv(p.sender_ma); setGanMa(kq.thung); } catch (e) { toast((e as Error).message); }
   } };
+  // 15/12/2026: sửa phiếu trong 48 giờ (người tạo + Admin) — backend quyết định quyền, giao diện chỉ hiện nút khi được sửa.
+  const suaQ = q.data.sua;
+  const conGio = suaQ.den ? Math.max(0, Math.floor((Date.parse(suaQ.den) - Date.now()) / 3600_000)) : 0;
+  if (suaQ.duoc) phu.push({ label: `✎ Sửa phiếu${hasPermission(user, "*") && conGio <= 0 ? " (Admin)" : ` (còn ${conGio}h)`}`, onClick: () => setSua(true) });
   phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
 
   async function dayLai() {
@@ -114,20 +130,34 @@ export default function ChiTiet() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
+        {/* 15/12/2026 ("Show hình ảnh và các thông tin nhập liệu đơn hàng đầy đủ"): mọi ô đã nhập lúc Nhận hàng, ô trống hiện "—" */}
         <TheHop tieuDe="Thông tin phiếu" dong={[
           ["Mã phiếu", <MaCopy ma={p.appsheet_id ?? p.order_code} />, "big"],
           ["Phương án", p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : "—"],
-          ["Người gửi", `${p.sender_name ?? "—"}${p.loai_doi_tuong ? ` (${DOI_TUONG_NHAN[p.loai_doi_tuong]})` : ""}`],
-          ["Hàng", `${HANG_NHAN[p.goods_type ?? ""] ?? "—"} · ${TINH_TRANG_NHAN[p.item_condition ?? ""] ?? "—"} · ${p.brand_name ?? "—"}`],
+          ["Đối tượng", p.loai_doi_tuong ? DOI_TUONG_NHAN[p.loai_doi_tuong] : "—"],
+          ["Người gửi", p.sender_name ?? "—"],
+          ...(p.loai_doi_tuong === "ktv" || p.sender_ma ? [["Mã KTV", p.sender_ma ? <MaCopy ma={p.sender_ma} dam={false} /> : "—"] as [string, ReactNode]] : []),
+          ...(p.loai_doi_tuong === "doi_tac" || p.partner_name ? [["Đối tác", p.partner_name ?? "Chưa chọn đối tác", p.partner_name ? undefined : "cam"] as [string, string, string?]] : []),
+          ...(p.sender_email ? [["Email người gửi", String(p.sender_email)] as [string, string]] : []),
+          ["Hàng", HANG_NHAN[p.goods_type ?? ""] ?? "—"],
+          ["Tình trạng", TINH_TRANG_NHAN[p.item_condition ?? ""] ?? "—"],
+          ["Nhãn hàng", p.brand_name ?? "—"],
           ["Số thùng", String(p.so_thung ?? "—")],
-          ["Vận chuyển", [p.carrier_name, p.tracking_code, p.shipping_cost ? `${Number(p.shipping_cost).toLocaleString("vi-VN")}đ` : null].filter(Boolean).join(" · ") || "—"],
-          ["Kho nhận", `${p.nguoi_nhan ?? p.nguoi_nhan_email ?? "—"} · ${gioVN(p.created_at)}`],
+          ["ĐVVC", p.carrier_name ?? "—"],
+          ["Mã vận chuyển", p.tracking_code ? <MaCopy ma={p.tracking_code} dam={false} /> : "—"],
+          ["Chi phí vận chuyển", p.shipping_cost ? `${Number(p.shipping_cost).toLocaleString("vi-VN")}đ` : "—"],
+          ["Mã PO", p.po_eo_code ? <MaCopy ma={String(p.po_eo_code)} dam={false} /> : "—"],
+          ["Mã case / Lada", docMaYc(p).length ? <span>{docMaYc(p).map((x) => (
+            <span key={x.ma} style={{ display: "block" }}><MaCopy ma={x.ma} dam={false} />{" "}
+              <span className="muted" style={{ fontSize: 12 }}>{x.found && x.preview ? [x.preview.khach_hang, x.preview.san_pham, x.preview.tinh].filter(Boolean).join(" · ") : x.loi ?? "không tìm thấy lúc nhập"}</span></span>))}</span> : "—"],
+          ["Theo dõi xác", p.theo_doi_xac ? "Có" : "Không"],
           ...(p.ly_do_tieu_huy ? [["Lý do tiêu huỷ", p.ly_do_tieu_huy, "red"] as [string, string, string]] : []),
-          ...(p.note ? [["Ghi chú", p.note] as [string, string]] : []),
-          ...(p.theo_doi_xac ? [["Theo dõi xác", "Có"] as [string, string]] : []),
+          ["Ghi chú", p.note ?? "—"],
+          ["Khu vực", p.mien === "MB" ? "Miền Bắc" : p.mien === "MN" ? "Miền Nam" : "—"],
+          ["Kho nhận", `${p.nguoi_nhan ?? p.nguoi_nhan_email ?? "—"} · ${gioVN(p.created_at)}`],
         ]} />
         <TheHop tieuDe="Bên nhận" dong={[
-          ...lks.map((l): [ReactNode, string, string?] => [<MaCopy ma={l.ma_goc} dam={false} />, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
+          ...lks.map((l): [ReactNode, string, string?] => [<MaHeGoc ma={l.ma_goc} />, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
             l.trang_thai_day === "loi_nghiep_vu" || l.trang_thai_day === "cho_day" ? "red" : l.trang_thai_day === "da_day" ? "grn" : undefined]),
           ...(p.thieu_ma_thung ? [["Mã thùng", "Chưa gắn — cần gắn mã thùng BH- của KTV", "cam"] as [string, string, string]] : []),
           ...tickets.map((t): [string, string, string?] => [t.department_name,
@@ -137,27 +167,48 @@ export default function ChiTiet() {
         ]} />
       </div>
 
+      {/* 15/12/2026: ảnh luôn hiện (không giấu trong "Xem chi tiết"), xem thu nhỏ — bấm để phóng to; khovan đọc ảnh hộ từ Drive */}
+      <div className="card" style={{ marginBottom: 14 }}>
+        <div className="fhead"><h3>Ảnh kiện hàng</h3><span className="badge">{attachments.length + anhCu.length}</span></div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(120px,1fr))", gap: 8 }}>
+          {attachments.map((a) => { const src = `/api/giao-nhan/${id}/anh/${a.id}`; return anhLoi[a.id] ? (
+            <a key={a.id} href={a.drive_view_url ?? "#"} target="_blank" rel="noopener noreferrer" title={a.file_name ?? "Ảnh"}
+              style={{ borderRadius: 12, aspectRatio: "1", background: "var(--line)", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 12, padding: 8 }}>
+              Không tải được ảnh — mở trên Drive ↗</a>
+          ) : (
+            <button key={a.id} type="button" onClick={() => setXemAnh(src)} title={a.file_name ?? "Ảnh"}
+              style={{ padding: 0, border: "none", borderRadius: 12, overflow: "hidden", aspectRatio: "1", background: "var(--line)", cursor: "zoom-in" }}>
+              <img src={src} alt={a.file_name ?? "Ảnh"} loading="lazy" onError={() => setAnhLoi((x) => ({ ...x, [a.id]: true }))} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+            </button>); })}
+        </div>
+        {anhCu.length > 0 && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+          {anhCu.map((a) => <span key={a} className="badge" title={a}>AppSheet: {a.split("/").pop()}</span>)}
+          <span className="muted" style={{ fontSize: 12 }}>Ảnh phiếu AppSheet cũ chỉ lưu tên tệp, không xem được trên khovan.</span></div>}
+        {!attachments.length && !anhCu.length && <span className="muted">Chưa có ảnh.</span>}
+      </div>
+
       {moRong && <>
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Nhật ký</h3></div>
           {events.map((e) => { let d: Record<string, unknown> = {}; try { d = e.data ? JSON.parse(e.data) : {}; } catch { d = {}; } return (
             <div key={e.id} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
               <span className="muted tnum" style={{ minWidth: 120 }}>{gioVN(e.created_at)}</span>
-              <span style={{ flex: 1 }}><b>{SU_KIEN[e.event_type] ?? e.event_type}</b> {d.ma_goc ? `${d.ma_goc} → ${String(d.ket_qua ?? "")}` : ""}{d.loi ? ` — ${d.loi}` : ""}{d.note ? ` — ${d.note}` : ""}{d.ghi_chu ? ` — ${d.ghi_chu}` : ""}</span>
+              <span style={{ flex: 1 }}><b>{SU_KIEN[e.event_type] ?? e.event_type}</b> {d.ma_goc ? `${d.ma_goc} → ${String(d.ket_qua ?? "")}` : ""}{d.doi && typeof d.doi === "object" ? Object.entries(d.doi as Record<string, [unknown, unknown]>).map(([k, [cu, moi]]) => `${TEN_COT[k] ?? k}: ${cu ?? "—"} → ${moi ?? "—"}`).join("; ") : ""}{d.loi ? ` — ${d.loi}` : ""}{d.note ? ` — ${d.note}` : ""}{d.ghi_chu ? ` — ${d.ghi_chu}` : ""}</span>
               <span className="muted">{e.actor_name ?? tenGon(e.actor_label)}</span>
             </div>); })}
-        </div>
-        <div className="card" style={{ marginBottom: 14 }}>
-          <div className="fhead"><h3>Ảnh</h3><span className="badge">{attachments.length + anhCu.length}</span></div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {attachments.map((a) => <a key={a.id} className="btn sm" href={a.drive_view_url ?? "#"} target="_blank" rel="noopener noreferrer">{a.file_name ?? "Ảnh"}</a>)}
-            {anhCu.map((a) => <span key={a} className="badge" title={a}>AppSheet: {a.split("/").pop()}</span>)}
-            {!attachments.length && !anhCu.length && <span className="muted">Chưa có ảnh.</span>}
-          </div>
         </div>
       </>}
 
       <ThanhViec buoc={ttL} vaiTro={toiXn ? (p.phuong_an === "scvp" ? "SCVP" : "Kế toán") : "Kho"} moTa={p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : ""} chinh={chinh} phu={phu} />
+
+      {xemAnh && <div role="dialog" aria-label="Xem ảnh" onClick={() => setXemAnh(null)}
+        style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.85)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, cursor: "zoom-out" }}>
+        <img src={xemAnh} alt="Ảnh phiếu" style={{ maxWidth: "100%", maxHeight: "100%", borderRadius: 12 }} />
+        <a href={xemAnh} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="btn sm" style={{ position: "absolute", top: 16, right: 16 }}>Mở tab mới ↗</a>
+      </div>}
+
+      {sua && <TamSuaPhieu p={p as never} den={suaQ.den} coLienKet={lks.length > 0} choXacNhan={!tickets.some((t) => t.response_status !== "pending")}
+        anh={attachments} onDong={() => setSua(false)} onXong={(dong) => { if (dong !== false) setSua(false); lamMoi(); }} />}
 
       {boSung && (
         <TamTruot tieuDe={`${boSung.ma_goc} — ${boSung.trang_thai_day === "loi_nghiep_vu" ? "bổ sung & đẩy lại" : "đẩy lại"}`} onClose={() => setBoSung(null)} nutOk="Đẩy lại" onOk={dayLai}>

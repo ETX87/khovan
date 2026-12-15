@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-15 — Giao nhận: mã case / Lada, sửa phiếu 48h, chọn ảnh từ thư mục, chi tiết đủ thông tin + ảnh, thêm đối tác, link hệ gốc
+
+**Yêu cầu nguyên văn:** "mục nhập mã ID case hoặc id lada (giống bên hệ thống bên đổi trả)" (chốt "Tuỳ chọn, nhiều mã"); "ảnh cho chọn từ thư mục"; "Cho phép kho sửa lại thông tin trong vòng 48 sau khi nhập" (chốt "Người tạo phiếu + Admin", "Cả phương án, khi bên nhận chưa xác nhận"); "5. Show hình ảnh và các thông tin nhập liệu đơn hàng đầy đủ ở mục xem chi tiết đơn"; "6. Thiếu đối tác => cho phép người tạo bổ sung thêm đối tác thiếu" (chốt "Cả hai"); "7. Các đơn hàng liên kết từ các hệ thống, thêm link truy vấn đề các hệ thống đó" (chốt "Sửa cả app gốc" — khi rà thì cả 2 app gốc đã có sẵn link mở thẳng nên không phải sửa app gốc).
+
+**Đã làm (khovan):** `components/TheMaYeuCau.tsx` + `GET /tra-ma-yc`; `PATCH /:id`, `DELETE /:id/anh/:attId`, `GET /:id/anh/:attId` (đọc ảnh Drive hộ), `GET /:id` trả `sua` (được sửa / hạn); `pages/GiaoNhan/SuaPhieu.tsx`; `components/ChonAnh.tsx`, `components/ChonDoiTac.tsx`; `POST /api/partners` mở cho `giao_nhan:nhan` + chống trùng tên không dấu; chi tiết phiếu đủ ô + khối ảnh thu nhỏ luôn hiện + phóng to; `linkHeGoc` / `MaHeGoc` (↗) ở chi tiết, Danh sách, kết quả Nhận hàng; cột "Mã case / Lada" ở Danh sách. Không migration.
+
+**Đã làm (app Bảo hành, repo riêng):** `GET /api/partner/kho-action/tra-ma-yeu-cau` (dùng lại `lookupCaseEx` + `traLada`). Phải phát hành app Bảo hành trước hoặc cùng khovan.
+
+**Kiểm thử (local 2 Worker, D1 tạm):** typecheck + build cả 2 repo. API: tạo phiếu 2 mã yêu cầu → `inquiry_code` "SC111, LD999"; Kho khác xem → không được sửa, PATCH → 403; người tạo sửa số thùng / ghi chú / mã / đổi phương án Kế toán → SCVP → ticket đổi sang SCVP chờ, nhật ký cũ → mới; PATCH không đổi → `doi` rỗng; sang Tiêu huỷ không lý do → chặn; gỡ ảnh khi chỉ còn ≤ 1 ảnh → chặn. Giao diện: chi tiết đủ 18 ô, link ↗ BH-000458 → `suachua…/BH-000458`; Sửa phiếu → Đối tác → "＋ Thêm đối tác mới" → thêm + chọn, lưu → nhật ký ghi tên đối tác; gõ lại tên không dấu → dùng lại, không thêm bản ghi; Nhận hàng 375px không tràn.
+**Chưa thử được ở local:** tra mã thật (DVBH / Lada chỉ trả lời Worker đã phát hành — local nhận "DVBH không phản hồi", đã đúng nhánh cảnh báo vàng); xem ảnh Drive thật (local không kết nối Drive → hiện ô "mở trên Drive").
+
+**Việc còn dở:** phát hành app Bảo hành (API tra mã) → khovan; sau phát hành kiểm tra 1 mã case + 1 mã Lada thật và ảnh 1 phiếu thật.
+
 ## 2026-12-15 — Nút quét camera cho ô "Mã vận chuyển" (màn Nhận hàng)
 
 **Yêu cầu nguyên văn:** "mã vận chuyển thêm nút quét bằng camera"

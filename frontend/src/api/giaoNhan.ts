@@ -51,7 +51,21 @@ export type PhieuDong = {
   ly_do_tieu_huy: string | null; nguoi_nhan: string | null; nguoi_nhan_email: string | null; ma_lien_ket: string | null; so_anh: number;
   xac_nhan_tt: string | null; ma_xac_nhan: string | null; xac_nhan_boi: string | null; xac_nhan_luc: string | null; xac_nhan_ghi_chu: string | null;
   trang_thai: TrangThaiPhieu;
+  /** 15/12/2026: mã yêu cầu (case SC… / mã Lada), nhiều mã nối ", " — cùng cột "Mã truy vấn" của AppSheet */
+  inquiry_code?: string | null;
 };
+
+/** 15/12/2026: 1 mã yêu cầu đã tra (case DVBH / mã Lada qua app Bảo hành) */
+export type MaYc = {
+  ma: string; loai: "case" | "lada"; found: boolean; loi?: string | null;
+  preview: { khach_hang: string | null; san_pham: string | null; hang: string | null; seri: string | null; ktv: string | null; tinh: string | null;
+    quan_huyen: string | null; khu_vuc: string | null; tien_do: string | null; mo_ta_loi: string | null; ngay_mua: string | null } | null;
+};
+export type SuaPhieu = Partial<{
+  loai_doi_tuong: "ktv" | "doi_tac" | "khach_le"; sender_name: string; sender_ma: string | null; partner_id: string | null; goods_type: "may" | "linh_kien"; item_condition: "cu" | "moi" | "xac";
+  brand_id: string; so_thung: number; theo_doi_xac: boolean; carrier_name: string | null; tracking_code: string | null; shipping_cost: number | null;
+  po_eo_code: string | null; note: string | null; ly_do_tieu_huy: string | null; ma_yeu_cau: MaYc[]; phuong_an: "admin_bh" | "ke_toan_nhap_kho" | "scvp" | "tieu_huy";
+}>;
 
 export type CanhBao = {
   thieu_ma: number; cho_day: number; loi: number; cho_ke_toan: number; cho_scvp: number; cho_qua_24h: number; hom_nay: number;
@@ -68,7 +82,7 @@ export type TaoPhieu = {
   loai_doi_tuong: "ktv" | "doi_tac" | "khach_le"; sender_name: string; sender_ma?: string; sender_email?: string; partner_id?: string;
   goods_type: "may" | "linh_kien"; item_condition: "cu" | "moi" | "xac"; brand_id: string; so_thung: number; phuong_an: PhuongAn;
   theo_doi_xac?: boolean; carrier_name?: string; tracking_code?: string; shipping_cost?: number; po_eo_code?: string; note?: string;
-  mien?: "MB" | "MN"; ly_do_tieu_huy?: string; thieu_ma_thung?: boolean; lien_ket: LienKetGui[];
+  mien?: "MB" | "MN"; ly_do_tieu_huy?: string; thieu_ma_thung?: boolean; lien_ket: LienKetGui[]; ma_yeu_cau?: MaYc[];
 };
 
 const qs = (o: Record<string, string | undefined | null>) => {
@@ -84,7 +98,11 @@ export const apiGiaoNhan = {
     lien_ket: LienKet[]; tickets: { id: string; department_code: string; department_name: string; response_status: string; response_note: string | null;
       responded_at: string | null; responded_by: string | null; ma_xac_nhan: string | null; created_at: string }[];
     events: { id: string; event_type: string; actor_name: string | null; actor_label: string | null; data: string | null; created_at: string }[];
-    attachments: { id: string; drive_view_url: string | null; file_name: string | null; created_at: string }[] }>(`/api/giao-nhan/${id}`),
+    attachments: { id: string; drive_view_url: string | null; file_name: string | null; created_at: string }[];
+    sua: { duoc: boolean; den: string | null; ly_do: string | null; gio: number } }>(`/api/giao-nhan/${id}`),
+  traMaYc: (id: string) => request<MaYc>(`/api/giao-nhan/tra-ma-yc${qs({ id })}`),
+  sua: (id: string, b: SuaPhieu) => request<{ success: boolean; doi: Record<string, [unknown, unknown]> }>(`/api/giao-nhan/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
+  goAnh: (id: string, attId: string) => request<{ success: boolean }>(`/api/giao-nhan/${id}/anh/${attId}`, { method: "DELETE" }),
   traCuu: (q: string) => request<KetQuaTra>(`/api/giao-nhan/tra-cuu${qs({ q })}`),
   viecCuaKtv: (ktv: string) => request<KetQuaTra>(`/api/giao-nhan/viec-cua-ktv${qs({ ktv })}`),
   lyDoChamLk: () => request<{ ly_do: { id: number; ten_ly_do: string }[]; loi: string | null }>("/api/giao-nhan/ly-do-cham-lk"),

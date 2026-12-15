@@ -170,3 +170,13 @@ export function khoXacNhanTra(env: Env, maThung: string, p: { email: string; slT
 export function pingHeGoc(env: Env, he: HeGoc) {
   return goiHeGoc(env, he, "GET", "/ping", undefined, { timeoutMs: 6000 });
 }
+
+// 15/12/2026 ("mục nhập mã ID case hoặc id lada (giống bên hệ thống bên đổi trả)"): tra 1 mã yêu cầu qua app Bảo hành (case DVBH → mã Lada).
+export type KetQuaMaYc = {
+  ma: string; loai: "case" | "lada"; found: boolean; loi: string | null;
+  preview: { khach_hang: string | null; san_pham: string | null; hang: string | null; seri: string | null; ktv: string | null; tinh: string | null;
+    quan_huyen: string | null; khu_vuc: string | null; tien_do: string | null; mo_ta_loi: string | null; ngay_mua: string | null } | null;
+};
+export function traMaYeuCau(env: Env, ma: string) {
+  return goiHeGoc<KetQuaMaYc>(env, "suachua", "GET", `/tra-ma-yeu-cau?id=${encodeURIComponent(ma)}`, undefined, { timeoutMs: 15_000 });
+}

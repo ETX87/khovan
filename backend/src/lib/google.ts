@@ -161,6 +161,15 @@ export async function uploadFileToDrive(
   return res.json();
 }
 
+/**
+ * 15/12/2026 ("Show hình ảnh … đầy đủ ở mục xem chi tiết đơn"): đọc nội dung 1 file ảnh trên Drive bằng token kết nối của hệ thống —
+ * file Drive để riêng tư (thừa hưởng quyền thư mục), người xem khovan không nhất thiết có quyền Drive nên khovan đọc hộ.
+ */
+export async function taiFileDrive(env: Env, fileId: string): Promise<Response> {
+  const accessToken = await getDriveAccessToken(env);
+  return fetch(`${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}?alt=media`, { headers: { Authorization: `Bearer ${accessToken}` } });
+}
+
 export async function ensureDriveFolder(env: Env, name: string, parentId?: string): Promise<string> {
   const accessToken = await getDriveAccessToken(env);
   const q = encodeURIComponent(
