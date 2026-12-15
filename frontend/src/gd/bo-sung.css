@@ -173,3 +173,4 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd .srch .tn-muc b .tn-tt.ok{background:#e8f7ee;color:#1f8a3b}
 .gd .srch .tn-muc b .tn-tt.cam{background:#fff3e0;color:#c76a00}
 .gd .srch .tn-muc b .tn-tt.red{background:#ffeceb;color:#d70015}
+.gd .top .tn-quet .btn{height:34px;min-width:38px;padding:0 10px;border-radius:99px;flex:none} /* 15/12/2026: nút 📷 quét tìm nhanh cạnh ô tìm */

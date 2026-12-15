@@ -1,3 +1,4 @@
+import { useKhoangNhanh } from "../../components/KhoangNhanh";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -44,8 +45,9 @@ export default function DanhSach() {
   const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
   const loc = sp.get("loc") ?? "";
-  const [khoang, setKhoang] = useState<"90" | "365" | "all">("90");
-  const tu = khoang === "all" ? "2000-01-01" : new Date(Date.now() - Number(khoang) * 86400_000).toISOString().slice(0, 10);
+  const kn = useKhoangNhanh(!!loc);
+  const tu = kn.tu;
+  const khoang = kn.khoang;
   const ds = useQuery({ queryKey: ["giao-nhan-ds", tu], queryFn: () => apiGiaoNhan.ds(tu) });
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [moXn, setMoXn] = useState<null | "xac_nhan" | "tu_choi">(null);
@@ -53,15 +55,14 @@ export default function DanhSach() {
   const [ghiChuXn, setGhiChuXn] = useState("");
 
   const dong = useMemo(() => {
-    const all = ds.data?.phieu ?? [];
+    const all = (ds.data?.phieu ?? []).filter((r) => kn.trong(r.created_at));
     return LOC[loc] ? all.filter(LOC[loc].f) : all;
-  }, [ds.data, loc]);
+  }, [ds.data, loc, kn.khoang]);
 
   useThanhTren({
     tieuDe: LOC[loc]?.l ?? "Phiếu giao nhận",
     phu: loc ? "Giao nhận" : undefined,
-    sau: <div className="seg">{([["90", "90 ngày"], ["365", "1 năm"], ["all", "Tất cả"]] as const).map(([k, l]) =>
-      <button key={k} className={khoang === k ? "on" : ""} onClick={() => setKhoang(k)}>{l}</button>)}</div>,
+    sau: kn.seg,
   }, [loc, khoang]);
 
   const cot: CotBang<PhieuDong>[] = [

@@ -1,3 +1,4 @@
+import { NutQuetMa } from "./NutQuetMa";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient, useIsFetching } from "@tanstack/react-query";
@@ -42,7 +43,18 @@ export default function AppShell() {
   const [tnMo, setTnMo] = useState(false);
   const [tnChi, setTnChi] = useState(0);
   const tnDs = useRef<{ mo: () => void }[]>([]);
-  const datTnDs = useCallback((ds: { mo: () => void }[]) => { tnDs.current = ds; }, []);
+  // 15/12/2026 (chủ hệ thống: "ở nút tìm kiếm, thêm nút quét nhanh để quét mã qc tìm nhanh đơn hàng cần kiểm tra"): quét xong điền ô tìm +
+  // mở danh sách; có đúng 1 kết quả khớp mã vừa quét (mã phiếu / mã thùng / vận đơn…) thì mở luôn phiếu đó.
+  const maQuet = useRef<string | null>(null);
+  const datTnDs = useCallback((ds: { mo: () => void; chinh?: string; phu?: string }[]) => {
+    tnDs.current = ds;
+    const ma = maQuet.current;
+    if (!ma || !ds.length) return;
+    const khop = ds.filter((m) => `${m.chinh ?? ""} ${m.phu ?? ""}`.toUpperCase().includes(ma));
+    const chon = ds.length === 1 ? ds[0] : khop.length === 1 ? khop[0] : null;
+    maQuet.current = null;
+    if (chon) { chon.mo(); setTnMo(false); }
+  }, []);
   const [c2An, setC2An] = useState<boolean>(() => localStorage.getItem("c2-an") === "1");
   const loc = useLocation();
   const nav = useNavigate();
@@ -161,7 +173,7 @@ export default function AppShell() {
               <NutTaiLai />
               <label className="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
                 <input placeholder="Tìm mã phiếu / PXK / mã thùng / người gửi…" value={q} aria-autocomplete="list"
-                  onChange={(e) => { setQ(e.target.value); setTnMo(true); setTnChi(0); }} onFocus={() => setTnMo(true)} onBlur={() => setTnMo(false)}
+                  onChange={(e) => { maQuet.current = null; setQ(e.target.value); setTnMo(true); setTnChi(0); }} onFocus={() => setTnMo(true)} onBlur={() => setTnMo(false)}
                   onKeyDown={(e) => {
                     // ↑ ↓ chọn kết quả tìm nhanh, Enter mở kết quả đang chọn (không có kết quả → hành vi cũ của màn), Esc đóng danh sách
                     const n = tnDs.current.length;
@@ -177,6 +189,10 @@ export default function AppShell() {
                 <DsTimNhanh q={q} mo={tnMo} chiSo={tnChi} setChiSo={setTnChi} onXong={() => { setTnMo(false); (document.activeElement as HTMLElement | null)?.blur?.(); }}
                   onMuc={datTnDs} />
               </label>
+              <span className="tn-quet"><NutQuetMa tieuDe="Quét mã tìm nhanh phiếu" onMa={(v) => {
+                const ma = v.trim().toUpperCase(); if (!ma) return;
+                maQuet.current = ma; setQ(ma); setTimMo(true); setTnMo(true); setTnChi(0);
+              }} /></span>
               <button className="sbtn" aria-label="Tìm" onClick={() => setTimMo((v) => !v)}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
               <button className="fbtn" aria-label="Bộ lọc" onClick={() => (tren?.boLoc ? tren.boLoc() : toast("Màn này lọc ngay trên tiêu đề cột của bảng"))}>≡<span>BỘ LỌC</span></button>
             </header>

@@ -46,7 +46,7 @@ export function useTimNhanhDs(q: string, mo: boolean) {
 }
 
 export function DsTimNhanh({ q, mo, onXong, chiSo, setChiSo, onMuc }: {
-  q: string; mo: boolean; onXong: () => void; chiSo: number; setChiSo: (n: number) => void; onMuc: (ds: { mo: () => void }[]) => void;
+  q: string; mo: boolean; onXong: () => void; chiSo: number; setChiSo: (n: number) => void; onMuc: (ds: { mo: () => void; chinh?: string; phu?: string }[]) => void;
 }) {
   const kq = useTimNhanhDs(q, mo);
   const nav = useNavigate();

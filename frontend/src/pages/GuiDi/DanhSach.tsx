@@ -6,6 +6,7 @@ import { useThanhTren } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { useKhoangNhanh } from "../../components/KhoangNhanh";
 import { useAuth } from "../../context/AuthContext";
 import { locMienMacDinh, tenGon } from "../../lib/tenGon";
 import { MaCopy } from "../../components/MaCopy";
@@ -30,22 +31,22 @@ export default function DanhSach() {
   const { user } = useAuth();
   const [sp, setSp] = useSearchParams();
   const loc = sp.get("loc") ?? "";
-  const [khoang, setKhoang] = useState<"90" | "365" | "all">("90");
-  const tu = khoang === "all" ? "2000-01-01" : new Date(Date.now() - Number(khoang) * 86400_000).toISOString().slice(0, 10);
+  const kn = useKhoangNhanh(!!loc);
+  const tu = kn.tu;
+  const khoang = kn.khoang;
   const ds = useQuery({ queryKey: ["gui-di-ds", tu], queryFn: () => apiGuiDi.ds(tu) });
   const dem = useQuery({ queryKey: ["gui-di-dem"], queryFn: apiGuiDi.dem });
   const sla = ds.data?.sla_gio ?? 8;
 
   const dong = useMemo(() => {
-    const all = ds.data?.don ?? [];
+    const all = (ds.data?.don ?? []).filter((r) => kn.trong(r.info_received_at));
     return LOC_GUI[loc] ? all.filter((r) => LOC_GUI[loc].f(r, sla)) : all;
-  }, [ds.data, loc, sla]);
+  }, [ds.data, loc, sla, kn.khoang]);
 
   useThanhTren({
     tieuDe: LOC_GUI[loc]?.l ?? "Gửi đi",
     phu: loc ? "Gửi đi" : undefined,
-    sau: <div className="seg">{([["90", "90 ngày"], ["365", "1 năm"], ["all", "Tất cả"]] as const).map(([k, l]) =>
-      <button key={k} className={khoang === k ? "on" : ""} onClick={() => setKhoang(k)}>{l}</button>)}</div>,
+    sau: kn.seg,
   }, [loc, khoang]);
 
   const cot: CotBang<DonGui>[] = [

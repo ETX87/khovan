@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-15 — Lọc nhanh Hôm nay / Hôm qua / Tuần này + nút quét ở ô tìm nhanh
+
+**Yêu cầu nguyên văn:** "1. thêm nút filter nhanh 'Hôm nay/Hôm qua/Tuần này/' bỏ 90 ngày, 1 năm đi" (ảnh nút "90 ngày · 1 năm · Tất cả"); "2. ở nút tìm kiếm, thêm nút quét nhanh để quét mã qc tìm nhanh đơn hàng cần kiểm tra".
+
+**Đã làm:**
+- `components/KhoangNhanh.tsx` dùng chung cho danh sách Giao nhận + Gửi đi: Hôm nay / Hôm qua / Tuần này (từ thứ Hai) / Tất cả, mốc 00:00 giờ VN; lọc ở máy theo ngày nhận (Giao nhận) / ngày hệ gốc báo (Gửi đi) — Gửi đi máy chủ luôn trả kèm phiếu đang chờ nên phải lọc ở máy. Mặc định "Tuần này"; mở từ bộ lọc việc (`?loc=…`, thẻ Tổng quan / menu) → "Tất cả" để số đếm khớp số dòng. Thiếu hàng giữ nguyên (không nằm trong ảnh yêu cầu).
+- Thanh trên (`AppShell`): nút 📷 cạnh ô tìm nhanh (dùng `NutQuetMa` — chạy cả iPhone); quét xong điền mã + mở danh sách kết quả; đúng 1 kết quả, hoặc đúng 1 kết quả chứa mã vừa quét (mã phiếu / mã thùng / vận đơn / PXK) → mở luôn phiếu đó.
+
+**Kiểm thử (local, thứ Ba 15/12):** Hôm nay 4 + Hôm qua 1 = Tuần này 5, Tất cả 7 (gồm phiếu Chủ nhật + phiếu 200 ngày); `?loc=cho_scvp` mặc định "Tất cả"; nút quét hiện ở thanh trên. Chưa thử quét bằng camera thật.
+
 ## 2026-12-15 — Ảnh: kiểm "không hiện ảnh đã up" + thu nhỏ ảnh trước khi gửi; hướng dẫn quét hoặc chọn KTV → chọn thùng
 
 **Yêu cầu nguyên văn:** "BUG: nhân viên báo không hiện ảnh đã up" (ảnh GN-261215-022 "Ảnh kiện hàng 0 — Chưa có ảnh"); "Khi chọn KTV => sẽ rà soát các thùng đang chờ của KTV và hiện danh sách để nhân viên tạo đơn chọn nếu họ không quét được mã đơn gửi hàng. => như vậy có thể cho quét hoặc cho chọn KTV rồi chọn thùng tương ứng".
