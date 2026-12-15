@@ -10,6 +10,7 @@ import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { ThanhViec } from "../../components/ThanhViec";
 import SearchableSelect from "../../components/SearchableSelect";
 import { useBarcodeScanner } from "../../lib/useBarcodeScanner";
+import { NutQuetMa } from "../../components/NutQuetMa";
 
 /**
  * NHẬN HÀNG — Giao nhận tại kho 1 lần thao tác (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho").
@@ -277,7 +278,9 @@ export default function NhanHang() {
           <div><span className="fl">Nhãn hàng <span className="req">*</span></span><SearchableSelect options={brandOpts} value={brandId} onChange={setBrandId} /></div>
           <div><span className="fl">Số thùng <span className="req">*</span></span><input className="inp" type="number" min={1} value={soThung} onChange={(e) => setSoThung(Math.max(1, Number(e.target.value) || 1))} /></div>
           <div><span className="fl">Đơn vị vận chuyển</span><select className="inp" value={dvvc} onChange={(e) => setDvvc(e.target.value)}>{DVVC.map((x) => <option key={x}>{x}</option>)}</select></div>
-          <div><span className="fl">Mã vận chuyển</span><input className="inp" value={maVc} onChange={(e) => setMaVc(e.target.value)} /></div>
+          <div><span className="fl">Mã vận chuyển</span>
+            <div style={{ display: "flex", gap: 6 }}><input className="inp" style={{ flex: 1, minWidth: 0 }} value={maVc} onChange={(e) => setMaVc(e.target.value)} placeholder="Gõ hoặc bấm 📷 quét" />
+              <NutQuetMa tieuDe="Quét mã vận chuyển" onMa={setMaVc} /></div></div>
           <div><span className="fl">Chi phí (đ)</span><input className="inp" type="number" min={0} value={chiPhi} onChange={(e) => setChiPhi(e.target.value)} /></div>
           {phuongAn === "ke_toan_nhap_kho" && <div><span className="fl">Mã PO (nếu có)</span><input className="inp" value={maPo} placeholder="3TDO-…" onChange={(e) => setMaPo(e.target.value)} /></div>}
           {phuongAn === "tieu_huy" && <div className="w3"><span className="fl">Lý do tiêu huỷ <span className="req">*</span></span><input className="inp" value={lyDoHuy} onChange={(e) => setLyDoHuy(e.target.value)} /></div>}

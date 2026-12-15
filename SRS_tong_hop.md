@@ -28,7 +28,7 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/login` | Đăng nhập | Thẻ trắng kiểu Apple có logo app: đăng nhập Google (nút viên thuốc), báo lỗi đăng nhập, nút cài app (PWA), số phiên bản |
 | (đăng nhập, chưa gán vai trò) | Đang chờ duyệt | Cùng kiểu thẻ: luồng 3 mốc (Đăng nhập ✓ → Chờ gán vai trò → Dùng app), hướng dẫn liên hệ quản trị, nút Kiểm tra lại / Đăng xuất |
 | (mọi màn, điện thoại) | Cài app | Biểu tượng ⤓ trên thanh trên + nút trong tấm Tài khoản (chốt 14/12/2026 "thêm nút cài đặt vào điện thoại") |
-| `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần |
+| `/giao-nhan/nhan-hang` | Nhận hàng (Giao nhận tại kho) | Quét mã / chọn KTV → tick thùng BH- / TRA- → form kiện hàng + ảnh → "Nhận hàng" 1 lần; ô "Mã vận chuyển" có nút 📷 quét camera (chốt 15/12/2026 "mã vận chuyển thêm nút quét bằng camera") |
 | `/giao-nhan` | Phiếu giao nhận | Bảng Excel (lọc / sắp trên tiêu đề, xuất Excel); lọc nhanh theo menu: lỗi, chưa đẩy được, thiếu mã thùng, chờ Kế toán, chờ SCVP; Kế toán / SCVP tick xác nhận hàng loạt |
 | `/giao-nhan/:id` | Chi tiết phiếu | Luồng ngang Kho nhận → Báo hệ gốc → Bên nhận + "▾ Xem chi tiết" (nhật ký, ảnh); bổ sung & đẩy lại, gắn mã thùng, xác nhận |
 | `/gui-di` | Gửi đi (GĐ2) | Bảng Excel phiếu trả BH `TR-` + phiếu xuất LK họ PXK do hệ gốc đẩy sang; lọc nhanh theo menu: Chờ gửi, Quá 8h, Đã gửi, Đã kết thúc; cảnh báo khi hệ gốc im quá 24h |

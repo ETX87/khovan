@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-15 — Nút quét camera cho ô "Mã vận chuyển" (màn Nhận hàng)
+
+**Yêu cầu nguyên văn:** "mã vận chuyển thêm nút quét bằng camera"
+
+**Đã làm:** component dùng chung `components/NutQuetMa.tsx` (dùng hook có sẵn `lib/useBarcodeScanner.ts`): nút 📷 → tấm trượt mở camera sau, đọc mã vạch code 128 / 39, EAN-13, QR → tự điền ô + báo "Đã quét: …" rồi đóng; bật / tắt đèn nếu máy hỗ trợ; "Chọn ảnh có mã" khi mã mờ; báo rõ khi chưa cấp quyền / không mở được camera. Gắn cạnh ô "Mã vận chuyển" ở Giao nhận › Nhận hàng. Trình duyệt không có BarcodeDetector (Safari iPhone, Firefox, Chrome máy tính Windows) → ẩn nút, nhập tay như cũ (giống nút "📷 Quét" ở bước 1).
+
+**Kiểm thử:** typecheck; local (D1 tạm, giả lập BarcodeDetector vì máy Windows không có): nút hiện đúng cạnh ô, bấm khi camera bị chặn → báo "Chưa cho phép dùng camera…", console sạch. **Chưa thử** camera thật + đọc mã (cần điện thoại Android Chrome).
+
+---
+
 ## 2026-12-15 — Tổng quan đếm đúng việc thật (thùng đang về, chờ gửi, gồm AppSheet, mốc hôm nay)
 
 **Yêu cầu nguyên văn:** "sao mục tổng quan, số lượng đơn đều = 0 vậy?" → "Sửa cả 3 điểm".
