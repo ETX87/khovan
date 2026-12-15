@@ -8,7 +8,7 @@ import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { useKhoangNhanh } from "../../components/KhoangNhanh";
 import { useAuth } from "../../context/AuthContext";
-import { locMienMacDinh, tenGon } from "../../lib/tenGon";
+import { locMienMacDinh, tenGon, tenNguoi, ngayNgan } from "../../lib/tenGon";
 import { MaCopy } from "../../components/MaCopy";
 
 const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
@@ -100,11 +100,14 @@ export default function DanhSach() {
           Admin kiểm tra ở Cài đặt › Kết nối hệ thống (khoá, kênh đẩy) hoặc xử lý tạm trên app gốc.
         </div>
       )}
-      {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
           bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" chon={choGui.length ? chon : undefined} onChon={choGui.length ? setChon : undefined} anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
-          trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"} />
+          trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"}
+          congCu={loc ? <span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
+          mDong={{ id: (r) => r.order_code, ten: (r) => tenNguoi(r.sender_name), ngay: (r) => ngayNgan(r.info_received_at),
+            mau: (r) => (r.trang_thai === "cho_gui" && gioCho(r) > sla ? "red" : nhanTrangThaiGui(r)[1] ?? ""),
+            tip: (r) => `${nhanTrangThaiGui(r)[0] ?? ""} · ${r.sender_name ?? ""}` }} />
       )}
       {chonCho.length > 0 ? (
         <ThanhViec buoc={`Đã chọn ${chonCho.length}`} vaiTro="Kho" buocXanh

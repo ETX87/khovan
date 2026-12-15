@@ -38,7 +38,7 @@ export const ngayVN = (s?: string | null) => { if (!s) return "—"; const [y, m
 
 const docLS = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch { return mac; } };
 
-export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh, nhom, donVi = "dòng" }: {
+export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh, nhom, donVi = "dòng", mDong }: {
   id: string; cot: CotBang<R>[]; dong: R[];
   tieuDe?: ReactNode; khoa?: (r: R) => string | number;
   /** chon nhieu: tap khoa dang chon + doi */
@@ -61,6 +61,9 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   max?: number; trong?: string; noq?: boolean; tenFile?: string;
   /** 14/12/2026: bộ lọc mở sẵn khi người dùng CHƯA lưu bộ lọc mặc định riêng (vd Khu vực = miền tài khoản); bỏ lọc được như thường */
   locMacDinh?: Loc;
+  /** 15/12/2026 (chủ hệ thống: "Chỉ cần hiện ID, người gửi, ngày gửi trên 1 dòng"): điện thoại hiện mỗi dòng 1 hàng gọn (danh sách kiểu iOS) thay thẻ nhiều tầng.
+   *  id / ten / ngay = 3 ô trên 1 dòng (tên dài tự cắt "…"); mau = chấm màu trạng thái đầu dòng (ok xanh · cam · red · "" xám); tip = chữ khi rê / đọc màn hình. */
+  mDong?: { id: (r: R) => ReactNode; ten: (r: R) => ReactNode; ngay: (r: R) => ReactNode; mau?: (r: R) => string; tip?: (r: R) => string };
   /** 15/12/2026: nhom nhieu cap AP SAU loc / sap xep (so dem theo dong da loc); sap xep cot ap trong tung nhom; bat / tat + thu gon tung nhom */
   nhom?: NhomBang<R>[];
   /** don vi dem tren dong nhom (vd "phiếu") */
@@ -230,7 +233,23 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
           {chanCot && (() => { const t = chanCot(rs); return <tfoot><tr>{onChon && <td />}{cols.map((c, i) => <td key={c.k} className={c.al ?? ""}>{i === 0 ? `Cộng ${rs.length} dòng` : t[c.k] ?? ""}</td>)}</tr></tfoot>; })()}
         </table>
       </div>
-      <div className="mcards">
+      {mDong && <div className="mcards mlist">
+        {mucTrang.length ? mucTrang.map((m) => { if (m.g) return (
+          <div key={"g" + m.path + (m.tiep ? "t" : "")} className={`mlg lv${m.lv}`} style={{ paddingLeft: 12 + m.lv * 14 }} onClick={() => doiThu(m.path)}>
+            <span className="mui">{thu.has(m.path) ? "▸" : "▾"}</span>{m.nhan}<span className="dem">{m.n}</span>
+          </div>);
+          const r = m.r; const k = khoa(r); return (
+          <div key={String(k)} className={`mrow ${sel.has(k) ? "sel" : ""}`} title={mDong.tip?.(r)} role={bam ? "button" : undefined}
+            onClick={(e) => { if (bam && !(e.target as HTMLElement).closest("button,input,a,select")) bam(r, rs); }}>
+            {onChon && <input type="checkbox" checked={sel.has(k)} onChange={(e) => doiChon(k, e.target.checked)} aria-label="Chọn dòng" />}
+            {mDong.mau && <span className={`mdot ${mDong.mau(r)}`} aria-hidden="true" />}
+            <span className="mid">{mDong.id(r)}</span>
+            <span className="mten">{mDong.ten(r)}</span>
+            <span className="mngay">{mDong.ngay(r)}</span>
+          </div>); })
+          : <div className="empty">{rongTxt}</div>}
+      </div>}
+      <div className={`mcards${mDong ? " mcard-an" : ""}`}>
         {mucTrang.length ? mucTrang.map((m) => { if (m.g) return (
           <div key={"g" + m.path + (m.tiep ? "t" : "")} className={`mgnh lv${m.lv}`} style={{ marginLeft: m.lv * 14 }} onClick={() => doiThu(m.path)}>
             <span className="mui">{thu.has(m.path) ? "▸" : "▾"}</span>{m.nhan}<span className="dem">{m.n} {donVi}</span>{m.tiep && <span className="muted"> (tiếp)</span>}

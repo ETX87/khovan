@@ -247,3 +247,34 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
   .gd .dock .more,.gd .dock .fab-quet{flex:none}
 }
 
+
+/* ===== 15/12/2026 — Danh sách 1 dòng trên điện thoại (chủ hệ thống: "Chỉ cần hiện ID, người gửi, ngày gửi trên 1 dòng. Tối ưu lại giao diện hiện thị").
+   Tham khảo nextlevelbuilder/ui-ux-pro-max-skill (ux-guidelines: vùng bấm ≥ 44, chữ thân ~16px, cắt "…" + đường xem đủ) và ceorkm/mobile-app-ui-design
+   (≤ 4 cỡ chữ, khoảng cách bội số 4 / 8). Bảng có prop mDong: điện thoại hiện danh sách gọn kiểu iOS thay thẻ nhiều tầng; máy tính không đổi. ===== */
+.gd-p .mcards.mcard-an{display:none!important}
+.gd-p .mlist{background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.gd-p .mlist .mrow{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px;border-bottom:1px solid #f0f0f3;font-size:15px;line-height:1.3;cursor:pointer}
+.gd-p .mlist .mrow:last-child{border-bottom:0}
+.gd-p .mlist .mrow:active{background:#f5f5f7}
+.gd-p .mlist .mrow.sel{background:var(--brand-soft)}
+.gd-p .mlist .mid{font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+.gd-p .mlist .mid .ma-cp{display:none} /* nút copy để ở chi tiết — dòng gọn, bấm dòng mở phiếu */
+.gd-p .mlist .mten{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink7)}
+.gd-p .mlist .mngay{font-size:13px;color:var(--ink5);white-space:nowrap;font-variant-numeric:tabular-nums}
+.gd-p .mlist .mdot{width:8px;height:8px;border-radius:50%;flex:none;background:#c7c7cc}
+.gd-p .mlist .mdot.ok{background:var(--green-500,#34c759)}
+.gd-p .mlist .mdot.cam{background:var(--amber-500,#ff9500)}
+.gd-p .mlist .mdot.red{background:var(--coral-500,#ff3b30)}
+.gd-p .mlist .mlg{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;background:#f5f5f7;font-size:13px;font-weight:650;color:var(--ink7);cursor:pointer}
+.gd-p .mlist .mlg .dem{margin-left:auto;font-weight:500;color:var(--ink5)}
+.gd-p .mlist input[type=checkbox]{width:22px;height:22px;flex:none}
+@media (max-width:979px){
+  /* đầu màn gọn: dải khoảng ngày (Hôm nay…) xuống hàng riêng đủ rộng, nút 🔍 / ≡ ở cùng hàng tiêu đề — không còn ≡ rớt 1 dòng riêng */
+  .gd .top>.seg{order:5;width:100%;margin:2px 0 6px;display:flex}
+  .gd .top>.seg>button{flex:1}
+  /* tiêu đề bảng ("PHIẾU GIAO NHẬN") trùng tiêu đề thanh trên → ẩn, giữ số dòng; chip "Đang lọc" cùng hàng */
+  .gd-p .tbar .sec{display:none}
+  .gd-p .tbar{margin:4px 2px 8px;gap:8px}
+  .gd-p .mfil{margin-bottom:8px}
+}
+.gd-p .mlist .mdot.xanh{background:var(--ocean-500,#0071e3)}

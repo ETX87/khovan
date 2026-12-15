@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — Danh sách điện thoại 1 dòng / phiếu (Giao nhận, Gửi đi)
+
+**Yêu cầu nguyên văn:** (ảnh danh sách "Chờ SCVP xác nhận" trên iPhone) "thông tin hiện thị trên web rối mắt và trống nhiều quá: tìm skill repo nhiều sao nào tối ưu giao diện cho mobile về tham khảo: 1. Chỉ cần hiện ID, người gửi, ngày gửi trên 1 dòng. 2. Tối ưu lại giao diện hiện thị"
+
+**Tham khảo (chỉ đọc, không cài):** `nextlevelbuilder/ui-ux-pro-max-skill` (~163k sao; `data/ux-guidelines.csv`: vùng bấm ≥ 44, chữ thân ~16px, cắt "…" kèm đường xem đủ, bảng trên điện thoại → danh sách) và `ceorkm/mobile-app-ui-design` (~718 sao: ≤ 4 cỡ chữ, khoảng cách bội số 4 / 8, vùng bấm ≥ 44pt). Ghi nhận: có ý kiến cộng đồng nghi số sao của ui-ux-pro-max bị thổi.
+
+**Đã làm:** bảng dùng chung `gd/Bang.tsx` thêm `mDong` — điện thoại hiện danh sách kiểu iOS (1 khối trắng bo góc, mỗi phiếu 1 dòng 48 px: chấm màu trạng thái · mã · tên người · giờ / ngày, tên cắt "…", bấm dòng mở chi tiết; dòng nhóm xám mảnh); `lib/tenGon.ts` `tenNguoi` (bỏ "(mã) KTV … - " chỉ giữ tên người) + `ngayNgan` (hôm nay chỉ giờ, ngày khác "dd/mm hh:mm"); áp cho Giao nhận + Gửi đi. Đầu màn điện thoại: dải Hôm nay / Hôm qua / Tuần này / Tất cả xuống 1 hàng đủ rộng, 🔍 ≡ lên cùng hàng tiêu đề (trước ≡ rớt 1 dòng riêng); ẩn tiêu đề bảng trùng thanh trên; chip "Đang lọc" chuyển vào cùng hàng số dòng. Máy tính không đổi.
+
+**Kiểm thử:** typecheck; local khổ 375px với 12 phiếu mẫu tên dài như ảnh: 4 phiếu chờ SCVP hiện 4 dòng gọn (trước ~3 thẻ / màn hình), tên "Nguyễn Mai Hoàng Sơn" thay "(sonnmh.dvbh-hcm) KTV Hồ Chí Minh - …", bấm dòng mở đúng phiếu, console sạch; khổ máy tính vẫn bảng Excel (danh sách 1 dòng ẩn).
+
+---
+
 ## 2026-12-15 — Gửi đi: Chờ kho in / Kho đã in / Đã gửi — chờ nhận (đồng bộ 2 chiều app Bảo hành + app Đặt LK)
 
 **Yêu cầu nguyên văn:** "danh sách chờ gửi hàng, thêm trạng thái chờ in phiếu, đã in, đã gửi chờ nhận tương tự các hệ thống đổi trả, linh kiện" (ảnh menu "Chờ kho in · Kho đã in ·

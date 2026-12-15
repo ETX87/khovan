@@ -6,7 +6,7 @@ import {
   apiGiaoNhan, DOI_TUONG_NHAN, HANG_NHAN, PHUONG_AN_NHAN, TINH_TRANG_NHAN, TRANG_THAI_NHAN, type PhieuDong,
 } from "../../api/giaoNhan";
 import { useAuth, hasPermission } from "../../context/AuthContext";
-import { locMienMacDinh } from "../../lib/tenGon";
+import { locMienMacDinh, tenNguoi, ngayNgan } from "../../lib/tenGon";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { BangDemo, ngayVN, type CotBang, type NhomBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
@@ -124,13 +124,15 @@ export default function DanhSach() {
 
   return (
     <div className="gd-p">
-      {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : (
         <BangDemo id="giao-nhan-ds" cot={cot} dong={dong} tieuDe="Phiếu giao nhận" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]} locMacDinh={locMienMacDinh(user?.mien)}
           chon={choToi.length ? chon : undefined} onChon={choToi.length ? setChon : undefined}
           bam={(r) => nav(`/giao-nhan/${r.id}`)} tenFile="phieu-giao-nhan"
           anMacDinh={["item_condition", "carrier_name", "shipping_cost", "theo_doi_xac", "mien", "so_anh", "ma_xac_nhan", "xac_nhan_boi", "nguon"]}
-          nhom={nhom} donVi="phiếu" trong="Chưa có phiếu nào trong khoảng này" />
+          nhom={nhom} donVi="phiếu" trong="Chưa có phiếu nào trong khoảng này"
+          congCu={loc ? <span className="chip">Đang lọc: {LOC[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
+          mDong={{ id: (r) => r.appsheet_id ?? r.order_code, ten: (r) => tenNguoi(r.sender_name), ngay: (r) => ngayNgan(r.created_at),
+            mau: (r) => TRANG_THAI_NHAN[r.trang_thai]?.[1] ?? "", tip: (r) => `${TRANG_THAI_NHAN[r.trang_thai]?.[0] ?? ""} · ${r.sender_name ?? ""}` }} />
       )}
       {choToi.length > 0 ? (
         <ThanhViec buoc={daChon.length ? `${daChon.length} phiếu đã chọn` : "Chờ tôi xác nhận"} buocXanh={daChon.length > 0} vaiTro={laKT ? "Kế toán" : "SCVP"}
