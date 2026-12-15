@@ -100,6 +100,7 @@ export const apiGiaoNhan = {
     events: { id: string; event_type: string; actor_name: string | null; actor_label: string | null; data: string | null; created_at: string }[];
     attachments: { id: string; drive_view_url: string | null; file_name: string | null; created_at: string }[];
     sua: { duoc: boolean; den: string | null; ly_do: string | null; gio: number } }>(`/api/giao-nhan/${id}`),
+  lyDoTieuHuy: () => request<{ ly_do: { ly_do: string; n: number; gan_nhat: string }[] }>("/api/giao-nhan/ly-do-tieu-huy"),
   traMaYc: (id: string) => request<MaYc>(`/api/giao-nhan/tra-ma-yc${qs({ id })}`),
   sua: (id: string, b: SuaPhieu) => request<{ success: boolean; doi: Record<string, [unknown, unknown]> }>(`/api/giao-nhan/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
   goAnh: (id: string, attId: string) => request<{ success: boolean }>(`/api/giao-nhan/${id}/anh/${attId}`, { method: "DELETE" }),

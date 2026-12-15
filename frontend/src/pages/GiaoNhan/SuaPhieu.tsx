@@ -6,6 +6,7 @@ import { TamTruot, useToast } from "../../gd/ThanhTren";
 import SearchableSelect from "../../components/SearchableSelect";
 import { ChonAnh } from "../../components/ChonAnh";
 import { ChonDoiTac } from "../../components/ChonDoiTac";
+import { LyDoTieuHuy } from "../../components/LyDoTieuHuy";
 import { TheMaYeuCau, docMaYc } from "../../components/TheMaYeuCau";
 import { gioVN } from "./DanhSach";
 
@@ -102,7 +103,7 @@ export function TamSuaPhieu({ p, den, coLienKet, choXacNhan, anh, onDong, onXong
         <div><span className="fl">Mã vận chuyển</span><input className="inp" value={f.tracking_code} onChange={(e) => dat("tracking_code", e.target.value)} /></div>
         <div><span className="fl">Chi phí (đ)</span><input className="inp" type="number" min={0} value={f.shipping_cost} onChange={(e) => dat("shipping_cost", e.target.value)} /></div>
         <div><span className="fl">Mã PO</span><input className="inp" value={f.po_eo_code} onChange={(e) => dat("po_eo_code", e.target.value)} /></div>
-        {(f.phuong_an === "tieu_huy" || p.ly_do_tieu_huy) && <div className="w3"><span className="fl">Lý do tiêu huỷ</span><input className="inp" value={f.ly_do_tieu_huy} onChange={(e) => dat("ly_do_tieu_huy", e.target.value)} /></div>}
+        {(f.phuong_an === "tieu_huy" || p.ly_do_tieu_huy) && <div className="w3"><span className="fl">Lý do tiêu huỷ</span><LyDoTieuHuy value={f.ly_do_tieu_huy} onChange={(v) => dat("ly_do_tieu_huy", v)} /></div>}
         <div className="w3"><span className="fl">Ghi chú</span><input className="inp" value={f.note} onChange={(e) => dat("note", e.target.value)} /></div>
         <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}><input type="checkbox" checked={f.theo_doi_xac} onChange={(e) => dat("theo_doi_xac", e.target.checked)} /> Theo dõi xác</label>
       </div>

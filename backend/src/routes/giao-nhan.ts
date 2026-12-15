@@ -69,6 +69,27 @@ giaoNhan.get("/ly-do-cham-lk", requirePermission("giao_nhan:nhan"), async (c) =>
   return c.json({ ly_do: kq.ok ? kq.data.ly_do : [], loi: kq.ok ? null : kq.thongBao });
 });
 
+// GET /ly-do-tieu-huy — 15/12/2026 (chủ hệ thống: "lý do tiêu hủy cho phép chọn trong danh sách gần đây thay vì mỗi lần lại phải nhập lại"):
+// 30 lý do khác nhau dùng gần nhất (180 ngày, mọi tài khoản, gộp không phân biệt hoa thường / khoảng trắng), bỏ nhãn chuyển dữ liệu "Chuyển từ AppSheet".
+giaoNhan.get("/ly-do-tieu-huy", requirePermission("giao_nhan:nhan"), async (c) => {
+  const tu = new Date(Date.now() - 180 * 86400_000).toISOString();
+  // Gộp trùng ở JS: lower() của SQLite chỉ đổi chữ ASCII ("NẶNG" ≠ "nặng").
+  const { results } = await c.env.DB.prepare(
+    `SELECT trim(ly_do_tieu_huy) AS ly_do, COUNT(*) AS n, MAX(created_at) AS gan_nhat
+       FROM shipments WHERE trim(coalesce(ly_do_tieu_huy, '')) <> '' AND created_at >= ?
+      GROUP BY trim(ly_do_tieu_huy) ORDER BY gan_nhat DESC LIMIT 500`
+  ).bind(tu).all<{ ly_do: string; n: number; gan_nhat: string }>();
+  const khoa = (x: string) => x.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
+  const gop = new Map<string, { ly_do: string; n: number; gan_nhat: string }>();
+  for (const r of results) {
+    const k = khoa(r.ly_do);
+    if (k === khoa("Chuyển từ AppSheet")) continue;
+    const cu = gop.get(k);
+    if (cu) cu.n += r.n; else gop.set(k, { ly_do: r.ly_do.replace(/\s+/g, " "), n: r.n, gan_nhat: r.gan_nhat });
+  }
+  return c.json({ ly_do: [...gop.values()].slice(0, 30) });
+});
+
 // GET /tra-ma-yc?id= — 15/12/2026: tra mã yêu cầu (case SC… / mã Lada) qua app Bảo hành, cho thẻ "Mã yêu cầu" ở Nhận hàng / Sửa phiếu.
 giaoNhan.get("/tra-ma-yc", requirePermission("giao_nhan:nhan"), async (c) => {
   const id = (c.req.query("id") || "").trim().toUpperCase();

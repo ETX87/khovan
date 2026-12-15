@@ -13,6 +13,7 @@ import { useBarcodeScanner } from "../../lib/useBarcodeScanner";
 import { NutQuetMa } from "../../components/NutQuetMa";
 import { ChonAnh } from "../../components/ChonAnh";
 import { ChonDoiTac } from "../../components/ChonDoiTac";
+import { LyDoTieuHuy } from "../../components/LyDoTieuHuy";
 import { MaHeGoc } from "../../components/MaCopy";
 import { TheMaYeuCau } from "../../components/TheMaYeuCau";
 
@@ -286,7 +287,7 @@ export default function NhanHang() {
               <NutQuetMa tieuDe="Quét mã vận chuyển" onMa={setMaVc} /></div></div>
           <div><span className="fl">Chi phí (đ)</span><input className="inp" type="number" min={0} value={chiPhi} onChange={(e) => setChiPhi(e.target.value)} /></div>
           {phuongAn === "ke_toan_nhap_kho" && <div><span className="fl">Mã PO (nếu có)</span><input className="inp" value={maPo} placeholder="3TDO-…" onChange={(e) => setMaPo(e.target.value)} /></div>}
-          {phuongAn === "tieu_huy" && <div className="w3"><span className="fl">Lý do tiêu huỷ <span className="req">*</span></span><input className="inp" value={lyDoHuy} onChange={(e) => setLyDoHuy(e.target.value)} /></div>}
+          {phuongAn === "tieu_huy" && <div className="w3"><span className="fl">Lý do tiêu huỷ <span className="req">*</span></span><LyDoTieuHuy value={lyDoHuy} onChange={setLyDoHuy} /></div>}
           <div className="w3"><span className="fl">Ghi chú</span><input className="inp" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} placeholder="Tình trạng thùng, mã case…" /></div>
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}><input type="checkbox" checked={theoDoiXac} onChange={(e) => setTheoDoiXac(e.target.checked)} /> Theo dõi xác</label>
         </div>

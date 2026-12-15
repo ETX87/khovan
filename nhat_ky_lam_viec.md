@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-15 — Lý do tiêu huỷ chọn nhanh từ danh sách gần đây + sửa lỗi danh sách KTV bị cắt
+
+**Yêu cầu nguyên văn:** "lý do tiêu hủy cho phép chọn trong danh sách gần đây thay vì mỗi lần lại phải nhập lại"; "bug hiện danh sách KTV để chọn" (ảnh: danh sách dưới ô "Tìm tên / mã KTV" chỉ lộ 1 khe có thanh cuộn).
+
+**Đã làm:**
+- `GET /api/giao-nhan/ly-do-tieu-huy`: 30 lý do khác nhau dùng gần nhất (180 ngày, mọi tài khoản), gộp trùng không phân biệt hoa thường / khoảng trắng (gộp ở JS — `lower()` SQLite không đổi chữ có dấu), bỏ nhãn chuyển dữ liệu "Chuyển từ AppSheet" (38 phiếu). `components/LyDoTieuHuy.tsx`: ô nhập + hàng "Gần đây" 8 nút bấm điền ngay (nút đang chọn tô màu), gõ thì gợi ý 30 lý do (datalist), vẫn gõ lý do mới được. Dùng ở Nhận hàng và Sửa phiếu. Dữ liệu thật lúc làm: 88 phiếu có lý do, 51 lý do khác nhau (nhiều lý do là chữ tự do: tên máy, mã case).
+- Ô chọn có tìm kiếm dùng chung (`components/SearchableSelect.tsx` — KTV, Đối tác, Nhãn hàng…): nguyên nhân `.card { overflow-x: auto }` (index.css) làm chiều dọc cũng thành `auto` → danh sách `position:absolute` bị thẻ (và tấm trượt) cắt. Sửa: danh sách đưa ra `document.body` (portal, `position:fixed`) canh theo ô; dưới không đủ chỗ thì lật lên trên; bám theo khi cuộn / đổi cỡ; bấm ngoài (cả ô lẫn danh sách) thì đóng.
+
+**Kiểm thử (local):** API: "Xác hư hỏng nặng" + "  xác hư hỏng NẶNG " gộp 1 (n = 2), "Chuyển từ AppSheet" và lý do quá 180 ngày bị loại. Nhận hàng › Tiêu huỷ: hàng "Gần đây" hiện, bấm "Máy cháy board" → ô điền đúng, nút tô màu. Ô Nhãn hàng (14 mục): danh sách hiện đủ 260px nằm trên cùng (không bị thẻ che), chọn "CUCKOO" đúng, gõ "fan" lọc ra FANDI, bấm ngoài đóng. Typecheck + build qua.
+
 ## 2026-12-15 — Kiểm v1.043 trên bản thật + sửa lỗi ảnh Nhận hàng không lưu (vai Điều vận thiếu quyền)
 
 **Yêu cầu nguyên văn:** "Đã đăng nhập, kiểm đi" (kiểm v1.043 bằng tài khoản Admin thật); "check bug trên điện thoại, nhân viên không nhìn thấy nút scan".

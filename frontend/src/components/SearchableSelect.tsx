@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 export type SearchableSelectOption = { value: string; label: string };
 
@@ -22,10 +23,35 @@ export default function SearchableSelect({
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement | null>(null);
 
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const [viTri, setViTri] = useState<CSSProperties | null>(null);
+
+  // 15/12/2026 (chủ hệ thống: "bug hiện danh sách KTV để chọn"): danh sách cũ đặt absolute trong ô → bị .card (overflow-x:auto ⇒ overflow-y cũng
+  // thành auto) và tấm trượt cắt mất, chỉ lộ 1 khe. Nay đưa danh sách ra document.body (portal, position:fixed) canh theo ô nhập; dưới không đủ chỗ
+  // thì lật lên trên; bám theo khi cuộn / đổi cỡ màn hình.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const tinh = () => {
+      const r = containerRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const cao = 260, duoi = window.innerHeight - r.bottom, tren = r.top;
+      const lenTren = duoi < Math.min(cao, 180) && tren > duoi;
+      const maxH = Math.max(120, Math.min(cao, (lenTren ? tren : duoi) - 12));
+      setViTri({ position: "fixed", left: r.left, right: "auto", width: r.width, maxHeight: maxH, zIndex: 3000,
+        ...(lenTren ? { top: "auto", bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4, bottom: "auto" }) });
+    };
+    tinh();
+    window.addEventListener("resize", tinh);
+    window.addEventListener("scroll", tinh, true);
+    return () => { window.removeEventListener("resize", tinh); window.removeEventListener("scroll", tinh, true); };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     function onClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (containerRef.current?.contains(t) || listRef.current?.contains(t)) return;
+      setOpen(false);
     }
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
@@ -62,8 +88,8 @@ export default function SearchableSelect({
         }}
         onChange={(e) => setQuery(e.target.value)}
       />
-      {open && (
-        <div className="searchable-select-list">
+      {open && viTri && createPortal(
+        <div className="searchable-select-list" ref={listRef} style={viTri}>
           <button type="button" className="searchable-select-option muted" onClick={() => { onChange(""); setOpen(false); }}>
             {placeholder}
           </button>
@@ -81,7 +107,8 @@ export default function SearchableSelect({
             </button>
           ))}
           {filtered.length === 0 && <div className="searchable-select-empty muted">Không tìm thấy</div>}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

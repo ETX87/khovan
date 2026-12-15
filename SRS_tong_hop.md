@@ -79,6 +79,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Sửa phiếu: người tạo phiếu trong 48 giờ sau khi nhập + Admin mọi lúc; đổi được cả phương án khi chưa gắn thùng hệ gốc và bên nhận chưa xác nhận; ghi nhật ký cũ → mới (chốt 15/12/2026).
 - Chi tiết phiếu: hiện đủ thông tin nhập liệu + ảnh thu nhỏ xem ngay (không cần quyền Drive); mã thùng liên kết có link mở ở hệ gốc (app Bảo hành / app Đặt LK) (15/12/2026).
 - Đối tác thiếu: Kho thêm được đối tác mới vào danh mục ngay lúc nhận / sửa phiếu (chống trùng tên), và bổ sung đối tác cho phiếu đã tạo (chốt "Cả hai", 15/12/2026).
+- Lý do tiêu huỷ: chọn nhanh từ lý do dùng gần đây (mọi tài khoản, 180 ngày) hoặc gõ mới (15/12/2026).
 - Dừng AppSheet ngay khi chạy (chốt Q2); 5.168 phiếu AppSheet cũ chuyển sang, ảnh giữ link (chốt Q3). Không gồm kho CCDC (chốt Q8).
 
 ### 4.6 Kho gửi hàng đi (GĐ2, chốt 10/12/2026)
