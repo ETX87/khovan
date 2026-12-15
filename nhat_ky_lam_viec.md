@@ -9,7 +9,7 @@
 **Yêu cầu nguyên văn:** "chia giao diện quản lý danh sách nhận hàng theo:
 Người nhận (x4) / 15/12/2026 (x3) / xxxxxxx / 14/12/2026 (x1) / xxxxxxx"
 
-**Đã làm (chưa phát hành, VERSION vẫn 1.046):**
+**Đã làm:**
 - `gd/Bang.tsx` (bảng dùng chung): prop `nhom` (nhiều cấp) + `donVi`; nhóm áp sau lọc / ô tìm / sắp xếp; dòng nhóm bấm thu gọn / mở, số đếm, ô tick chọn cả nhóm;
   nút "▤ Nhóm" bật / tắt (localStorage `bang-nhom:<id>`), "⊟ Thu gọn / ⊞ Mở hết"; phân trang đếm cả dòng nhóm, trang mới giữa nhóm lặp nhóm cha "(tiếp)";
   điện thoại: dòng nhóm trên danh sách thẻ + chip "▤ Nhóm" ở hàng lọc. CSS `gd/bo-sung.css`.
@@ -21,7 +21,10 @@ Người nhận (x4) / 15/12/2026 (x3) / xxxxxxx / 14/12/2026 (x1) / xxxxxxx"
 15/12 (2) · 14/12 (1)"; bấm nhóm → thu gọn; gõ ô tìm "GN-261215-00" → chỉ còn nhóm Kho A, số đếm đúng; điện thoại 375px: dòng nhóm trên thẻ, chip ▤ Nhóm tắt / bật đúng;
 phiếu AppSheet thử có `nguoi_tao` = email Kho B → API trả "Kho B".
 
-**Việc còn dở:** chưa phát hành (chờ chủ hệ thống đồng ý); chưa đo trên dữ liệu thật bao nhiêu phiếu AppSheet có "Người tạo" không trùng tài khoản khovan (sẽ hiện theo email);
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành v1.047"):** `scripts/release.mjs` → khovan **v1.047** (tag `v1.047`, Worker version `6d7e64b3`, không có migration mới);
+`/health` = 1.047, production phục vụ đúng bản build vừa dựng. Chưa xem màn đăng nhập thật (trình duyệt kiểm thử chưa đăng nhập Google).
+
+**Việc còn dở:** chưa đo trên dữ liệu thật bao nhiêu phiếu AppSheet có "Người tạo" không trùng tài khoản khovan (sẽ hiện theo email);
 màn Chi tiết phiếu vẫn hiện "Kho nhận" trống với phiếu AppSheet (chưa đổi).
 
 ## 2026-12-15 — Phương án "GS khu vực xác nhận" (app Đặt LK) + sửa lỗi "Chưa đổi gì" khi chỉ thêm ảnh + xem trước / tiến độ tải ảnh
