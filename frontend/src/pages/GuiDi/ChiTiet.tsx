@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, thongTinGui, TRANG_THAI_GUI, type HanhDongGui } from "../../api/guiDi";
+import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, nhanTrangThaiGui, thongTinGui, type HanhDongGui } from "../../api/guiDi";
 import { useAuth, hasPermission } from "../../context/AuthContext";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
@@ -15,7 +15,7 @@ const TEN_HD: Record<string, string> = {
   kho_da_ket_thuc: "Kho xác nhận hộ kết thúc", danh_dau_da_gui: "Ghi nhận: đã gửi trên app gốc", danh_dau_ket_thuc: "Ghi nhận: đã kết thúc trên app gốc",
   ktv_da_nhan: "KTV đã nhận (app gốc báo)",
 };
-const SU_KIEN: Record<string, string> = { created: "Hệ gốc báo phiếu", status_changed: "Hệ gốc báo trạng thái", received: "Nhận hàng", photo_uploaded: "Tải ảnh" };
+const SU_KIEN: Record<string, string> = { created: "Hệ gốc báo phiếu", status_changed: "Hệ gốc báo trạng thái", received: "Nhận hàng", photo_uploaded: "Tải ảnh", in_phieu: "In phiếu" };
 const BOX: Record<string, string> = { handed_over: "đã bàn giao / đã gửi", received: "đã nhận", pending: "chờ xử lý", qc_rejected: "QC từ chối", cancelled: "đã huỷ" };
 
 type Form = null | "gui" | "khong_gui" | "anh" | "xac_nhan_ho" | "danh_dau";
@@ -56,7 +56,8 @@ export default function ChiTiet() {
   const lamMoi = () => { ["gui-di", "gui-di-ds", "gui-di-dem"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); };
   const quyen = hasPermission(user, "shipments:handover");
   const quyenAnh = hasPermission(user, "shipments:photo");
-  const [ttL, ttC] = TRANG_THAI_GUI[d.trang_thai] ?? [d.trang_thai, ""];
+  const [ttL, ttC0] = nhanTrangThaiGui(d);
+  const ttC = ttC0 === "xanh" ? "" : ttC0;
 
   // ---- Luồng ngang ----
   const khongGui = hd.has("ket_thuc_khong_gui") || hd.has("hang_tru_kho");
@@ -113,6 +114,10 @@ export default function ChiTiet() {
   const phu: ViecPhu[] = [];
   if (quyen && d.trang_thai === "cho_gui") {
     chinh = { label: tr ? "Gửi hàng" : "Gửi cho KTV", onClick: () => setForm("gui") };
+    // 15/12/2026: cờ Kho đã in phiếu — báo app gốc trước (đồng bộ 2 chiều)
+    phu.push(d.kho_da_in
+      ? { label: "↺ Chuyển về chờ in", onClick: () => chay(() => apiGuiDi.daIn([id], false).then((k) => { if (!k.ok) throw new Error(k.ket_qua[0]?.loi ?? "Lỗi"); }), "Đã chuyển về chờ in phiếu") }
+      : { label: "🖨 Đã in phiếu", onClick: () => chay(() => apiGuiDi.daIn([id], true).then((k) => { if (!k.ok) throw new Error(k.ket_qua[0]?.loi ?? "Lỗi"); }), `Đã đánh dấu in — đã báo ${tr ? "app Bảo hành" : "app Đặt LK"}`) });
     if (quyenAnh) phu.push({ label: "Lưu ảnh đóng gói", onClick: () => setForm("anh") });
     phu.push({ label: tr ? "Kết thúc không gửi" : "Hàng trừ kho (không gửi)", onClick: () => setForm("khong_gui") });
     phu.push({ label: "Đã xử lý trên app gốc", onClick: () => { setDdKq("da_gui"); setForm("danh_dau"); } });
@@ -148,6 +153,7 @@ export default function ChiTiet() {
           ...(d.export_slip_code ? [["PXK", <MaCopy ma={d.export_slip_code} dam={false} />] as [string, ReactNode]] : []),
           ...(info.ma_su_co?.length ? [["Mã sự cố", info.ma_su_co.join(", ")] as [string, string]] : []),
           ["Hệ gốc báo lúc", gioVN(d.info_received_at)],
+          ...(d.trang_thai === "cho_gui" ? [["In phiếu", d.kho_da_in ? `Đã in${d.kho_in_boi ? ` · ${d.kho_in_boi}` : ""}${d.kho_in_luc ? ` · ${gioVN(d.kho_in_luc)}` : ""}` : "Chưa in", d.kho_da_in ? "grn" : "cam"] as [string, string, string]] : []),
           ["Mã vận đơn", <MaCopy ma={d.tracking_code} dam={false} />],
           ...(d.note ? [["Ghi chú", d.note] as [string, string]] : []),
         ]} />

@@ -109,6 +109,8 @@ export type DeliveryMethod = "xe" | "ship" | "ktv_truc_tiep" | "khac";
 export type TicketResponseStatus = "pending" | "acknowledged" | "rejected" | "delivered";
 
 export type ShipmentRow = {
+  /** 15/12/2026 (migration 0009): Kho đã in phiếu (Gửi đi) */
+  kho_da_in?: number | null; kho_in_luc?: string | null; kho_in_boi?: string | null;
   id: string;
   order_code: string;
   export_slip_code: string | null;

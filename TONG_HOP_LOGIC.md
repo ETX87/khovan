@@ -174,6 +174,10 @@ Quy tắc chung:
 
 ## 10. Kho gửi hàng đi (GĐ2, 10/12/2026 — `KE_HOACH_GD2.md`)
 
+- **Cờ "Kho đã in phiếu"** (từ 15/12/2026, migration 0009 — `lib/coIn.ts`): đơn chờ Kho gửi tách **Chờ kho in** / **Kho đã in** (menu + số đếm `cho_in`, `da_in`), sau gửi là **Đã gửi — chờ nhận**
+  (`da_gui`). Đồng bộ 2 chiều: Kho đánh dấu trên khovan (`POST /api/gui-di/da-in`, chọn nhiều) → báo hệ gốc trước (app Bảo hành `/phieu-tra/:id/kho-in`, app Đặt LK `/phieu-xuat-kho/:id/da-in-phieu`),
+  OK mới ghi; hệ gốc đổi cờ → bản tin trạng thái có `da_in` → khovan ghi + nhật ký "In phiếu"; rà soát đêm sửa lệch cờ phiếu trả. Không đổi box_status.
+
 - **Nguồn việc:** đơn hệ gốc tự đẩy sang (`POST /api/v1/inbound/orders`, chốt G1 — không có API kéo). Gồm `TR-` và họ PXK, trừ `loai_don` `tra_hang` / `tra_hang_qc`, trừ đơn `luu_tru`.
 - **Trạng thái Gửi đi** (`GET /api/gui-di`, tính từ `box_status` + sự kiện `external_action`): **Chờ gửi** (`pending`) → **Đã gửi — chờ người nhận** (`handed_over`) → **Đã kết thúc** (`handed_over` + đã có `kho_da_ket_thuc` / `ket_thuc_khong_gui` / `hang_tru_kho` / `danh_dau_ket_thuc` / `ktv_da_nhan`); chỉ tính bước **sau lần đơn được hệ gốc mở lại gần nhất** (sự kiện `status_changed` về `pending`, `lib/moLai.ts`) — áp cho danh sách, chi tiết, chống ghi trùng bước và rà soát đêm; **Đã huỷ (app gốc)** (`cancelled`, phiếu trả quay lại chờ Kế toán duyệt). TR- giữ khớp app Bảo hành nhờ mục 5 "App Bảo hành báo trạng thái về" + rà soát đêm.
 - **Thao tác** (quyền `shipments:handover`, gọi hệ gốc trước qua `POST /api/shipments/:id/external-action`, OK mới ghi):

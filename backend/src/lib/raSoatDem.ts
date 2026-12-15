@@ -26,6 +26,7 @@ type DonGoc = {
   id: string; trang_thai: string; admin_tiep_nhan?: number | null; loai_don?: string | null; ma_van_don?: string | null;
   mien?: string | null; mien_pxk?: string | null; khu_vuc_ma?: string | null; pxk?: string | null; ma_su_co?: string | string[] | null;
   /** TRA-: đơn đã qua bước Kho (app Đặt LK ≥ 14/12/2026; thiếu = không rõ) */ qua_kho?: number | null;
+  /** TR-: Kho đã in phiếu (app Bảo hành ≥ 15/12/2026) — đồng bộ cờ "Chờ kho in / Kho đã in" */ kho_da_in?: number | null;
 };
 type DonMo = DonGoc & { ten?: string | null; email?: string | null; work_url?: string | null; note?: string | null };
 
@@ -127,8 +128,8 @@ async function mienLo(env: Env, ds: DonGoc[]): Promise<Map<string, Mien | null>>
 
 async function raSoatNhom(env: Env, sysId: string, n: CauHinhNhom, kq: KetQuaRaSoat) {
   const { results: ds } = await env.DB.prepare(
-    `SELECT s.id, s.order_code, s.box_status, s.mien FROM shipments s WHERE s.external_system_id = ? AND COALESCE(s.luu_tru, 0) = 0 AND ${n.dk}`
-  ).bind(sysId).all<{ id: string; order_code: string; box_status: string; mien: string | null }>();
+    `SELECT s.id, s.order_code, s.box_status, s.mien, s.kho_da_in FROM shipments s WHERE s.external_system_id = ? AND COALESCE(s.luu_tru, 0) = 0 AND ${n.dk}`
+  ).bind(sysId).all<{ id: string; order_code: string; box_status: string; mien: string | null; kho_da_in: number | null }>();
   const nh = (kq.nhom[n.ten] = { xet: ds.length, doi: 0 });
   const nhan = `Rà soát đêm: ${n.he === "suachua" ? "App Bảo hành" : "App Đặt LK"}`;
   for (let i = 0; i < ds.length; i += 50) {
@@ -152,6 +153,11 @@ async function raSoatNhom(env: Env, sysId: string, n: CauHinhNhom, kq: KetQuaRaS
         const goc = stmts.length;
         nhomDoi.push(l.dem.map((x) => goc + x));
         stmts.push(...l.stmts);
+      }
+      // 15/12/2026: cờ Kho đã in phiếu (chỉ khi đơn hệ gốc còn chờ Kho gửi) — sửa lệch nếu bản tin bị sót.
+      if (t.kho_da_in != null && t.trang_thai === "da_duyet_ke_toan" && !!d.kho_da_in !== !!t.kho_da_in) {
+        stmts.push(env.DB.prepare("UPDATE shipments SET kho_da_in = ?, kho_in_luc = CASE WHEN ? = 1 THEN COALESCE(kho_in_luc, ?) ELSE NULL END, kho_in_boi = CASE WHEN ? = 1 THEN COALESCE(kho_in_boi, 'Rà soát đêm') ELSE NULL END WHERE id = ?")
+          .bind(t.kho_da_in ? 1 : 0, t.kho_da_in ? 1 : 0, now, t.kho_da_in ? 1 : 0, d.id));
       }
       const b = lenhBoSungThongTin(env, d, { mien: d.mien ? null : mien.get(t.id) ?? null, export_slip_code: t.pxk ?? null, ma_su_co: dsMaSuCo(t.ma_su_co) });
       if (b) { demBoSung.push(stmts.length); stmts.push(b); }

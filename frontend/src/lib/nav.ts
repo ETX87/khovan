@@ -25,9 +25,11 @@ export const NAV: NavItem[] = [
     // GĐ2 (10/12/2026): Kho gửi hàng đi — phiếu trả BH TR- + phiếu xuất LK họ PXK (đơn hệ gốc tự đẩy sang). dem = GET /api/gui-di/dem.
     to: "/gui-di", label: "Gửi đi", icon: "send", quyen: ["shipments:handover"],
     children: [
-      { to: "/gui-di?loc=cho_gui", label: "Chờ gửi", icon: "clock", dem: "cho_gui", mau: "cam", nhom: "Kho làm" },
+      // 15/12/2026: tách "Chờ gửi" theo cờ in phiếu (đồng bộ app Bảo hành / app Đặt LK), như menu app đổi trả / linh kiện
+      { to: "/gui-di?loc=cho_in", label: "Chờ kho in", icon: "clock", dem: "cho_in", mau: "cam", nhom: "Kho làm" },
+      { to: "/gui-di?loc=da_in", label: "Kho đã in", icon: "check", dem: "da_in", mau: "cam" },
       { to: "/gui-di?loc=qua_8h", label: "Quá 8h chưa gửi", icon: "x", dem: "cho_gui_qua_8h", mau: "red" },
-      { to: "/gui-di?loc=da_gui", label: "Đã gửi — chờ nhận", icon: "send", nhom: "Theo dõi" },
+      { to: "/gui-di?loc=da_gui", label: "Đã gửi — chờ nhận", dem: "da_gui", icon: "send", nhom: "Theo dõi" },
       { to: "/gui-di?loc=ket_thuc", label: "Đã kết thúc", icon: "check" },
       { to: "/gui-di", label: "Tất cả", icon: "list", nhom: "Tra cứu" },
     ],

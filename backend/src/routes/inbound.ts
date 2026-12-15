@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { ghiCoIn } from "../lib/coIn";
 import { z } from "zod";
 import { nanoid } from "nanoid";
 import type { AppEnv, ExternalSystemRow, ShipmentRow } from "../types";
@@ -176,6 +177,8 @@ const statusUpdateSchema = z.object({
   khu_vuc_ma: z.string().max(20).optional(),
   export_slip_code: z.string().max(100).optional(),
   ma_su_co: z.union([z.string(), z.array(z.string())]).optional(),
+  // 15/12/2026 (migration 0009): cờ Kho đã in phiếu (chỉ có nghĩa khi đơn đang chờ Kho gửi) — "Chờ kho in / Kho đã in" ở Gửi đi.
+  da_in: z.boolean().optional(),
 });
 
 inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c) => {
@@ -200,6 +203,9 @@ inbound.post("/orders/:order_code/status", requireExternalSystemApiKey, async (c
     const maSuCo = dsMaSuCo(d.ma_su_co);
     const mien = shipment.mien ? null : await tinhMien(c.env, { mien: d.mien, mien_pxk: d.mien_pxk, ma_su_co: maSuCo, khu_vuc: d.khu_vuc_ma });
     await boSungThongTin(c.env, shipment, { mien, export_slip_code: d.export_slip_code, ma_su_co: maSuCo });
+  }
+  if (d.da_in !== undefined && !!shipment.kho_da_in !== d.da_in) {
+    await ghiCoIn(c.env.DB, shipment.id, d.da_in, `Hệ thống: ${system.name}`);
   }
   return c.json({ success: true, order_code: orderCode, box_status: parsed.data.box_status, changed: doi });
 });

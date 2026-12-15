@@ -5,6 +5,8 @@ import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { sqlMien } from "../lib/mien";
 import { mocMoLai } from "../lib/moLai";
+import { goiHeGoc } from "../lib/heGoc";
+import { ghiCoIn } from "../lib/coIn";
 
 // GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
 //   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
@@ -36,7 +38,7 @@ export const TRANG_THAI_GUI = `CASE
   ELSE 'khac' END`;
 const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
   s.info_received_at, s.updated_at, s.mien, es.name AS he_goc, es.code AS he_goc_code,
-  (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh`;
+  (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh, s.kho_da_in, s.kho_in_luc, s.kho_in_boi`;
 
 // GET /?tu= — danh sách (mặc định 90 ngày theo giờ hệ gốc báo; tối đa 5000 dòng, lọc / sắp ở máy như Giao nhận).
 guiDi.get("/", requirePermission(...QUYEN), async (c) => {
@@ -56,15 +58,46 @@ guiDi.get("/dem", requirePermission(...QUYEN), async (c) => {
   // 14/12/2026: số đếm theo miền tài khoản (+ đơn chưa rõ khu vực); tài khoản không đặt miền đếm cả 2.
   const m = sqlMien("s.mien", c.get("user").mien);
   const row = await c.env.DB.prepare(
-    `SELECT COUNT(*) AS cho_gui, SUM(CASE WHEN s.info_received_at < ? THEN 1 ELSE 0 END) AS cho_gui_qua_8h
+    `SELECT COUNT(*) AS cho_gui, SUM(CASE WHEN s.info_received_at < ? THEN 1 ELSE 0 END) AS cho_gui_qua_8h,
+            SUM(CASE WHEN COALESCE(s.kho_da_in, 0) = 0 THEN 1 ELSE 0 END) AS cho_in, SUM(CASE WHEN s.kho_da_in = 1 THEN 1 ELSE 0 END) AS da_in,
+            (SELECT COUNT(*) FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'handed_over'
+               AND NOT ((',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,kho_da_ket_thuc,*' OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,ket_thuc_khong_gui,*'
+                     OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,hang_tru_kho,*' OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,danh_dau_ket_thuc,*'
+                     OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,ktv_da_nhan,*')${m.sql}) AS da_gui
        FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'pending'${m.sql}`
-  ).bind(mocSla, ...m.binds).first<{ cho_gui: number; cho_gui_qua_8h: number | null }>();
+  ).bind(mocSla, ...m.binds, ...m.binds).first<{ cho_gui: number; cho_gui_qua_8h: number | null; cho_in: number | null; da_in: number | null; da_gui: number | null }>();
   const ht = await c.env.DB.prepare(
     "SELECT code, name, last_inbound_ok_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_inbound_ok_at: string | null }>();
   const moc24h = new Date(Date.now() - 24 * 3600_000).toISOString();
   const kenhIm = ht.results.filter((h) => !h.last_inbound_ok_at || h.last_inbound_ok_at < moc24h);
-  return c.json({ cho_gui: row?.cho_gui ?? 0, cho_gui_qua_8h: row?.cho_gui_qua_8h ?? 0, kenh_im: kenhIm });
+  return c.json({ cho_gui: row?.cho_gui ?? 0, cho_gui_qua_8h: row?.cho_gui_qua_8h ?? 0, cho_in: row?.cho_in ?? 0, da_in: row?.da_in ?? 0, da_gui: row?.da_gui ?? 0, kenh_im: kenhIm });
+});
+
+// POST /da-in { ids[], da_in } — 15/12/2026: Kho đánh dấu "Đã in phiếu" / "Chưa in" (chọn nhiều). Đồng bộ 2 chiều: báo hệ gốc TRƯỚC
+// (TR- → app Bảo hành /phieu-tra/:id/kho-in; PXK-/PMH-/PCN-/PTL- → app Đặt LK /phieu-xuat-kho/:id/da-in-phieu), hệ gốc nhận mới ghi khovan.
+// Chỉ đơn đang chờ Kho gửi (box_status pending). Trả từng phiếu ok / lỗi.
+guiDi.post("/da-in", requirePermission("shipments:handover"), async (c) => {
+  const user = c.get("user");
+  const p = z.object({ ids: z.array(z.string()).min(1).max(100), da_in: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+  if (!p.success) return c.json({ error: "Dữ liệu không hợp lệ" }, 422);
+  const nguoi = user.name ?? user.email;
+  const kq: { id: string; order_code?: string; ok: boolean; loi?: string }[] = [];
+  for (const id of [...new Set(p.data.ids)]) {
+    const s = await c.env.DB.prepare(`SELECT s.id, s.order_code, s.box_status, s.kho_da_in FROM shipments s WHERE s.id = ? AND ${LA_GUI_DI}`).bind(id)
+      .first<{ id: string; order_code: string; box_status: string; kho_da_in: number | null }>();
+    if (!s) { kq.push({ id, ok: false, loi: "Không tìm thấy đơn gửi đi" }); continue; }
+    if (s.box_status !== "pending") { kq.push({ id, order_code: s.order_code, ok: false, loi: "Đơn không còn chờ Kho gửi" }); continue; }
+    if (!!s.kho_da_in === p.data.da_in) { kq.push({ id, order_code: s.order_code, ok: true }); continue; }
+    const laTra = s.order_code.startsWith("TR-");
+    const r = await goiHeGoc(c.env, laTra ? "suachua" : "linhkien", "POST",
+      laTra ? `/phieu-tra/${encodeURIComponent(s.order_code)}/kho-in` : `/phieu-xuat-kho/${encodeURIComponent(s.order_code)}/da-in-phieu`,
+      laTra ? { da_in: p.data.da_in, actor_label: user.email } : { da_in: p.data.da_in });
+    if (!r.ok) { kq.push({ id, order_code: s.order_code, ok: false, loi: r.thongBao }); continue; }
+    await ghiCoIn(c.env.DB, s.id, p.data.da_in, nguoi, user.id);
+    kq.push({ id, order_code: s.order_code, ok: true });
+  }
+  return c.json({ ket_qua: kq, ok: kq.filter((x) => x.ok).length, loi: kq.filter((x) => !x.ok).length });
 });
 
 // GET /:id — chi tiết 1 đơn gửi đi (+ nhật ký, ảnh).

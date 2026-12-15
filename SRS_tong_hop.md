@@ -86,6 +86,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Dừng AppSheet ngay khi chạy (chốt Q2); 5.168 phiếu AppSheet cũ chuyển sang, ảnh giữ link (chốt Q3). Không gồm kho CCDC (chốt Q8).
 
 ### 4.6 Kho gửi hàng đi (GĐ2, chốt 10/12/2026)
+- Chờ gửi tách **Chờ kho in / Kho đã in** (Kho chỉ đánh dấu, chọn nhiều được), đồng bộ 2 chiều với app Bảo hành / app Đặt LK; sau gửi: Đã gửi — chờ nhận (chốt 15/12/2026).
 - Danh sách lấy từ đơn hệ gốc tự đẩy sang (G1); không làm API kéo. Hệ gốc im quá 24h → cảnh báo trên màn.
 - Gửi bắt buộc mã vận đơn; ảnh đóng gói không bắt buộc (G3). Kho xác nhận hộ phải qua hộp cảnh báo.
 - Người thao tác ghi sang hệ gốc giữ cách cũ (G2). Nút Kho trên 2 hệ gốc giữ làm dự phòng (G4); bấm bên đó mà khovan chưa cập nhật → "Đã xử lý trên app gốc" (bắt buộc ghi chú).

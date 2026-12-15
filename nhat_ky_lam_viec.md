@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-15 — Gửi đi: Chờ kho in / Kho đã in / Đã gửi — chờ nhận (đồng bộ 2 chiều app Bảo hành + app Đặt LK)
+
+**Yêu cầu nguyên văn:** "danh sách chờ gửi hàng, thêm trạng thái chờ in phiếu, đã in, đã gửi chờ nhận tương tự các hệ thống đổi trả, linh kiện" (ảnh menu "Chờ kho in · Kho đã in ·
+Chờ KTV nhận"); chốt "Đồng bộ 2 chiều", "Chỉ đánh dấu"; duyệt kế hoạch "Duyệt, làm đi".
+
+**Đã làm (khovan):** migration 0009 (`shipments.kho_da_in`, `kho_in_luc`, `kho_in_boi`); `lib/coIn.ts`; `POST /api/gui-di/da-in` {ids, da_in} — báo hệ gốc TRƯỚC (TR- → app Bảo hành
+`/phieu-tra/:id/kho-in`, PXK → app Đặt LK `/phieu-xuat-kho/:id/da-in-phieu`), hệ gốc nhận mới ghi; inbound `/orders/:code/status` nhận `da_in`; rà soát đêm sửa lệch cờ phiếu trả;
+`/api/gui-di/dem` thêm `cho_in`, `da_in`, `da_gui`. Giao diện: menu Gửi đi "Chờ kho in / Kho đã in / Quá 8h / Đã gửi — chờ nhận (số) / Đã kết thúc"; trạng thái hiển thị "Chờ kho in" /
+"Kho đã in — chờ gửi"; cột "In phiếu"; tick nhiều phiếu chờ gửi → thanh đáy "🖨 Đã in phiếu" / "↺ Chưa in"; chi tiết: dòng "In phiếu" (ai, lúc) + nút trong "Thao tác khác"; nhật ký "In phiếu".
+
+**Đã làm (repo riêng):** app Bảo hành `2b1c155` (API kho-in, bản tin + trạng thái có `da_in`); app Đặt LK `9c3108a` (migration 0145 trigger, bản tin `da_in`, API partner).
+
+**Kiểm thử (local 3 Worker, D1 thử):** khovan đánh dấu TR-000107 / TR-000108 → app Bảo hành `kho_da_in = 1` (người in = email Kho); phiếu không có → lỗi riêng, không chặn phiếu khác; app Bảo hành
+báo chưa in → khovan đổi + nhật ký; app Đặt LK đổi cờ → trigger → hàng đợi → khovan "Đã in"; giao diện 390px: menu + số đếm đúng, tick 2 phiếu → "Đã in phiếu" → 1 phiếu sang "Kho đã in",
+phiếu giả không có bên app Bảo hành giữ nguyên. Chiều khovan → app Đặt LK ở local lẫn Worker trùng tên của phiên khác (API app Đặt LK gọi thẳng chạy đúng). Typecheck + build 3 repo.
+
+**Việc còn dở:** phát hành app Bảo hành v1.238 → app Đặt LK v1.624 (migration 0145) → khovan v1.050 (migration 0009); kiểm 1 phiếu thật mỗi hệ.
+
+---
+
 ## 2026-12-15 — QC Đợt 1: nút quét vào thanh đáy, vùng bấm ≥ 40px, chữ ≥ 11px, thanh đáy không tràn
 
 **Yêu cầu nguyên văn:** "Làm Đợt 1" (kế hoạch trong `QC_GIAO_DIEN_2026-12-15.md`).

@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, thongTinGui, TRANG_THAI_GUI, type DonGui } from "../../api/guiDi";
-import { useThanhTren } from "../../gd/ThanhTren";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGuiDi, gioCho, laTraBH, luongGui, MIEN, nhanTrangThaiGui, thongTinGui, type DonGui } from "../../api/guiDi";
+import { useThanhTren, useToast } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
@@ -17,6 +17,9 @@ const gioTxt = (h: number) => (h < 1 ? `${Math.max(0, Math.round(h * 60))} phút
 // Lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /api/gui-di/dem.
 export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) => boolean }> = {
   cho_gui: { l: "Chờ gửi", f: (r) => r.trang_thai === "cho_gui" },
+  // 15/12/2026: tách chờ gửi theo cờ in (đồng bộ app Bảo hành / app Đặt LK)
+  cho_in: { l: "Chờ kho in", f: (r) => r.trang_thai === "cho_gui" && !r.kho_da_in },
+  da_in: { l: "Kho đã in — chờ gửi", f: (r) => r.trang_thai === "cho_gui" && !!r.kho_da_in },
   qua_8h: { l: "Quá 8h chưa gửi", f: (r, sla) => r.trang_thai === "cho_gui" && gioCho(r) > sla },
   da_gui: { l: "Đã gửi — chờ người nhận", f: (r) => r.trang_thai === "da_gui" },
   ket_thuc: { l: "Đã kết thúc", f: (r) => r.trang_thai === "ket_thuc" },
@@ -29,6 +32,8 @@ export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) =>
 export default function DanhSach() {
   const nav = useNavigate();
   const { user } = useAuth();
+  const toast = useToast();
+  const qc = useQueryClient();
   const [sp, setSp] = useSearchParams();
   const loc = sp.get("loc") ?? "";
   const kn = useKhoangNhanh(!!loc);
@@ -51,8 +56,9 @@ export default function DanhSach() {
 
   const cot: CotBang<DonGui>[] = [
     { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.order_code, r: (r) => <MaCopy ma={r.order_code} /> },
-    { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_GUI[r.trang_thai]?.[0] ?? r.trang_thai,
-      r: (r) => { const [l, c] = TRANG_THAI_GUI[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : ""}`}>{l}</span>; } },
+    { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => nhanTrangThaiGui(r)[0],
+      r: (r) => { const [l, c] = nhanTrangThaiGui(r); return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : c === "xanh" ? "b-info" : ""}`}>{l}</span>; } },
+    { k: "in_phieu", l: "In phiếu", t: "set", v: (r) => (r.trang_thai === "cho_gui" ? (r.kho_da_in ? "Đã in" : "Chưa in") : "") },
     { k: "luong", l: "Luồng", t: "set", v: (r) => luongGui(r) },
     { k: "sender_name", l: "Người nhận / ghi chú hệ gốc", t: "text", m: "sub", v: (r) => r.sender_name ?? "" },
     { k: "ngay", l: "Hệ gốc báo", t: "date", m: "meta", v: (r) => ngayVNIso(r.info_received_at), r: (r) => gioVN(r.info_received_at) },
@@ -69,6 +75,20 @@ export default function DanhSach() {
   ];
 
   const choGui = (ds.data?.don ?? []).filter((r) => r.trang_thai === "cho_gui");
+  // 15/12/2026: chọn nhiều phiếu chờ gửi → "Đã in phiếu" / "Chưa in" (báo app gốc trước, app gốc nhận mới ghi)
+  const [chon, setChon] = useState<Set<string | number>>(new Set());
+  const [dangIn, setDangIn] = useState(false);
+  const chonCho = [...chon].filter((id) => choGui.some((r) => r.id === id)) as string[];
+  async function danhDauIn(daIn: boolean) {
+    if (!chonCho.length) return;
+    setDangIn(true);
+    try {
+      const kq = await apiGuiDi.daIn(chonCho, daIn);
+      toast(kq.loi ? `Đã ${daIn ? "đánh dấu in" : "chuyển về chờ in"} ${kq.ok} phiếu · ${kq.loi} phiếu lỗi: ${kq.ket_qua.find((x) => !x.ok)?.loi ?? ""}` : `Đã ${daIn ? "đánh dấu in" : "chuyển về chờ in"} ${kq.ok} phiếu`);
+      setChon(new Set());
+      qc.invalidateQueries({ queryKey: ["gui-di-ds"] }); qc.invalidateQueries({ queryKey: ["gui-di-dem"] });
+    } catch (e) { toast((e as Error).message); } finally { setDangIn(false); }
+  }
   const qua = choGui.filter((r) => gioCho(r) > sla).length;
   const kenhIm = dem.data?.kenh_im ?? [];
 
@@ -83,12 +103,19 @@ export default function DanhSach() {
       {loc && <div style={{ marginBottom: 10 }}><span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }}>×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
-          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
+          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" chon={choGui.length ? chon : undefined} onChon={choGui.length ? setChon : undefined} anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
           trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"} />
       )}
-      <ThanhViec buoc="Gửi đi" vaiTro="Kho" buocXanh={false}
-        moTa={choGui.length ? `${choGui.length} phiếu chờ gửi${qua ? ` · ${qua} quá ${sla}h` : ""} — bấm 1 dòng để gửi` : "Không còn phiếu chờ gửi"}
-        chinh={choGui.length && loc !== "cho_gui" ? { label: "Xem phiếu chờ gửi", onClick: () => setSp({ loc: "cho_gui" }) } : null} />
+      {chonCho.length > 0 ? (
+        <ThanhViec buoc={`Đã chọn ${chonCho.length}`} vaiTro="Kho" buocXanh
+          moTa="Đánh dấu Kho đã in phiếu — báo luôn sang app gốc"
+          chinh={{ label: dangIn ? "Đang lưu…" : "🖨 Đã in phiếu", onClick: () => danhDauIn(true), tat: dangIn }}
+          phu={[{ label: "↺ Chưa in", onClick: () => danhDauIn(false) }, { label: "Bỏ chọn", onClick: () => setChon(new Set()) }]} />
+      ) : (
+        <ThanhViec buoc="Gửi đi" vaiTro="Kho" buocXanh={false}
+          moTa={choGui.length ? `${choGui.length} phiếu chờ gửi (${choGui.filter((r) => !r.kho_da_in).length} chờ in)${qua ? ` · ${qua} quá ${sla}h` : ""} — tick để đánh dấu đã in, bấm 1 dòng để gửi` : "Không còn phiếu chờ gửi"}
+          chinh={choGui.length && loc !== "cho_in" ? { label: "Xem phiếu chờ in", onClick: () => setSp({ loc: "cho_in" }) } : null} />
+      )}
     </div>
   );
 }
