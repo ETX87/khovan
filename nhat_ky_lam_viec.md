@@ -12,6 +12,8 @@
 
 **Đã làm:** sinh cặp khoá VAPID mới; khoá bí mật đi thẳng qua đường ống vào `dat-khoa khovan VAPID_SERVER_PRIVATE_KEY` (ghi bản gốc etx87-khoa phiên bản 1 rồi đặt Cloudflare; không in / không lưu tệp); khoá công khai mới vào `wrangler.toml`. Trước khi đổi đã kiểm: production 0 thiết bị đăng ký thông báo → không ai bị ảnh hưởng. Ghi quy tắc "luôn dùng dat-khoa" vào TONG_HOP_LOGIC mục thông báo đẩy.
 
+**Lên bản thật 15/12/2026:** khovan **v1.038** (tag `v1.038`, Worker `df902deb`), không migration; `/health` = 1.038; kho khoá etx87-khoa nay có đủ 5 khoá khovan (thêm `khovan__VAPID_SERVER_PRIVATE_KEY`).
+
 ## 2026-12-14 — v1.037: Đợt 3 kế hoạch Thông báo + Thiếu hàng — màn Thiếu hàng + kéo đối chiếu + thông báo thiếu hàng mới
 
 **Yêu cầu nguyên văn:** "tiếp tục" (sau khi Đợt 2 lên bản thật).
