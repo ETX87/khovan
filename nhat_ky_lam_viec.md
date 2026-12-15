@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-15 — Hướng dẫn sử dụng: thêm Thiếu hàng, KTV báo nhận thiếu, Thông báo đẩy (chưa phát hành)
+## 2026-12-15 — v1.040: Hướng dẫn sử dụng — thêm Thiếu hàng, KTV báo nhận thiếu, Thông báo đẩy
 
 **Yêu cầu nguyên văn:** "Làm hướng dẫn".
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử:** trang tải đủ 50 ảnh, không ảnh hỏng; không tràn ngang ở máy tính và 390px.
 
-**Việc còn dở:** phát hành để `/huong-dan/` trên bản thật có phần mới. Ảnh "A2 Kết nối hệ thống" cũ vẫn là bố cục trước v1.034 (nút trong thẻ).
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.040** (tag `v1.040`, Worker `777c30f3`, không migration); `/health` = 1.040; `/huong-dan/` có đủ 4 phần mới, ảnh mới trả 200.
+
+**Việc còn dở:** ảnh "A2 Kết nối hệ thống" cũ vẫn là bố cục trước v1.034 (nút trong thẻ).
 
 ## 2026-12-15 — v1.039: NTH — Kho xử lý "KTV báo nhận thiếu" trên khovan (app Đặt LK v1.622)
 
