@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-15 — Kiểm v1.043 trên bản thật + sửa lỗi ảnh Nhận hàng không lưu (vai Điều vận thiếu quyền)
+
+**Yêu cầu nguyên văn:** "Đã đăng nhập, kiểm đi" (kiểm v1.043 bằng tài khoản Admin thật); "check bug trên điện thoại, nhân viên không nhìn thấy nút scan".
+
+**Kiểm v1.043 trên bản thật (Admin):** tra case DVBH thật SC… / TSC… / chữ thường → tìm thấy (khách, sản phẩm, tỉnh, tiến độ; 0,3–0,8 giây); mã Lada D1154680 → tìm thấy; mã không có → "không tìm thấy". Chi tiết GN-261215-015: đủ 18 ô, khối "Ảnh kiện hàng", link ↗ BH-001912 → app Bảo hành, nút Sửa phiếu (còn 47h).
+
+**Lỗi phát hiện:** bảng `attachments` bản thật **0 dòng** — 20 phiếu Giao nhận (toàn bộ do vai Điều vận tạo) không có ảnh dù ảnh bắt buộc. Theo dõi `wrangler tail`: tải ảnh của nhân viên → **403**; Admin thử 1 ảnh → 200. Nguyên nhân: `POST /api/shipments/:id/photos` chỉ nhận quyền `shipments:photo`, vai Điều vận có `giao_nhan:nhan` nhưng thiếu quyền đó → ảnh bị từ chối, phiếu vẫn lưu (chỉ báo dòng nhỏ "có ảnh chưa tải được"). Ảnh thử của Admin đã gỡ khỏi phiếu (xoá đúng 1 dòng ảnh + 1 sự kiện; tệp `…_anh-thu-khovan.png` còn trên Drive).
+
+**Đã sửa:** đường tải ảnh nhận thêm `giao_nhan:nhan`, `shipments:handover` (người nhận hàng / đóng gói gửi đi). Local: tài khoản vai Điều vận tải ảnh → qua kiểm quyền (dừng ở "Drive chưa kết nối" vì local không có Drive).
+
+**Nút quét trên điện thoại:** nút "📷 Quét" (bước 1) và nút quét Mã vận chuyển chỉ hiện khi trình duyệt có `BarcodeDetector` (Chrome Android) → iPhone (Safari / Chrome iPhone), trình duyệt trong Zalo, Firefox… **ẩn nút**. Hướng sửa: thêm thư viện đọc mã `barcode-detector` (ZXing WASM) làm dự phòng — chờ chủ hệ thống cho phép cài thư viện.
+
+**Việc còn dở:** 20 phiếu đã tạo thiếu ảnh → sau khi phát hành, Kho bổ sung ảnh qua Sửa phiếu (trong 48 giờ; quá hạn nhờ Admin); phát hành bản sửa; nút quét cho iPhone.
+
 ## 2026-12-15 — Giao nhận: mã case / Lada, sửa phiếu 48h, chọn ảnh từ thư mục, chi tiết đủ thông tin + ảnh, thêm đối tác, link hệ gốc
 
 **Yêu cầu nguyên văn:** "mục nhập mã ID case hoặc id lada (giống bên hệ thống bên đổi trả)" (chốt "Tuỳ chọn, nhiều mã"); "ảnh cho chọn từ thư mục"; "Cho phép kho sửa lại thông tin trong vòng 48 sau khi nhập" (chốt "Người tạo phiếu + Admin", "Cả phương án, khi bên nhận chưa xác nhận"); "5. Show hình ảnh và các thông tin nhập liệu đơn hàng đầy đủ ở mục xem chi tiết đơn"; "6. Thiếu đối tác => cho phép người tạo bổ sung thêm đối tác thiếu" (chốt "Cả hai"); "7. Các đơn hàng liên kết từ các hệ thống, thêm link truy vấn đề các hệ thống đó" (chốt "Sửa cả app gốc" — khi rà thì cả 2 app gốc đã có sẵn link mở thẳng nên không phải sửa app gốc).

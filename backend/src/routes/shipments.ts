@@ -337,7 +337,9 @@ shipments.post("/:id/tickets/:ticketId/respond", requirePermission("shipments:re
 });
 
 // Upload ảnh thùng hàng lên Google Drive
-shipments.post("/:id/photos", requirePermission("shipments:photo"), async (c) => {
+// 15/12/2026 (sửa lỗi): trước chỉ nhận "shipments:photo" — vai Điều vận (người tạo toàn bộ phiếu Giao nhận thật) có "giao_nhan:nhan" nhưng
+// thiếu quyền này nên MỌI ảnh Nhận hàng bị 403 âm thầm (production 0 ảnh tới v1.043). Người nhận hàng / đóng gói gửi đi được tải ảnh.
+shipments.post("/:id/photos", requirePermission("shipments:photo", "giao_nhan:nhan", "shipments:handover"), async (c) => {
   const id = c.req.param("id");
   const user = c.get("user");
 
