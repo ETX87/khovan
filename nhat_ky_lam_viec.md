@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-15 — Ảnh: kiểm "không hiện ảnh đã up" + thu nhỏ ảnh trước khi gửi; hướng dẫn quét hoặc chọn KTV → chọn thùng
+
+**Yêu cầu nguyên văn:** "BUG: nhân viên báo không hiện ảnh đã up" (ảnh GN-261215-022 "Ảnh kiện hàng 0 — Chưa có ảnh"); "Khi chọn KTV => sẽ rà soát các thùng đang chờ của KTV và hiện danh sách để nhân viên tạo đơn chọn nếu họ không quét được mã đơn gửi hàng. => như vậy có thể cho quét hoặc cho chọn KTV rồi chọn thùng tương ứng".
+
+**Kiểm (D1 thật, chỉ đọc):** GN-261215-022 tạo 09:46, TRƯỚC v1.044 (~09:50) → ảnh bị 403 như lỗi đã sửa. Phiếu tạo SAU v1.044: GN-261215-024 (09:52) và -025 (09:53) mỗi phiếu 2 ảnh — 4 ảnh đầu tiên từng lưu được; trang chi tiết bản thật hiện ảnh thu nhỏ đúng. Ảnh gốc điện thoại 2,3–3 MB (4032px), mỗi ảnh tải ~1,8 giây.
+
+**Đã làm:**
+- `components/ChonAnh.tsx` `thuNhoAnh`: thu nhỏ trên máy trước khi gửi — cạnh dài ≤ 1600px, JPEG 0,82; ảnh < 400 KB / không đọc được (HEIC trên trình duyệt không hỗ trợ) → gửi nguyên bản. Áp cho Nhận hàng và Sửa phiếu.
+- Luồng "chọn KTV → thùng đang chờ" ĐÃ CÓ từ GĐ1 (`GET /viec-cua-ktv` → khối "3 · Thùng đang chờ Kho nhận" để tick); nhân viên không dùng được vì lỗi danh sách KTV bị thẻ cắt (sửa ở mục dưới). Thêm dòng hướng dẫn ở bước 1 ("Không quét được mã? Chọn KTV ở bước 2 → … bước 3 để tick chọn") và dưới ô KTV.
+
+**Kiểm thử (local):** ảnh giả 4032×3024 7,5 MB → 1600×1200 332 KB (0,34 giây); 2 dòng hướng dẫn hiện. Typecheck + build qua. Chưa thử luồng chọn KTV → thùng ở local (D1 tạm không có danh sách KTV) — sau phát hành kiểm trên bản thật.
+
+**Việc còn dở:** phiếu tạo trước v1.044 (GN-261215-001 → -023) thiếu ảnh — Kho bổ sung qua Sửa phiếu.
+
 ## 2026-12-15 — Lý do tiêu huỷ chọn nhanh từ danh sách gần đây + sửa lỗi danh sách KTV bị cắt
 
 **Yêu cầu nguyên văn:** "lý do tiêu hủy cho phép chọn trong danh sách gần đây thay vì mỗi lần lại phải nhập lại"; "bug hiện danh sách KTV để chọn" (ảnh: danh sách dưới ô "Tìm tên / mã KTV" chỉ lộ 1 khe có thanh cuộn).

@@ -205,6 +205,8 @@ export default function NhanHang() {
           <button className="btn" disabled={dangTra || ma.trim().length < 2} onClick={() => traMa()}>{dangTra ? "Đang tra…" : "Tra cứu"}</button>
           {scanner.supported && <button className="btn" onClick={() => scanner.start().catch((e) => { scanner.stop(); toast((e as { name?: string })?.name === "NotAllowedError" ? "Chưa cho phép dùng camera — bật quyền camera cho trang này rồi thử lại" : "Không mở được camera / bộ đọc mã trên máy này — nhập tay mã"); })}>📷 Quét</button>}
         </div>
+        {/* 15/12/2026 (chủ hệ thống: "có thể cho quét hoặc cho chọn KTV rồi chọn thùng tương ứng") */}
+        <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Không quét được mã? Chọn <b>KTV</b> ở bước 2 → danh sách thùng đang chờ của KTV đó hiện ở bước 3 để tick chọn.</div>
         {ketQua?.loi.suachua && <div className="note" style={{ marginTop: 10 }}>App Bảo hành: {ketQua.loi.suachua}</div>}
         {ketQua?.loi.linhkien && <div className="note" style={{ marginTop: 10 }}>App Đặt linh kiện: {ketQua.loi.linhkien}</div>}
         {ketQua?.trung?.length ? <div className="note" style={{ marginTop: 10 }}>⚠ Mã này đã nhận ở phiếu{" "}
@@ -217,7 +219,8 @@ export default function NhanHang() {
           <div className="seg">{SEG_DT.map(([k, l]) => <button key={k} className={doiTuong === k ? "on" : ""} onClick={() => { setDoiTuong(k); if (k !== "ktv") { setKtvMa(""); setChonBH({}); setChonTra({}); } }}>{l}</button>)}</div></div>
         <div className="fg">
           {doiTuong === "ktv" && <div className="w2"><span className="fl">KTV <span className="req">*</span></span>
-            <SearchableSelect options={ktvOpts} value={ktvMa} onChange={setKtvMa} placeholder="Tìm tên / mã KTV" /></div>}
+            <SearchableSelect options={ktvOpts} value={ktvMa} onChange={setKtvMa} placeholder="Tìm tên / mã KTV" />
+            <span className="muted" style={{ fontSize: 12 }}>Chọn KTV → hiện các thùng BH- / TRA- KTV đó đang gửi về Kho để chọn.</span></div>}
           {doiTuong === "doi_tac" && <div><span className="fl">Đối tác (danh mục)</span>
             <ChonDoiTac value={partnerId} onChange={(v, ten) => { setPartnerId(v); if (ten) setTenGui(ten); }} /></div>}
           {doiTuong !== "ktv" && <div className={doiTuong === "doi_tac" ? "" : "w2"}><span className="fl">Tên người gửi <span className="req">*</span></span>
