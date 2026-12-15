@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — Đồng bộ AppSheet lần cuối (không đổi code)
+
+**Yêu cầu nguyên văn:** "đồng bộ data mới nhất về" (hẹn 14/12: "mai sẽ đồng bộ nốt").
+
+**Đã làm:** tải tab "Data" Sheet công khai (5.286 phiếu, tới 15/12/2026 08:16 giờ VN); đối chiếu D1 thật: 12 phiếu mới (từ 14/12 08:41), 1 phiếu cũ AppSheet đã xác nhận mà khovan còn chờ, không phiếu nào mất khỏi Sheet. Chạy `import-appsheet.mjs --remote --map <bảng người thao tác ngoài repo>`.
+
+**Kiểm thử:** đối chiếu lại Sheet ↔ D1 thật: 5.286 = 5.286, 0 lệch trạng thái xác nhận, 0 phiếu AppSheet thiếu khu vực (12 phiếu mới: MB 3, MN 9). File CSV / SQL tạm (có email) đã xoá.
+
+**Việc còn dở:** dừng nhập trên AppSheet (Kho chuyển hẳn sang Giao nhận trên khovan) — nếu AppSheet còn được dùng thì chạy lại đúng lệnh trên.
+
+---
+
 ## 2026-12-15 — v1.040: Hướng dẫn sử dụng — thêm Thiếu hàng, KTV báo nhận thiếu, Thông báo đẩy
 
 **Yêu cầu nguyên văn:** "Làm hướng dẫn".
