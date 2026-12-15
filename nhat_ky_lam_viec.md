@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-15 — Thiếu hàng: thêm tên linh kiện trên dòng (điện thoại)
+
+**Yêu cầu nguyên văn:** "Thiếu hàng hiện thêm tên linh kiện trên dòng"
+
+**Đã làm:** `pages/ThieuHang/DanhSach.tsx` — dòng điện thoại: mã phiếu · **tên linh kiện (×SL nếu > 1)** · KTV (chữ nhạt) · ngày báo; tên LK đứng trước để khi cắt "…" vẫn thấy LK.
+
+**Kiểm thử:** typecheck; local khổ 375px 6 phiếu mẫu: mỗi dòng 48px, 1 hàng ("TLK-000914 | Bo mạch nguồn máy lọc nước RO ×2 · Nguyễn Mai Hoàng Sơn | 14/12 04:24" — phần KTV bị cắt "…" trên màn hẹp).
+
+---
+
 ## 2026-12-15 — Danh sách 1 dòng cho Đơn hàng + Thiếu hàng
 
 **Yêu cầu nguyên văn:** "Áp cả 2 màn" (sau câu hỏi áp kiểu 1 dòng cho Đơn hàng và Thiếu hàng).

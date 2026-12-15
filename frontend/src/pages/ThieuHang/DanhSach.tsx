@@ -83,7 +83,10 @@ export default function DanhSach() {
         <BangDemo id="thieu-hang-ds" cot={cot} dong={dong} tieuDe="Thiếu hàng" khoa={(r) => `${r.loai}-${r.ma}`} soDongTrang={[20, 50, 100, 200]}
           bam={(r) => nav(`/thieu-hang/${r.loai}/${encodeURIComponent(r.ma)}`)} tenFile="thieu-hang"
           congCu={loc ? <span className="chip">Đang lọc: {LOC_THIEU[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
-          mDong={{ id: (r) => r.ma, ten: (r) => tenNguoi(r.ktv_ten ?? r.ktv_email), ngay: (r) => ngayNganVN(r.ngay_tao_goc),
+          mDong={{ id: (r) => r.ma, ngay: (r) => ngayNganVN(r.ngay_tao_goc),
+            // 15/12/2026 (chủ hệ thống: "Thiếu hàng hiện thêm tên linh kiện trên dòng"): tên LK × SL trước (đậm), KTV sau (nhạt) — chung 1 ô, dài thì cắt "…"
+            ten: (r) => <>{r.ten_lk ? <span style={{ color: "var(--ink)" }}>{r.ten_lk}{(r.so_luong ?? 0) > 1 ? ` ×${r.so_luong}` : ""}</span> : null}
+              {r.ten_lk ? " · " : ""}<span style={{ color: "var(--ink5)" }}>{tenNguoi(r.ktv_ten ?? r.ktv_email)}</span></>,
             mau: (r) => nhanTT(r.trang_thai)[1], tip: (r) => `${nhanTT(r.trang_thai)[0]} · ${r.ten_lk ?? ""} × ${r.so_luong}` }}
           anMacDinh={["nguoi_xu_ly", "ma_su_co", "ma_don_goc", "ma_eo", "cap_nhat"]} locMacDinh={locMienMacDinh(user?.mien)}
           trong={loc === "cho_kho" ? "Không có phiếu nào chờ Kho xử lý" : "Chưa có phiếu thiếu hàng nào"} />
