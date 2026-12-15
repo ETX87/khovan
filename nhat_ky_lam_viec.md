@@ -16,6 +16,8 @@
 
 **Kiểm thử (local):** ảnh giả 4032×3024 7,5 MB → 1600×1200 332 KB (0,34 giây); 2 dòng hướng dẫn hiện. Typecheck + build qua. Chưa thử luồng chọn KTV → thùng ở local (D1 tạm không có danh sách KTV) — sau phát hành kiểm trên bản thật.
 
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành v1.045", gồm cả mục "Lý do tiêu huỷ … danh sách KTV" bên dưới):** khovan **v1.045** (tag `v1.045`, Worker `b76f3da4`, không migration), `/health` = 1.045. Kiểm bản thật: ô KTV mở danh sách 1.360 KTV hiện đủ, nằm trên cùng; gõ "sonnv.mb" chọn → khối "3 · Thùng đang chờ Kho nhận" hiện BH-001929 (4 đơn / 4 LK) để tick (chỉ xem, không tạo phiếu); `GET /ly-do-tieu-huy` trả 30 lý do, không có "Chuyển từ AppSheet". Ghi nhận: lý do tiêu huỷ gần đây trên bản thật phần lớn là mã case (SC…) — Kho đang ghi mã case vào ô lý do; nay đã có ô "Mã case / Lada" riêng.
+
 **Việc còn dở:** phiếu tạo trước v1.044 (GN-261215-001 → -023) thiếu ảnh — Kho bổ sung qua Sửa phiếu.
 
 ## 2026-12-15 — Lý do tiêu huỷ chọn nhanh từ danh sách gần đây + sửa lỗi danh sách KTV bị cắt
