@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — Tổng quan đếm đúng việc thật (thùng đang về, chờ gửi, gồm AppSheet, mốc hôm nay)
+
+**Yêu cầu nguyên văn:** "sao mục tổng quan, số lượng đơn đều = 0 vậy?" → "Sửa cả 3 điểm".
+
+**Nguyên nhân:** mọi thẻ Tổng quan chỉ đếm phiếu Giao nhận tạo trên khovan — chưa có phiếu nào (Kho vẫn nhận trên AppSheet / app gốc); phiếu AppSheet bị loại có chủ ý từ 07/12; thùng đang về / chờ gửi không có thẻ. Thêm lỗi sẵn có: "Nhận hôm nay" dùng `date(...)` mất phần giờ → đếm từ 07:00 sáng hôm qua.
+
+**Đã làm:** `GET /api/giao-nhan/canh-bao` — chờ Kế toán / SCVP / > 24h gồm phiếu AppSheet từ 07/12 00:00 VN (`MOC_DUNG_THAT`), "hôm nay" từ 00:00 VN (tính ở JS), thêm `dang_ve` (BH- + TRA- pending, theo miền); Tổng quan thêm thẻ "Thùng đang về chờ nhận" (→ Nhận hàng) + "Chờ gửi" (→ Gửi đi); thẻ "Nhận hôm nay" / "Chờ xác nhận > 24h" mở danh sách lọc sẵn (`loc=hom_nay`, `loc=cho_qua_24h`); bộ lọc nhanh Chờ Kế toán / SCVP cùng điều kiện với số đếm.
+
+**Kiểm thử:** typecheck; số kỳ vọng tính trên dữ liệu thật trước phát hành: thùng đang về 141 (BH 108, trả hàng 33), nhận hôm nay 4 (công thức cũ ra 17), chờ Kế toán 3, chờ SCVP 19, > 24h 14.
+
+---
+
 ## 2026-12-15 — Đồng bộ AppSheet lần cuối (không đổi code)
 
 **Yêu cầu nguyên văn:** "đồng bộ data mới nhất về" (hẹn 14/12: "mai sẽ đồng bộ nốt").

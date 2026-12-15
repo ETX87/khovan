@@ -14,6 +14,8 @@ import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 //   ke_toan_nhap_kho → Kế toán xác nhận trên khovan (mã PNK / 3TDO)      (chốt Q7)
 //   scvp             → KTV SCVP xác nhận trên khovan                     (chốt Q7)
 //   tieu_huy         → chỉ ghi nhận, bắt buộc ảnh + lý do, không duyệt   (chốt Q7)
+// Ngày khovan bắt đầu dùng thật cho Giao nhận (07/12/2026 00:00 giờ VN) — phiếu AppSheet từ mốc này tính vào số việc (Tổng quan, menu).
+export const MOC_DUNG_THAT = "2026-12-06T17:00:00.000Z";
 const giaoNhan = new Hono<AppEnv>();
 giaoNhan.use("*", requireAuth);
 
@@ -320,22 +322,30 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
   // 14/12/2026: đếm theo miền tài khoản (+ phiếu chưa rõ khu vực); không đặt miền = cả 2.
   const mien = c.get("user").mien;
   const M = mien ? ` AND (s.mien IS NULL OR s.mien = '${mien}')` : "";
+  // 15/12/2026 (chủ hệ thống: "sao mục tổng quan, số lượng đơn đều = 0 vậy?" → "Sửa cả 3 điểm"):
+  //  - phiếu tính = tạo trên khovan + phiếu AppSheet từ ngày khovan dùng thật (MOC_DUNG_THAT) — Kho vẫn nhận trên AppSheet, trước đây chỉ đếm phiếu khovan nên toàn 0;
+  //  - "hôm nay" = từ 00:00 giờ VN (bản cũ dùng date(...) mất phần giờ → thực tế đếm từ 07:00 sáng hôm qua);
+  //  - thêm thùng hệ gốc đang về chờ Kho nhận (BH- / TRA-).
+  const TINH = `(s.source_type = 'giao_nhan' OR (s.source_type = 'appsheet' AND s.created_at >= '${MOC_DUNG_THAT}'))`;
+  const homNay = new Date(Math.floor((Date.now() + 7 * 3600_000) / 86400_000) * 86400_000 - 7 * 3600_000).toISOString();
   const row = await c.env.DB.prepare(
     `SELECT
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'giao_nhan' AND s.thieu_ma_thung = 1${M}) AS thieu_ma,
        (SELECT COUNT(DISTINCT l.shipment_id) FROM phieu_lien_ket l JOIN shipments s ON s.id = l.shipment_id WHERE l.trang_thai_day = 'cho_day'${M}) AS cho_day,
        (SELECT COUNT(DISTINCT l.shipment_id) FROM phieu_lien_ket l JOIN shipments s ON s.id = l.shipment_id WHERE l.trang_thai_day = 'loi_nghiep_vu'${M}) AS loi,
-       -- Chỉ đếm phiếu tạo trên khovan (phiếu chuyển từ AppSheet còn "Đang chờ" cũ không làm phình số việc; vẫn xác nhận được trong danh sách).
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_ke_toan' AND t.response_status = 'pending'${M}) AS cho_ke_toan,
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id = 'dept_scvp' AND t.response_status = 'pending'${M}) AS cho_scvp,
-       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE s.source_type = 'giao_nhan' AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.response_status = 'pending' AND t.created_at < ?${M}) AS cho_qua_24h,
-       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'giao_nhan' AND s.created_at >= date('now', '+7 hours', 'start of day', '-7 hours')${M}) AS hom_nay`
-  ).bind(moc24h).first();
+       -- Phiếu khovan + phiếu AppSheet từ ngày dùng thật (phiếu AppSheet cũ hơn còn "Đang chờ" không làm phình số việc; vẫn xác nhận được trong danh sách).
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id = 'dept_ke_toan' AND t.response_status = 'pending'${M}) AS cho_ke_toan,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id = 'dept_scvp' AND t.response_status = 'pending'${M}) AS cho_scvp,
+       (SELECT COUNT(*) FROM handover_tickets t JOIN shipments s ON s.id = t.shipment_id WHERE ${TINH} AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.response_status = 'pending' AND t.created_at < ?${M}) AS cho_qua_24h,
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type IN ('giao_nhan', 'appsheet') AND s.created_at >= ?${M}) AS hom_nay,
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'BH-%'${M}) AS dang_ve_bh,
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'TRA-%'${M}) AS dang_ve_tra`
+  ).bind(moc24h, homNay).first<Record<string, number>>();
   const ketNoi = await c.env.DB.prepare(
     "SELECT code, name, last_outbound_ok_at, last_outbound_err, last_outbound_err_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_outbound_ok_at: string | null; last_outbound_err: string | null; last_outbound_err_at: string | null }>();
   const ketNoiLoi = ketNoi.results.filter((k) => k.last_outbound_err_at && (!k.last_outbound_ok_at || k.last_outbound_err_at > k.last_outbound_ok_at));
-  return c.json({ ...row, ket_noi_loi: ketNoiLoi });
+  return c.json({ ...row, dang_ve: (row?.dang_ve_bh ?? 0) + (row?.dang_ve_tra ?? 0), moc_hom_nay: homNay, moc_dung_that: MOC_DUNG_THAT, ket_noi_loi: ketNoiLoi });
 });
 
 // GET /:id — chi tiết phiếu.

@@ -55,6 +55,8 @@ export type PhieuDong = {
 
 export type CanhBao = {
   thieu_ma: number; cho_day: number; loi: number; cho_ke_toan: number; cho_scvp: number; cho_qua_24h: number; hom_nay: number;
+  /** 15/12/2026: thùng hệ gốc đang về chờ Kho nhận (BH- + TRA-), mốc "hôm nay" (00:00 VN), mốc phiếu AppSheet được tính */
+  dang_ve: number; dang_ve_bh: number; dang_ve_tra: number; moc_hom_nay: string; moc_dung_that: string;
   ket_noi_loi: { code: string; name: string; last_outbound_err: string | null; last_outbound_err_at: string | null }[];
 };
 

@@ -15,13 +15,22 @@ import { MaCopy } from "../../components/MaCopy";
 export const gioVN = (iso?: string | null) => (iso ? new Date(new Date(iso).getTime() + 7 * 3600_000).toISOString().slice(0, 16).replace("T", " ") : "");
 const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
 
+// 15/12/2026 — cùng mốc backend routes/giao-nhan.ts: phiếu tính vào số việc = tạo trên khovan + phiếu AppSheet từ ngày khovan dùng thật (07/12 00:00 VN).
+const MOC_DUNG_THAT = "2026-12-06T17:00:00.000Z";
+const tinhViec = (r: PhieuDong) => r.source_type === "giao_nhan" || (r.source_type === "appsheet" && r.created_at >= MOC_DUNG_THAT);
+/** 00:00 hôm nay giờ VN (ISO UTC) */
+const mocHomNay = () => new Date(Math.floor((Date.now() + 7 * 3600_000) / 86400_000) * 86400_000 - 7 * 3600_000).toISOString();
 // Bộ lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /canh-bao.
 const LOC: Record<string, { l: string; f: (r: PhieuDong) => boolean }> = {
   loi: { l: "Lỗi cần bổ sung", f: (r) => r.trang_thai === "loi" },
   cho_day: { l: "Chưa đẩy được", f: (r) => r.trang_thai === "cho_day" },
   thieu_ma: { l: "Thiếu mã thùng", f: (r) => r.thieu_ma_thung === 1 },
-  cho_ke_toan: { l: "Chờ Kế toán xác nhận", f: (r) => r.source_type === "giao_nhan" && r.phuong_an === "ke_toan_nhap_kho" && r.xac_nhan_tt === "pending" },
-  cho_scvp: { l: "Chờ SCVP xác nhận", f: (r) => r.source_type === "giao_nhan" && r.phuong_an === "scvp" && r.xac_nhan_tt === "pending" },
+  cho_ke_toan: { l: "Chờ Kế toán xác nhận", f: (r) => tinhViec(r) && r.phuong_an === "ke_toan_nhap_kho" && r.xac_nhan_tt === "pending" },
+  cho_scvp: { l: "Chờ SCVP xác nhận", f: (r) => tinhViec(r) && r.phuong_an === "scvp" && r.xac_nhan_tt === "pending" },
+  // 15/12/2026: 2 thẻ Tổng quan "Nhận hôm nay", "Chờ xác nhận > 24h" mở đúng danh sách của mình
+  hom_nay: { l: "Nhận hôm nay", f: (r) => r.created_at >= mocHomNay() },
+  cho_qua_24h: { l: "Chờ Kế toán / SCVP xác nhận quá 24h", f: (r) => tinhViec(r) && (r.phuong_an === "ke_toan_nhap_kho" || r.phuong_an === "scvp")
+    && r.xac_nhan_tt === "pending" && Date.now() - new Date(r.created_at).getTime() > 24 * 3600_000 },
 };
 
 /**
