@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-15 — NTH: Kho xử lý "KTV báo nhận thiếu" trên khovan (chưa phát hành)
+## 2026-12-15 — v1.039: NTH — Kho xử lý "KTV báo nhận thiếu" trên khovan (app Đặt LK v1.622)
 
 **Yêu cầu nguyên văn:** "Làm NTH trước".
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử (local 2 Worker, không binding remote; D1 local app Đặt LK sao lưu trước, khôi phục sau):** 2 phiếu NTH thử vào khovan qua hàng đợi (số menu 2); Xác nhận thiếu không chọn phương án → chặn; sửa SL dòng 1 về 0 + Gửi bù → app Đặt LK: "Cho ke toan", gui_bu, SL xác nhận 0 / 0, PXK "KTV da nhan", người xử lý = tài khoản Kho; Từ chối thiếu ghi chú → chặn, có ghi chú → "Kho tu choi", PXK giữ "Dang gui KTV" + hạn tự xác nhận +10 ngày; điện thoại 375px không tràn. Typecheck + build qua.
 
-**Việc còn dở:** phát hành: khovan v1.039 trước → app Đặt LK v1.622 (migration 0143) sau; hướng dẫn sử dụng phần Thiếu hàng / Thông báo.
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành luôn", đúng thứ tự):** khovan **v1.039** (tag `v1.039`, Worker `0a7da6ae`, không migration, `/health` = 1.039) → app Đặt LK **v1.622** (commit `3c0368d`, migration `0143_khovan_outbox_nth` đã áp — 8 trigger hàng đợi có mặt, Worker `1add921a`). Lúc phát hành app Đặt LK có 0 phiếu NTH chờ Kho → khovan chưa có NTH (khớp); chưa có thao tác NTH thật qua khovan.
+
+**Việc còn dở:** lần đầu có KTV báo nhận thiếu: kiểm phiếu sang khovan + Kho xác nhận / từ chối trên khovan khớp app Đặt LK; hướng dẫn sử dụng phần Thiếu hàng / Thông báo.
 
 ## 2026-12-15 — v1.038: đổi khoá VAPID khovan — đưa bản gốc vào kho khoá etx87-khoa
 
