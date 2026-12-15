@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-14 — Đợt 3 kế hoạch Thông báo + Thiếu hàng: màn Thiếu hàng + kéo đối chiếu + thông báo thiếu hàng mới (chưa phát hành)
+## 2026-12-14 — v1.037: Đợt 3 kế hoạch Thông báo + Thiếu hàng — màn Thiếu hàng + kéo đối chiếu + thông báo thiếu hàng mới
 
 **Yêu cầu nguyên văn:** "tiếp tục" (sau khi Đợt 2 lên bản thật).
 
@@ -12,7 +12,11 @@
 
 **Kiểm thử (local khovan ↔ app Đặt LK local, cấu hình tạm không có binding remote):** mở màn kéo lần đầu 23 phiếu (không tính bỏ sót); menu + thanh việc cùng phạm vi miền (sửa lệch "23" vs "1" phát hiện lúc thử); chi tiết TLK hiện EO báo đã về, luồng mốc; Tiếp nhận để trống giải trình → chặn; tài khoản chưa duyệt bên app LK → báo rõ; Tiếp nhận → "Kho đã tiếp nhận", luồng sang Chờ hàng; Hàng đã về → app LK tự duyệt đơn gốc, ticket "Đã kết thúc", 5 mốc xong, số menu về 0; điện thoại 375px thẻ không tràn ngang; bản sao lệch → Admin "Đối chiếu ngay" sửa 1, bỏ sót 1; Kho bấm kéo → 403, Kế toán xem → 403. Typecheck + build qua. Dữ liệu thử khovan local đã xoá. **Lưu ý:** D1 local app Đặt LK còn thay đổi do thử thật luồng (TLK-000012 đóng, đơn DDH-000119 tự duyệt vào phiếu, thêm tài khoản `kho.test@local.test` cờ Kho đã duyệt) — không khôi phục được tự động (chuỗi tự duyệt tạo dữ liệu phiếu).
 
-**Việc còn dở:** phát hành (migration 0007) khi chủ hệ thống cho phép; tài khoản Kho trên khovan phải có cùng email Kho đã duyệt bên app Đặt LK; hướng dẫn sử dụng (`/huong-dan/`) chưa có phần Thiếu hàng; NTH qua khovan.
+**Lên bản thật 14/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.037** (tag `v1.037`, Worker `3758a645`), migration `0007_quyen_thieu_hang` đã áp (Kho 2 quyền, Điều vận + Xem báo cáo 1 quyền); `/health` = 1.037. Đã đối chiếu (chỉ đọc): 3 / 3 tài khoản Kho đang hoạt động trên khovan đều có tài khoản Kho đã duyệt bên app Đặt LK → thao tác được ngay.
+
+**Xác nhận trên bản thật (chỉ đọc, 15/12 07:31 giờ VN):** kênh đẩy app Đặt LK → khovan đã chạy thật (1 TLK mới vào bằng đường đẩy trước lượt kéo đầu); cron kéo đối chiếu chạy đều mỗi 30 phút — lượt 07:30 xét 200, sửa 0, bỏ sót 0, không lỗi; khovan có 150 TLK + 50 THB đang mở (10 chờ Kho) = khớp đúng số đang mở bên app Đặt LK (150 + 50); hàng đợi `khovan_outbox` app Đặt LK rỗng.
+
+**Việc còn dở:** hướng dẫn sử dụng (`/huong-dan/`) chưa có phần Thiếu hàng; NTH qua khovan; Kho dùng thật nút trên màn Thiếu hàng (chưa có thao tác thật nào qua khovan).
 
 ## 2026-12-14 — v1.036: Đợt 2 kế hoạch Thông báo + Thiếu hàng — khovan nhận thiếu hàng + app Đặt LK đẩy / báo trạng thái (app Đặt LK v1.621)
 
