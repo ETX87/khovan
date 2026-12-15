@@ -28,6 +28,9 @@ export interface CotBang<R> {
   xls?: boolean;
 }
 type Loc = Record<string, string | string[]>;
+/** 15/12/2026: 1 cap nhom (vd Nguoi nhan -> Ngay nhan). v = khoa nhom ("" = trong); nhan = chu hien; giam = khoa lon truoc (ngay moi nhat truoc) */
+export interface NhomBang<R> { k: string; l: string; v: (r: R) => string; nhan?: (k: string) => string; trong?: string; giam?: boolean }
+type MucNhom<R> = { g: true; lv: number; path: string; nhan: string; n: number; rows: R[]; tiep?: boolean } | { g: false; r: R };
 
 export const boDau = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 export const soVN = (n: unknown) => Number(n || 0).toLocaleString("vi-VN");
@@ -35,7 +38,7 @@ export const ngayVN = (s?: string | null) => { if (!s) return "—"; const [y, m
 
 const docLS = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch { return mac; } };
 
-export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh }: {
+export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh, nhom, donVi = "dòng" }: {
   id: string; cot: CotBang<R>[]; dong: R[];
   tieuDe?: ReactNode; khoa?: (r: R) => string | number;
   /** chon nhieu: tap khoa dang chon + doi */
@@ -58,6 +61,10 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   max?: number; trong?: string; noq?: boolean; tenFile?: string;
   /** 14/12/2026: bộ lọc mở sẵn khi người dùng CHƯA lưu bộ lọc mặc định riêng (vd Khu vực = miền tài khoản); bỏ lọc được như thường */
   locMacDinh?: Loc;
+  /** 15/12/2026: nhom nhieu cap AP SAU loc / sap xep (so dem theo dong da loc); sap xep cot ap trong tung nhom; bat / tat + thu gon tung nhom */
+  nhom?: NhomBang<R>[];
+  /** don vi dem tren dong nhom (vd "phiếu") */
+  donVi?: string;
 }) {
   const q = useTimKiem();
   // v0.189 (chu he thong 02/12 "nhan vien vao xem lk ton nhung lai ko nhin thay gi ca"): o tim thanh tren dang loc bang -> hien ro + xoa 1 cham
@@ -104,13 +111,44 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dong, F, S, q, cot]);
   const cols = cot.filter((c) => !an.includes(c.k));
+  // 15/12/2026 nhom: bat / tat luu tren may theo id bang; nhom dang thu gon = tap path
+  const [coNhom, setCoNhom] = useState(() => localStorage.getItem(`bang-nhom:${id}`) !== "0");
+  const [thu, setThu] = useState<Set<string>>(new Set());
+  const nhomOn = !!nhom?.length && coNhom;
+  const muc = useMemo<MucNhom<R>[]>(() => {
+    if (!nhomOn || !nhom) return rs.map((r) => ({ g: false as const, r }));
+    const xep = (rows: R[], lv: number, cha: string): MucNhom<R>[] => {
+      if (lv >= nhom.length) return rows.map((r) => ({ g: false as const, r }));
+      const N = nhom[lv]; const m = new Map<string, R[]>();
+      rows.forEach((r) => { const k = N.v(r) ?? ""; const a = m.get(k); a ? a.push(r) : m.set(k, [r]); });
+      const keys = [...m.keys()].sort((p, q) => (p === "" ? 1 : q === "" ? -1 : p.localeCompare(q, "vi") * (N.giam ? -1 : 1)));
+      return keys.flatMap((k) => {
+        const path = `${cha}\u0001${k}`; const sub = m.get(k)!;
+        const h: MucNhom<R> = { g: true, lv, path, nhan: k === "" ? N.trong ?? "(Trống)" : N.nhan ? N.nhan(k) : k, n: sub.length, rows: sub };
+        return thu.has(path) ? [h] : [h, ...xep(sub, lv + 1, path)];
+      });
+    };
+    return xep(rs, 0, "");
+  }, [rs, nhomOn, nhom, thu]);
+  const doiThu = (path: string) => setThu((t) => { const s = new Set(t); s.has(path) ? s.delete(path) : s.add(path); return s; });
+  const goc = muc.filter((m) => m.g && m.lv === 0) as Extract<MucNhom<R>, { g: true }>[];
+  const thuHet = nhomOn && goc.length > 0 && goc.every((m) => thu.has(m.path));
   // v0.197 phan trang (soDongTrang): so dong / trang luu tren may theo id bang; doi bo loc / sap xep / o tim -> ve trang 1
   const [coTrang, setCoTrang] = useState<number>(() => { const v = Number(localStorage.getItem(`bang-trang:${id}`)); return soDongTrang?.includes(v) ? v : soDongTrang?.includes(20) ? 20 : soDongTrang?.[0] ?? max; });
   const [trang, setTrang] = useState(0);
   useEffect(() => { setTrang(0); }, [F, S, q, dong.length]);
-  const soTrang = soDongTrang ? Math.max(1, Math.ceil(rs.length / coTrang)) : 1;
+  const soTrang = soDongTrang ? Math.max(1, Math.ceil(muc.length / coTrang)) : 1;
   const trangDung = Math.min(trang, soTrang - 1);
-  const shown = soDongTrang ? rs.slice(trangDung * coTrang, trangDung * coTrang + coTrang) : rs.slice(0, max);
+  const dau = soDongTrang ? trangDung * coTrang : 0;
+  const mucTrang = useMemo(() => {
+    const a = soDongTrang ? muc.slice(dau, dau + coTrang) : muc.slice(0, max);
+    if (!nhomOn || !a.length) return a;
+    // trang bat dau giua nhom -> lap lai dong nhom cha "(tiep)"
+    let can = (a[0].g ? a[0].lv : nhom!.length) - 1; const tiep: MucNhom<R>[] = [];
+    for (let i = dau - 1; i >= 0 && can >= 0; i--) { const m = muc[i]; if (m.g && m.lv === can) { tiep.unshift({ ...m, tiep: true }); can--; } }
+    return [...tiep, ...a];
+  }, [muc, dau, coTrang, soDongTrang, max, nhomOn, nhom]);
+  const shown = mucTrang.filter((m) => !m.g).map((m) => (m as { r: R }).r);
   const sel = chon ?? new Set<string | number>();
   const doiChon = (k: string | number, on: boolean) => { if (!onChon) return; const s = new Set(sel); on ? s.add(k) : s.delete(k); onChon(s); };
   const allOn = rs.length > 0 && rs.every((r) => sel.has(khoa(r)));
@@ -134,12 +172,15 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
     <>
       {(() => {
         const ten = <><div className="sec">{tieuDe}</div>
-          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : undefined}>{rs.length} / {dong.length} dòng{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && rs.length > shown.length ? ` · hiện ${shown.length}` : ""}</span></>;
+          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : undefined}>{rs.length} / {dong.length} dòng{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && !nhomOn && rs.length > shown.length ? ` · hiện ${shown.length}` : ""}</span></>;
         const chips = (q && !noq) || cot.some((c) => F[c.k]) ? <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }} className="chipsx">
           {q && !noq && <span className="chip qchip" title="Chữ đang gõ ở ô tìm trên cùng cũng lọc bảng này">Ô tìm: “{q}”<button onClick={() => datQ("")} aria-label="Xoá ô tìm">×</button></span>}
           {cot.filter((c) => F[c.k]).map((c) => <span key={c.k} className="chip">{c.l}: {fs(c)}<button onClick={() => xoa(c.k)} aria-label="Xoá lọc">×</button></span>)}
         </span> : null;
         const nutLoc = <>
+          {!!nhom?.length && <button className={`btn sm xls ${nhomOn ? "on" : ""}`} title={`Nhóm theo ${nhom.map((x) => x.l).join(" › ")}`}
+            onClick={() => { localStorage.setItem(`bang-nhom:${id}`, coNhom ? "0" : "1"); setCoNhom(!coNhom); setTrang(0); }}>▤ Nhóm{nhomOn ? " ✓" : ""}</button>}
+          {nhomOn && goc.length > 0 && <button className="btn sm xls" onClick={() => setThu(thuHet ? new Set() : new Set(goc.map((m) => m.path)))}>{thuHet ? "⊞ Mở hết" : "⊟ Thu gọn"}</button>}
           <button className="btn sm xls" title="Bộ lọc cá nhân lưu trên máy" onClick={() => setTam("luu")}>☆ Bộ lọc</button>
           <button className="btn sm xls" title="Chọn cột hiển thị" onClick={() => setTam("cot")}>Cột ▾</button>
           <button className="btn sm xls" title="Xuất Excel mọi cột, đúng các dòng đang lọc" onClick={() => { xuat(); toast("Đã xuất Excel đúng các dòng đang lọc"); }}>↓ Excel</button>
@@ -151,6 +192,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
         return <div className="tbar">{ten}{chips}<div className="sp" />{nutLoc}{congCu}</div>;
       })()}
       <div className="mfil">
+        {!!nhom?.length && <button className={nhomOn ? "on" : ""} onClick={() => { localStorage.setItem(`bang-nhom:${id}`, coNhom ? "0" : "1"); setCoNhom(!coNhom); setTrang(0); }}>▤ Nhóm{nhomOn ? " ✓" : ""}</button>}
         {(() => { const c0 = sc ?? cot.find((c) => c.t); return c0 ? <button className={sc ? "so" : ""} onClick={(e) => moPop(c0.k, e.currentTarget)}>⇅ {sc ? sc.l + (S.d > 0 ? " ▲" : " ▼") : "Sắp xếp"}</button> : null; })()}
         {cot.filter((c) => c.t).map((c) => <button key={c.k} className={F[c.k] ? "on" : ""} onClick={(e) => moPop(c.k, e.currentTarget)}>{c.l}{F[c.k] ? ": " + fs(c) : ""} ▾</button>)}
       </div>
@@ -169,7 +211,14 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
             ))}
           </tr></thead>
           <tbody>
-            {shown.length ? shown.map((r) => { const k = khoa(r); return (
+            {mucTrang.length ? mucTrang.map((m) => { if (m.g) return (
+              <tr key={"g" + m.path + (m.tiep ? "t" : "")} className={`gnh lv${m.lv}`} onClick={(e) => { if (!(e.target as HTMLElement).closest("input")) doiThu(m.path); }}>
+                {onChon && <td><input type="checkbox" aria-label={`Chọn nhóm ${m.nhan}`} checked={m.rows.every((r) => sel.has(khoa(r)))}
+                  onChange={(e) => { const s = new Set(sel); m.rows.forEach((r) => (e.target.checked ? s.add(khoa(r)) : s.delete(khoa(r)))); onChon(s); }} /></td>}
+                <td colSpan={cols.length}><span className="gn" style={{ paddingLeft: m.lv * 22 }}><span className="mui">{thu.has(m.path) ? "▸" : "▾"}</span>{m.nhan}
+                  <span className="dem">{m.n} {donVi}</span>{m.tiep && <span className="muted"> (tiếp)</span>}</span></td>
+              </tr>);
+              const r = m.r; const k = khoa(r); return (
               <tr key={String(k)} className={`${bam ? "ck" : ""} ${sel.has(k) ? "sel" : ""}`}
                 onClick={(e) => { if (bam && !(e.target as HTMLElement).closest("button,input,a,select")) bam(r, rs); }}>
                 {onChon && <td><input type="checkbox" checked={sel.has(k)} onChange={(e) => doiChon(k, e.target.checked)} /></td>}
@@ -182,7 +231,11 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
         </table>
       </div>
       <div className="mcards">
-        {shown.length ? shown.map((r) => { const k = khoa(r); const sub = byM("sub").map((c) => o(c, r)).filter((x) => x != null && x !== "" && x !== "—"); return (
+        {mucTrang.length ? mucTrang.map((m) => { if (m.g) return (
+          <div key={"g" + m.path + (m.tiep ? "t" : "")} className={`mgnh lv${m.lv}`} style={{ marginLeft: m.lv * 14 }} onClick={() => doiThu(m.path)}>
+            <span className="mui">{thu.has(m.path) ? "▸" : "▾"}</span>{m.nhan}<span className="dem">{m.n} {donVi}</span>{m.tiep && <span className="muted"> (tiếp)</span>}
+          </div>);
+          const r = m.r; const k = khoa(r); const sub = byM("sub").map((c) => o(c, r)).filter((x) => x != null && x !== "" && x !== "—"); return (
           <div key={String(k)} className={`mcard ${sel.has(k) ? "sel" : ""}`} onClick={(e) => { if (bam && !(e.target as HTMLElement).closest("button,input,a,select")) bam(r, rs); }}>
             <div className="r1">
               {onChon && <input type="checkbox" checked={sel.has(k)} onChange={(e) => doiChon(k, e.target.checked)} style={{ marginTop: 3 }} />}
@@ -197,7 +250,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
       </div>
       {soDongTrang && rs.length > 0 && (
         <div className="tpg">
-          <span className="muted">Hiển thị {trangDung * coTrang + 1}–{Math.min(rs.length, (trangDung + 1) * coTrang)} / {rs.length}</span>
+          <span className="muted">Hiển thị {trangDung * coTrang + 1}–{Math.min(muc.length, (trangDung + 1) * coTrang)} / {muc.length}{nhomOn ? ` mục · ${rs.length} ${donVi}` : ""}</span>
           <select className="inp" value={coTrang} aria-label="Số dòng mỗi trang"
             onChange={(e) => { const v = Number(e.target.value); setCoTrang(v); setTrang(0); localStorage.setItem(`bang-trang:${id}`, String(v)); }}>
             {soDongTrang.map((n) => <option key={n} value={n}>{n}</option>)}

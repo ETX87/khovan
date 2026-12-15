@@ -370,7 +370,10 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
   const { results } = await c.env.DB.prepare(
     `SELECT s.id, s.order_code, s.source_type, s.appsheet_id, s.created_at, s.loai_doi_tuong, s.sender_name, s.sender_ma, s.goods_type, s.item_condition,
             b.name AS brand_name, s.so_thung, s.phuong_an, s.theo_doi_xac, s.mien, s.carrier_name, s.tracking_code, s.shipping_cost, s.note,
-            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, s.gs_khu_vuc_ten, s.gs_ten, s.gs_email, s.gs_day, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email,
+            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, s.gs_khu_vuc_ten, s.gs_ten, s.gs_email, s.gs_day,
+            -- 15/12/2026 nhóm "Người nhận": phiếu AppSheet không có goods_received_by → lấy "Người tạo" AppSheet (raw_payload.nguoi_tao), ra tên tài khoản khovan nếu trùng email
+            COALESCE(u.name, (SELECT u2.name FROM users u2 WHERE lower(u2.email) = lower(json_extract(s.raw_payload, '$.nguoi_tao')) LIMIT 1)) AS nguoi_nhan,
+            COALESCE(u.email, CASE WHEN s.source_type = 'appsheet' THEN NULLIF(lower(trim(json_extract(s.raw_payload, '$.nguoi_tao'))), '') END) AS nguoi_nhan_email,
             (SELECT group_concat(l.ma_goc, ' ') FROM phieu_lien_ket l WHERE l.shipment_id = s.id) AS ma_lien_ket,
             (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh,
             t.response_status AS xac_nhan_tt, t.ma_xac_nhan, t.responded_by AS xac_nhan_boi, t.responded_at AS xac_nhan_luc, t.response_note AS xac_nhan_ghi_chu,

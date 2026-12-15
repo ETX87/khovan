@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-15 — Danh sách Giao nhận: nhóm 2 cấp Người nhận › Ngày nhận
+
+**Yêu cầu nguyên văn:** "chia giao diện quản lý danh sách nhận hàng theo:
+Người nhận (x4) / 15/12/2026 (x3) / xxxxxxx / 14/12/2026 (x1) / xxxxxxx"
+
+**Đã làm (chưa phát hành, VERSION vẫn 1.046):**
+- `gd/Bang.tsx` (bảng dùng chung): prop `nhom` (nhiều cấp) + `donVi`; nhóm áp sau lọc / ô tìm / sắp xếp; dòng nhóm bấm thu gọn / mở, số đếm, ô tick chọn cả nhóm;
+  nút "▤ Nhóm" bật / tắt (localStorage `bang-nhom:<id>`), "⊟ Thu gọn / ⊞ Mở hết"; phân trang đếm cả dòng nhóm, trang mới giữa nhóm lặp nhóm cha "(tiếp)";
+  điện thoại: dòng nhóm trên danh sách thẻ + chip "▤ Nhóm" ở hàng lọc. CSS `gd/bo-sung.css`.
+- `pages/GiaoNhan/DanhSach.tsx`: nhóm Người nhận (cột "Kho nhận") › Ngày nhận (dd/mm/yyyy, mới nhất trước), đơn vị "phiếu".
+- `routes/giao-nhan.ts` `GET /`: phiếu AppSheet không có `goods_received_by` → người nhận = "Người tạo" AppSheet (`raw_payload.nguoi_tao`), ra tên tài khoản khovan nếu trùng email
+  (trước đây cột "Kho nhận" của phiếu AppSheet để trống → mọi phiếu AppSheet sẽ rơi vào "(Chưa rõ người nhận)").
+
+**Kiểm thử (local Worker + D1 thử, không remote):** typecheck frontend + backend, build qua; `/giao-nhan` hiện "Kho A 5 phiếu › 15/12/2026 5 phiếu", "(Chưa rõ người nhận) 3 phiếu ›
+15/12 (2) · 14/12 (1)"; bấm nhóm → thu gọn; gõ ô tìm "GN-261215-00" → chỉ còn nhóm Kho A, số đếm đúng; điện thoại 375px: dòng nhóm trên thẻ, chip ▤ Nhóm tắt / bật đúng;
+phiếu AppSheet thử có `nguoi_tao` = email Kho B → API trả "Kho B".
+
+**Việc còn dở:** chưa phát hành (chờ chủ hệ thống đồng ý); chưa đo trên dữ liệu thật bao nhiêu phiếu AppSheet có "Người tạo" không trùng tài khoản khovan (sẽ hiện theo email);
+màn Chi tiết phiếu vẫn hiện "Kho nhận" trống với phiếu AppSheet (chưa đổi).
+
 ## 2026-12-15 — Phương án "GS khu vực xác nhận" (app Đặt LK) + sửa lỗi "Chưa đổi gì" khi chỉ thêm ảnh + xem trước / tiến độ tải ảnh
 
 **Yêu cầu nguyên văn:** "thêm 1 luồng 'GS khu vực xác nhận' => thông tin tương tự bàn giao KTV SCVP. => đẩy sang app linh kiện thêm menu 'Chờ giám sát xác nhận máy

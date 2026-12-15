@@ -174,3 +174,16 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd .srch .tn-muc b .tn-tt.cam{background:#fff3e0;color:#c76a00}
 .gd .srch .tn-muc b .tn-tt.red{background:#ffeceb;color:#d70015}
 .gd .top .tn-quet .btn{height:34px;min-width:38px;padding:0 10px;border-radius:99px;flex:none} /* 15/12/2026: nút 📷 quét tìm nhanh cạnh ô tìm */
+
+/* 15/12/2026 bang nhom nhieu cap (BangDemo nhom): dong nhom bam = thu gon / mo; cap 1 dam hon cap 2 */
+.gd-p .tbl tbody tr.gnh{cursor:pointer}
+.gd-p .tbl tbody tr.gnh td{background:#f5f5f7;font-weight:650;color:var(--ink);padding:7px 10px;max-width:none}
+.gd-p .tbl tbody tr.gnh.lv0 td{background:var(--brand-soft);font-size:13.5px}
+.gd-p .tbl tbody tr.gnh:hover td{background:#ececf0}
+.gd-p .tbl tbody tr.gnh.lv0:hover td{background:#ffeeb0}
+.gd-p .gn,.gd-p .mgnh{display:inline-flex;align-items:center;gap:6px}
+.gd-p .gn .mui,.gd-p .mgnh .mui{width:14px;color:var(--brand-dk);font-size:11px}
+.gd-p .gn .dem,.gd-p .mgnh .dem{background:#fff;border-radius:99px;padding:0 8px;font-size:12px;font-weight:650;color:var(--ink5,#6e6e73);box-shadow:0 0 0 1px var(--line,#e8e8ed);font-variant-numeric:tabular-nums}
+.gd-p .mgnh{display:flex;cursor:pointer;font-weight:650;font-size:14px;padding:8px 12px;margin-bottom:8px;border-radius:12px;background:#ececf0}
+.gd-p .mgnh.lv0{background:var(--brand-soft);font-size:15px}
+.gd-p .btn.xls.on{background:var(--brand-soft);color:var(--brand-dk)}

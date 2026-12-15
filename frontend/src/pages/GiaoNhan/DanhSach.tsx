@@ -8,7 +8,7 @@ import {
 import { useAuth, hasPermission } from "../../context/AuthContext";
 import { locMienMacDinh } from "../../lib/tenGon";
 import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
-import { BangDemo, type CotBang } from "../../gd/Bang";
+import { BangDemo, ngayVN, type CotBang, type NhomBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
 import { MaHeGoc, MaCopy } from "../../components/MaCopy";
 
@@ -96,6 +96,13 @@ export default function DanhSach() {
     { k: "nguon", l: "Nguồn", t: "set", v: (r) => (r.source_type === "appsheet" ? "AppSheet (cũ)" : "khovan") },
   ];
 
+  // 15/12/2026 (chủ hệ thống: "chia giao diện quản lý danh sách nhận hàng theo: Người nhận (x4) › 15/12/2026 (x3)…"):
+  // nhóm cấp 1 = người Kho nhận (cột "Kho nhận"), cấp 2 = ngày nhận giờ VN mới nhất trước; áp sau lọc, số đếm theo dòng đã lọc.
+  const nhom: NhomBang<PhieuDong>[] = [
+    { k: "nguoi_nhan", l: "Người nhận", v: (r) => r.nguoi_nhan ?? r.nguoi_nhan_email ?? "", trong: "(Chưa rõ người nhận)" },
+    { k: "ngay", l: "Ngày nhận", v: (r) => ngayVNIso(r.created_at), nhan: (k) => ngayVN(k), giam: true },
+  ];
+
   const laKT = hasPermission(user, "giao_nhan:xac_nhan_ke_toan");
   const laSCVP = hasPermission(user, "giao_nhan:xac_nhan_scvp");
   const choToi = dong.filter((r) => r.xac_nhan_tt === "pending" && ((r.phuong_an === "ke_toan_nhap_kho" && laKT) || (r.phuong_an === "scvp" && laSCVP)));
@@ -123,7 +130,7 @@ export default function DanhSach() {
           chon={choToi.length ? chon : undefined} onChon={choToi.length ? setChon : undefined}
           bam={(r) => nav(`/giao-nhan/${r.id}`)} tenFile="phieu-giao-nhan"
           anMacDinh={["item_condition", "carrier_name", "shipping_cost", "theo_doi_xac", "mien", "so_anh", "ma_xac_nhan", "xac_nhan_boi", "nguon"]}
-          trong="Chưa có phiếu nào trong khoảng này" />
+          nhom={nhom} donVi="phiếu" trong="Chưa có phiếu nào trong khoảng này" />
       )}
       {choToi.length > 0 ? (
         <ThanhViec buoc={daChon.length ? `${daChon.length} phiếu đã chọn` : "Chờ tôi xác nhận"} buocXanh={daChon.length > 0} vaiTro={laKT ? "Kế toán" : "SCVP"}
