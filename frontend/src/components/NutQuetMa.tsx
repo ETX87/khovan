@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useBarcodeScanner } from "../lib/useBarcodeScanner";
 import { TamTruot, useToast } from "../gd/ThanhTren";
 
@@ -8,7 +8,11 @@ import { TamTruot, useToast } from "../gd/ThanhTren";
  * Kèm: bật / tắt đèn (máy hỗ trợ), "Chọn ảnh có mã" (mã in mờ, khó lấy nét). Từ 15/12/2026 chạy cả trên iPhone / Firefox / trình duyệt Zalo
  * (thư viện ZXing dự phòng — xem lib/useBarcodeScanner.ts); chỉ ẩn khi máy không có camera.
  */
-export function NutQuetMa({ onMa, tieuDe = "Quét mã", nhan = "📷" }: { onMa: (ma: string) => void; tieuDe?: string; nhan?: string }) {
+export function NutQuetMa({ onMa, tieuDe = "Quét mã", nhan = "📷", nutClass = "btn", nutStyle }: {
+  onMa: (ma: string) => void; tieuDe?: string; nhan?: string;
+  /** 15/12/2026: kiểu nút mở camera (vd nút tròn nổi "fab-quet" trên điện thoại) */
+  nutClass?: string; nutStyle?: CSSProperties;
+}) {
   const toast = useToast();
   const [anhLoi, setAnhLoi] = useState(false);
   const sc = useBarcodeScanner((v) => { onMa(v.trim()); toast(`Đã quét: ${v.trim()}`); });
@@ -25,7 +29,7 @@ export function NutQuetMa({ onMa, tieuDe = "Quét mã", nhan = "📷" }: { onMa:
 
   return (
     <>
-      <button type="button" className="btn" title={tieuDe} aria-label={tieuDe} onClick={moCamera}>{nhan}</button>
+      <button type="button" className={nutClass} style={nutStyle} title={tieuDe} aria-label={tieuDe} onClick={moCamera}>{nhan}</button>
       {sc.scanning && (
         <TamTruot tieuDe={tieuDe} onClose={() => sc.stop()}>
           <video ref={sc.videoRef} playsInline muted style={{ width: "100%", borderRadius: 12, background: "#000" }} />

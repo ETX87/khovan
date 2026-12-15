@@ -187,3 +187,40 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd-p .mgnh{display:flex;cursor:pointer;font-weight:650;font-size:14px;padding:8px 12px;margin-bottom:8px;border-radius:12px;background:#ececf0}
 .gd-p .mgnh.lv0{background:var(--brand-soft);font-size:15px}
 .gd-p .btn.xls.on{background:var(--brand-soft);color:var(--brand-dk)}
+
+/* ===== 15/12/2026 — ĐIỆN THOẠI: nút thao tác to hơn + nút quét tròn nổi (chủ hệ thống: "thiết kế lại giao diện cho màn mobile, các nút thao tác
+   cho to ra, nút tìm kiếm bằng scan thành nút tròn ở góc để người dùng scan nhanh"). Vùng chạm ≥ 44px, ô nhập 16px (iOS không tự phóng). ===== */
+.fab-quet{display:none}
+@media (max-width:979px){
+  .gd-p .btn{min-height:46px;padding:0 18px;font-size:15.5px}
+  .gd-p .btn.sm{min-height:40px;padding:0 14px;font-size:14.5px}
+  .gd-p .seg>button{min-height:42px;padding:0 15px;font-size:15px}
+  .gd-p .inp,.gd-p select.inp,.gd-p .searchable-select input{min-height:46px;font-size:16px}
+  .gd-p textarea.inp{min-height:84px}
+  .gd-p input[type=checkbox]{width:22px;height:22px;flex:none}
+  .gd-p .lnk{padding:8px 4px;min-height:40px}
+  .gd-p .fl{font-size:12px}
+  .gd .dock .pri{min-height:50px;padding:0 22px;font-size:16px;border-radius:99px}
+  .gd .more{width:50px;height:50px;font-size:22px}
+  .gd-p .ma-cp{width:32px;height:32px;font-size:15px}
+  .searchable-select-option{padding:13px 12px;font-size:15.5px}
+  /* Nút quét tròn nổi góc dưới phải — ngay trên thanh việc đáy (có dock) hoặc sát đáy (không dock) */
+  .fab-quet{display:block;position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40}
+  .fab-quet.tren-dock{bottom:calc(92px + env(safe-area-inset-bottom))}
+  .fab-quet .fab-nut{width:64px;height:64px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:28px;line-height:1;display:grid;place-items:center;
+    box-shadow:0 6px 18px rgba(251,126,7,.45),0 2px 6px rgba(0,0,0,.15);cursor:pointer;transition:transform .12s}
+  .fab-quet .fab-nut:active{transform:scale(.93)}
+  .fab-quet.dang .fab-nut{opacity:.7}
+  .gd .scroll{padding-bottom:120px}
+  .gd .main.nodock .scroll{padding-bottom:100px}
+  .gd .top .tn-quet{display:none} /* điện thoại dùng nút tròn nổi */
+  /* tiêu đề thẻ có nút chọn (vd "2 · Người gửi" + KTV / Đối tác / Khách lẻ): nút xuống dòng riêng, chia đều */
+  .gd-p .fhead{flex-wrap:wrap;row-gap:8px}
+  .gd-p .fhead>.seg{order:3;width:100%;display:flex}
+  .gd-p .fhead>.seg>button{flex:1}
+  /* nhiều lựa chọn dài (Phương án xử lý): lưới 2 cột nút to, chữ được xuống dòng */
+  .gd-p .seg.luoi{display:grid;grid-template-columns:1fr 1fr;gap:4px;overflow:visible;max-width:none}
+  .gd-p .seg.luoi>button{white-space:normal;min-height:50px;line-height:1.2;padding:6px 10px}
+  .gd-p select,.gd-p .searchable-select select{min-height:46px;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){.fab-quet .fab-nut{transition:none}}

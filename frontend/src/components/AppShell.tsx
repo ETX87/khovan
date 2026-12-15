@@ -1,4 +1,5 @@
 import { NutQuetMa } from "./NutQuetMa";
+import { NutQuetNoi } from "./NutQuetNoi";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient, useIsFetching } from "@tanstack/react-query";
@@ -197,6 +198,8 @@ export default function AppShell() {
               <button className="fbtn" aria-label="Bộ lọc" onClick={() => (tren?.boLoc ? tren.boLoc() : toast("Màn này lọc ngay trên tiêu đề cột của bảng"))}>≡<span>BỘ LỌC</span></button>
             </header>
             {tren?.tabs && <div className="tb-tren hang2 gd-p" id="tb-tren" />}
+            {/* 15/12/2026: nút quét tròn nổi (chỉ hiện ở điện thoại — CSS .fab-quet) */}
+            {(hasPermission(user, "giao_nhan:nhan") || hasPermission(user, "giao_nhan:xem")) && <NutQuetNoi coDock={soDock > 0} />}
             <div className="scroll">
               <PageTitleContext.Provider value={setPageTitle}><Outlet /></PageTitleContext.Provider>
             </div>

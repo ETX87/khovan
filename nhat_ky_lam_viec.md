@@ -4,6 +4,26 @@
 
 ---
 
+## 2026-12-15 — Giao diện điện thoại: nút to hơn + nút quét tròn nổi (đã nhận → mở phiếu, chưa nhận → Nhận hàng)
+
+**Yêu cầu nguyên văn:** "thiết kế lại giao diện cho màn mobile, các nút thao tác cho to ra, nút tìm kiếm bằng scan thành nút tròn ở góc để người dùng scan nhanh.
+nếu có thì hiện thông tin đã tiếp nhận, nếu chưa có thì mở giao diện nhận hàng".
+
+**Đã làm (theo skill giao-dien-apple, chỉ ở điện thoại < 980px — máy tính không đổi):**
+- `components/NutQuetNoi.tsx` + `AppShell`: nút tròn 64px màu cam thương hiệu góc dưới phải, nằm trên thanh việc đáy (hoặc sát đáy khi màn không có thanh việc),
+  hiện cho người có quyền Giao nhận. Quét (camera, chạy cả iPhone) → `GET /api/tim-nhanh` → phiếu Giao nhận có mã KHỚP ĐÚNG (mã phiếu / AppSheet / mã thùng
+  liên kết / vận đơn / PXK): 1 phiếu → mở chi tiết + báo "Đã tiếp nhận: …"; nhiều phiếu → mở phiếu mới nhất + báo số phiếu khớp; không có → báo "Chưa tiếp nhận …"
+  và mở Nhận hàng với mã điền sẵn, tự tra. Nút quét nhỏ trên thanh trên ẩn ở điện thoại. `NutQuetMa` nhận kiểu nút tuỳ biến.
+- Nhận hàng: `?ma=` chạy lại mỗi khi mã đổi (quét khi đang đứng ở Nhận hàng vẫn tra). "Phương án xử lý" thành lưới 2 cột nút to (`seg luoi`).
+- CSS (`gd/bo-sung.css`): nút 46px (nhỏ 40px), nút chọn 42px, ô nhập / ô chọn 46px chữ 16px (iOS không tự phóng), ô tick 22px, nút chính thanh đáy 50px,
+  nút ⋯ 50px, nút sao chép 32px, mục danh sách chọn 13px đệm; tiêu đề thẻ có nút chọn (vd "2 · Người gửi") → nút xuống dòng riêng chia đều.
+
+**Kiểm thử (local, 390px + 375px, camera giả lập bằng luồng video từ ảnh mã vạch Code 128):** quét `BH-000458` (đã nằm trong phiếu GN-261215-002) → mở đúng chi tiết
+phiếu; quét `BH-001912` (chưa nhận) → "Chưa tiếp nhận BH-001912 — mở Nhận hàng", mã điền sẵn + tự tra; 4 màn (Tổng quan, Danh sách, Chi tiết, Nhận hàng) không tràn
+ngang, có nút tròn; nút tròn cách thanh đáy 21px; 1400px: nút tròn ẩn, nút giữ cỡ cũ. Typecheck + build. Chưa thử trên điện thoại thật.
+
+---
+
 ## 2026-12-15 — Danh sách Giao nhận: nhóm 2 cấp Người nhận › Ngày nhận
 
 **Yêu cầu nguyên văn:** "chia giao diện quản lý danh sách nhận hàng theo:

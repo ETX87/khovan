@@ -129,14 +129,15 @@ export default function NhanHang() {
   }
 
   // 14/12/2026: mở từ thông báo đẩy "Hàng sắp về kho" (/giao-nhan/nhan-hang?ma=BH-…) → điền sẵn mã và tra luôn.
+  // 15/12/2026: chạy lại mỗi khi ?ma= đổi — nút quét tròn nổi (điện thoại) mở màn này với mã vừa quét, kể cả khi đang đứng ở Nhận hàng.
   const [sp, setSp] = useSearchParams();
+  const maUrl = sp.get("ma")?.trim() ?? "";
   useEffect(() => {
-    const m = sp.get("ma")?.trim();
-    if (!m) return;
-    setMa(m); traMa(m);
+    if (!maUrl) return;
+    setMa(maUrl); traMa(maUrl);
     setSp((x) => { x.delete("ma"); return x; }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [maUrl]);
   const scanner = useBarcodeScanner((v) => { setMa(v); traMa(v); });
 
   const capNhatAnh = (key: string, v: Partial<AnhTai>) => setAnh((ds) => ds.map((a) => (a.key === key ? { ...a, ...v } : a)));
@@ -286,7 +287,7 @@ export default function NhanHang() {
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>4 · Thông tin kiện hàng</h3><div className="sp" /><span className="badge b-info">{tenPA}</span></div>
         {!coBH && !coTra && <div style={{ marginBottom: 12 }}><span className="fl">Phương án xử lý</span>
-          <div className="seg" style={{ flexWrap: "wrap" }}>{PA_TAY.map((k) => <button key={k} className={paTay === k ? "on" : ""} onClick={() => setPaTay(k)}>{PHUONG_AN_NHAN[k]}</button>)}</div>
+          <div className="seg luoi" style={{ flexWrap: "wrap" }}>{PA_TAY.map((k) => <button key={k} className={paTay === k ? "on" : ""} onClick={() => setPaTay(k)}>{PHUONG_AN_NHAN[k]}</button>)}</div>
           {paTay === "admin_bh" && <label style={{ display: "flex", gap: 8, marginTop: 10, fontSize: 13 }}>
             <input type="checkbox" checked={thieuMa} onChange={(e) => setThieuMa(e.target.checked)} />
             Chưa có mã thùng — tạo phiếu thủ công, gắn mã thùng sau (KTV chưa tạo thùng trên app Bảo hành)</label>}
