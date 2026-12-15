@@ -14,6 +14,8 @@
 
 **Kiểm thử:** typecheck; số kỳ vọng tính trên dữ liệu thật trước phát hành: thùng đang về 141 (BH 108, trả hàng 33), nhận hôm nay 4 (công thức cũ ra 17), chờ Kế toán 3, chờ SCVP 19, > 24h 14.
 
+**Lên bản thật 15/12/2026:** khovan v1.041 (tag `v1.041`, Worker 80b8efbc). Tổng quan trên bản thật (admin, cả 2 miền): Thùng đang về 141 (BH 108 · Trả hàng 33), Chờ gửi 18 (quá 8h: 18), Nhận hôm nay 4, Chờ Kế toán 3, Chờ SCVP 19, > 24h 15 (thêm 1 phiếu vừa quá 24h). Bấm thẻ: Chờ SCVP mở 19 / 19 dòng, > 24h mở 15 / 15 dòng — khớp số.
+
 ---
 
 ## 2026-12-15 — Đồng bộ AppSheet lần cuối (không đổi code)
