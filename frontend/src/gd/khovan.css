@@ -4,6 +4,9 @@
 .gd .nav a,.gd .nav a svg{color:#fff;stroke:#fff}
 /* 15/12/2026 (lỗi "icon bị mất hình"): mục đang chọn nền trắng → icon + chữ cam đậm thương hiệu (trước icon vẫn nét trắng nên biến mất trên nền trắng). */
 .gd .nav a.on,.gd .nav a.on svg{color:var(--brand-dk);stroke:var(--brand-dk)}
+/* 15/12/2026: bỏ hiệu ứng chuyển nền của mục menu — khi trình duyệt tạm dừng vẽ hiệu ứng (tab nền, tiết kiệm pin…) phép chuyển kẹt ở khung đầu:
+   mục vừa rời giữ nền trắng của trạng thái chọn cũ trong khi chữ / icon đã đổi trắng → ô trắng trống (lỗi chủ hệ thống gửi ảnh). Đổi trạng thái tức thì. */
+.gd .nav a{transition:none}
 .gd .mbar{background:linear-gradient(90deg,#ff9a3c,#fb7e07)}
 .gd .mbar b{color:#fff}
 /* CSS cũ của app (index.css) đặt input/select rộng 100% + padding → ô tick / chọn file phình to trong khung mới. */
