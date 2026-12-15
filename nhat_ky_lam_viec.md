@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — QC Đợt 1: nút quét vào thanh đáy, vùng bấm ≥ 40px, chữ ≥ 11px, thanh đáy không tràn
+
+**Yêu cầu nguyên văn:** "Làm Đợt 1" (kế hoạch trong `QC_GIAO_DIEN_2026-12-15.md`).
+
+**Đã làm:** `NutQuetNoi` tự kiểm quyền + chế độ `trongDock`; `ThanhViec` đặt nút quét trong thanh đáy (chỉ điện thoại); `AppShell` chỉ hiện nút nổi khi màn không có thanh đáy;
+CSS `gd/bo-sung.css`: chip lọc 40px, × xoá lọc 34px, Quay lại 40px, phân trang 40px, ô tick thẻ 22px, chữ mốc / nhãn thẻ ≥ 11px, nút chính thanh đáy co "…" (không đẩy ⋯ ra ngoài);
+`ChiTiet.tsx` bỏ dấu ":" thừa ở mốc bên nhận.
+
+**Kiểm thử (local, 390px, 10 màn):** nút quét 0 chỗ đè; không vượt mép thanh đáy; không chữ < 11px; không tràn ngang; 1440px: nút quét ẩn, thanh đáy giữ nguyên. Typecheck + build.
+
+---
+
 ## 2026-12-15 — Sửa icon menu mất hình + QC toàn bộ giao diện web / điện thoại
 
 **Yêu cầu nguyên văn:** "lỗi icon bị mất hình" (ảnh: mục "Tổng quan" ở cột icon thành ô trắng trống khi đang ở Giao nhận); "Với vai trò 1 nhân viên QC giao diện, hãy check lại

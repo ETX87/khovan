@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TamTruot, gocGd, useDangKyDock } from "../gd/ThanhTren";
+import { NutQuetNoi } from "./NutQuetNoi";
 
 /**
  * THANH VIEC GHIM DAY - v0.177 DUNG markup .dock cua demo (updDock): trai = buoc (.stepp den) + vai tro (.role cam) + mo ta 1 dong (.msg);
@@ -33,6 +34,7 @@ export function ThanhViec({ buoc, vaiTro, moTa, chinh, phu = [], hienPhu = 3, bu
         {phu.slice(0, hienPhu).map((x, i) => <button key={i} className={`btn sm${x.nguyHiem ? " warn-o" : ""}`} title={x.title} onClick={x.onClick}>{x.label}</button>)}
         {phu.length > hienPhu && <button className="btn sm" onClick={() => setMo("may")}>⋯</button>}
       </div>
+      <NutQuetNoi trongDock />{/* chỉ hiện ở điện thoại (CSS) */}
       {phu.length > 0 && <button className="more" aria-label="Thao tác khác" onClick={() => setMo("dt")}>⋯</button>}
       {mo === "may" && (
         <TamTruot tieuDe={<>{buoc} — thao tác khác</>} onClose={() => setMo(null)}>

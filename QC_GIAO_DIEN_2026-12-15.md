@@ -53,3 +53,17 @@ Không phát hiện: tràn ngang toàn trang, chữ bị cắt mất (không "�
 | **1 — Nhanh** | Phát hành F0a + F0b; **C1** nút quét (vào thanh đáy / chừa lề); **C3** vùng bấm; **C4** cỡ chữ; **M1** nút ⋯ vượt mép; **W2** dấu ":" thừa | Chủ yếu CSS dùng chung + `NutQuetNoi`, `ThanhViec` | 1 buổi, 1 lần phát hành |
 | **2 — Bố cục điện thoại** | **C2** phần đầu gọn (dính tiêu đề, ẩn chip khi cuộn, ngày vào hàng chip); **C5** ô tóm tắt bước trong `LuongMoc`; thẻ danh sách gọn 3 dòng; gộp dải cảnh báo Tổng quan; bỏ nút quét trùng ở Nhận hàng | `AppShell`, `LuongMoc`, bảng dùng chung (thẻ ĐT), Tổng quan | 1–1,5 buổi |
 | **3 — Web + ổn định** | **W1** thanh trên danh sách (icon hoá nút ≤ 1600px); **C6** báo mất mạng; kiểm tấm trượt / bottom-sheet / popup + iPhone thật | Thanh trên bảng dùng chung, `api/client.ts` | 0,5–1 buổi |
+
+## 4. Kết quả Đợt 1 (đã làm 15/12/2026, chưa phát hành)
+
+| # | Đã sửa | Kiểm lại (390px / 1440px) |
+|---|---|---|
+| C1 | Màn có thanh việc đáy: nút quét nằm TRONG thanh đáy (nút tròn 50px trước nút ⋯); màn không có thanh đáy (Đơn hàng, Báo cáo): giữ nút nổi | 10 màn: 0 chỗ bị đè; 1440px: nút quét ẩn, thanh đáy như cũ |
+| C3 | Chip lọc 40px, nút × xoá lọc 34px, ‹ Quay lại 40px, ô số dòng / nút trang 40px, ô tick thẻ 22px, link trong ô thông tin có đệm | Chỉ còn nút × 34px (cố ý, nằm trong chip) |
+| C4 | Giờ / "Đúng hạn" dưới mốc 11px, số mốc 11,5px, nhãn ô thẻ 11px, số lỗi trên mốc 11px | Không còn chữ < 11px |
+| M1 | Thanh đáy điện thoại: nút chính co lại có "…", không đẩy nút ⋯ ra ngoài | Chi tiết Đơn hàng: không vượt mép |
+| W2 | Mốc bên nhận không còn dấu ":" thừa khi không có ghi chú | — |
+| F0 | Icon menu (đã sửa trước) | — |
+
+Còn lại: Đợt 2 (C2, C5, thẻ danh sách, cảnh báo Tổng quan, nút quét trùng ở Nhận hàng) và Đợt 3 (W1, C6, popup, iPhone thật).
+

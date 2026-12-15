@@ -199,7 +199,7 @@ export default function AppShell() {
             </header>
             {tren?.tabs && <div className="tb-tren hang2 gd-p" id="tb-tren" />}
             {/* 15/12/2026: nút quét tròn nổi (chỉ hiện ở điện thoại — CSS .fab-quet) */}
-            {(hasPermission(user, "giao_nhan:nhan") || hasPermission(user, "giao_nhan:xem")) && <NutQuetNoi coDock={soDock > 0} />}
+            {soDock === 0 && <NutQuetNoi />}{/* màn có thanh việc đáy: nút quét nằm trong thanh đáy (ThanhViec) */}
             <div className="scroll">
               <PageTitleContext.Provider value={setPageTitle}><Outlet /></PageTitleContext.Provider>
             </div>

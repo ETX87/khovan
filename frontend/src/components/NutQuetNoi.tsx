@@ -4,6 +4,7 @@ import { request } from "../api/client";
 import { NutQuetMa } from "./NutQuetMa";
 import { useToast } from "../gd/ThanhTren";
 import type { KetQuaTim } from "./TimNhanh";
+import { useAuth, hasPermission } from "../context/AuthContext";
 
 /**
  * NÚT QUÉT TRÒN NỔI (điện thoại) — 15/12/2026, chủ hệ thống: "thiết kế lại giao diện cho màn mobile, các nút thao tác cho to ra, nút tìm kiếm bằng scan
@@ -12,7 +13,8 @@ import type { KetQuaTim } from "./TimNhanh";
  *   1 phiếu → mở chi tiết phiếu đó (đã tiếp nhận); nhiều phiếu → mở phiếu mới nhất + báo số phiếu khớp; không có → Nhận hàng với mã điền sẵn (tự tra).
  * Chỉ hiện ở điện thoại (CSS .fab-quet), cho người có quyền Giao nhận; nằm trên thanh việc đáy.
  */
-export function NutQuetNoi({ coDock }: { coDock: boolean }) {
+export function NutQuetNoi({ trongDock = false }: { trongDock?: boolean }) {
+  const { user } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
   const [dang, setDang] = useState(false);
@@ -39,8 +41,11 @@ export function NutQuetNoi({ coDock }: { coDock: boolean }) {
     } finally { setDang(false); }
   }
 
+  if (!hasPermission(user, "giao_nhan:nhan", "giao_nhan:xem")) return null;
+  // 15/12/2026 (QC C1 "nút quét tròn đè nội dung"): màn có thanh việc đáy → nút nằm TRONG thanh đáy (trước nút ⋯), không nổi đè nội dung;
+  // màn không có thanh đáy → nút nổi góc dưới phải như cũ.
   return (
-    <div className={`fab-quet${coDock ? " tren-dock" : ""}${dang ? " dang" : ""}`}>
+    <div className={`fab-quet${trongDock ? " trong-dock" : ""}${dang ? " dang" : ""}`}>
       <NutQuetMa tieuDe="Quét mã — xem phiếu đã nhận hoặc nhận hàng" nhan={dang ? "…" : "📷"} nutClass="fab-nut" onMa={xuLy} />
     </div>
   );
