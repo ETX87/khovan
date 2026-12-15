@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-15 — v1.038: đổi khoá VAPID khovan — đưa bản gốc vào kho khoá etx87-khoa
+
+**Yêu cầu:** cảnh báo "Mây — kiểm khoá bí mật nhánh ETX87 · 2026-12-15": khovan `VAPID_SERVER_PRIVATE_KEY` có trên Cloudflare nhưng CHƯA có bản gốc trong etx87-khoa ("đưa khoá vào etx87-khoa … lệnh dat-khoa, không cài tay lên Cloudflare") → chủ hệ thống "ok".
+
+**Nguyên nhân:** lúc phát hành v1.035 khoá bí mật được nạp thẳng `wrangler secret put` (không qua `dat-khoa`) → không có bản gốc; Cloudflare không cho đọc lại → không đưa khoá cũ vào kho được.
+
+**Đã làm:** sinh cặp khoá VAPID mới; khoá bí mật đi thẳng qua đường ống vào `dat-khoa khovan VAPID_SERVER_PRIVATE_KEY` (ghi bản gốc etx87-khoa phiên bản 1 rồi đặt Cloudflare; không in / không lưu tệp); khoá công khai mới vào `wrangler.toml`. Trước khi đổi đã kiểm: production 0 thiết bị đăng ký thông báo → không ai bị ảnh hưởng. Ghi quy tắc "luôn dùng dat-khoa" vào TONG_HOP_LOGIC mục thông báo đẩy.
+
 ## 2026-12-14 — v1.037: Đợt 3 kế hoạch Thông báo + Thiếu hàng — màn Thiếu hàng + kéo đối chiếu + thông báo thiếu hàng mới
 
 **Yêu cầu nguyên văn:** "tiếp tục" (sau khi Đợt 2 lên bản thật).

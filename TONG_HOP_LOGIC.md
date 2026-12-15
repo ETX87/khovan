@@ -121,7 +121,7 @@ Quy tắc chung:
 ## 7b. Thông báo đẩy theo vai trò (Web Push, 14/12/2026 — `KE_HOACH_THONG_BAO_THIEU_HANG.md` phần A)
 
 - Mỗi người tự bật trên từng máy / trình duyệt (tấm **Tài khoản** › "Bật thông báo"; sau đăng nhập có tấm nhắc 1 lần nếu máy chưa bật, trừ vai trò Xem báo cáo). Đăng ký lưu `push_subscriptions` (endpoint là khoá); thiết bị chết (404/410) tự xoá. Mỗi lần mở app tự kiểm khoá: khoá máy chủ đổi → tự đăng ký lại.
-- Khoá VAPID riêng khovan: công khai = vars `VAPID_SERVER_PUBLIC_KEY` (+ `VAPID_SUBJECT`), bí mật = secret `VAPID_SERVER_PRIVATE_KEY`. Thiếu khoá → thông báo đẩy tắt, không lỗi.
+- Khoá VAPID riêng khovan: công khai = vars `VAPID_SERVER_PUBLIC_KEY` (+ `VAPID_SUBJECT`), bí mật = secret `VAPID_SERVER_PRIVATE_KEY` — bản gốc ở kho khoá etx87-khoa (`khovan__VAPID_SERVER_PRIVATE_KEY`). Mọi khoá bí mật đặt / đổi bằng lệnh `dat-khoa <worker> <TÊN>` (ghi bản gốc trước rồi mới đẩy Cloudflare), KHÔNG `wrangler secret put` tay. Đổi khoá VAPID: sinh cặp mới → `dat-khoa khovan VAPID_SERVER_PRIVATE_KEY` → sửa khoá công khai trong `wrangler.toml` → commit → phát hành; máy đã bật tự đăng ký lại khi mở app. Thiếu khoá → thông báo đẩy tắt, không lỗi.
 - Ai nhận gì (`lib/thongBao.ts`, tức thì từng phiếu, gộp trên máy theo mã phiếu):
   - hệ gốc đẩy **đơn mới** (`POST /api/v1/inbound/orders`, không trùng): TR- / PXK / PMH / PCN / PTL (không phải đơn trả) → "Phiếu chờ gửi mới" → mở Gửi đi › chi tiết; BH- / TRA- / phiếu xuất loại trả hàng → "Hàng sắp về kho" → mở Nhận hàng điền sẵn mã. Người nhận: vai Kho + Điều vận cùng miền.
   - phiếu giao nhận vừa tạo chờ **Kế toán** / **SCVP** → vai Kế toán / SCVP cùng miền.

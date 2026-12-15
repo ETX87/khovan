@@ -53,7 +53,7 @@ ALLOWED_EMAIL_DOMAINS = ""
 # Web Push (14/12/2026, backend/src/lib/webPush.ts): khoá công khai VAPID (không nhạy cảm) — điền lúc phát hành cùng secret
 # VAPID_SERVER_PRIVATE_KEY (wrangler secret put). Để trống = thông báo đẩy tắt. Local: cặp khoá riêng trong .dev.vars.
 VAPID_SUBJECT = "mailto:smarttrade.vp@gmail.com"
-VAPID_SERVER_PUBLIC_KEY = "BEo0T989y-MgL9tG9L6-xygsQ8RmKqgolEQJDckIXUAPb_2j_jaTXW5UbP7PyA477Ltmbm6QKYwTQGLn10IwyjU"
+VAPID_SERVER_PUBLIC_KEY = "BHPek4TVaXanmZo7njNuv4yqprpT9HbdYeaQKv_V4x2I6uNWKfJaYwD9LHOKOsw2UDdShvmol68rz_PATN0zR3w"
 
 [triggers]
 # */5: flush webhook đang chờ. "0 0 1 * *": chốt báo cáo tháng vừa kết thúc (00:00 UTC ngày 1 hàng tháng).
