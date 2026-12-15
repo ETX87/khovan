@@ -4,6 +4,32 @@
 
 ---
 
+## 2026-12-15 — Phương án "GS khu vực xác nhận" (app Đặt LK) + sửa lỗi "Chưa đổi gì" khi chỉ thêm ảnh + xem trước / tiến độ tải ảnh
+
+**Yêu cầu nguyên văn:** "thêm 1 luồng 'GS khu vực xác nhận' => thông tin tương tự bàn giao KTV SCVP. => đẩy sang app linh kiện thêm menu 'Chờ giám sát xác nhận máy
+từ kho' => thêm SLA 8h + cảnh báo như các logic khác" — chốt: "KTV sẽ đồng bộ kèm quản lý khu vực chính từ app linh kiện và hiện mặc định, nếu không có sẽ hiện cho
+kho chọn"; "Xác nhận / Từ chối"; "8 giờ làm việc"; duyệt kế hoạch "Duyệt, làm đi". Và: "1. fix bug khi up load ảnh hệ thống báo chưa đổi gì nên không cho lưu
+2. Show preview ảnh đã up, trạng thái up (tỷ lệ up, thành công/thất bại...)"; "giảm dung lượng ảnh đi — vẫn đảm bảo chất lượng ảnh, nhưng không cần nặng như thế".
+
+**Đã làm (khovan, commit `fb8a905`):** migration 0008 (phòng ban `dept_gs_kv`, cột `shipments.gs_*`); `lib/gsKhuVuc.ts` (đẩy / huỷ / nhận kết quả / cron đẩy lại + đối chiếu 5 phút);
+`routes/gs-may-in.ts` (`/api/v1/gs-may` cho app Đặt LK: danh sách ảnh, ảnh, kết quả); Giao nhận: phương án `gs_khu_vuc`, `GET /gs-khu-vuc`, tạo phiếu bắt buộc GS, Sửa phiếu
+đổi GS / đổi phương án (huỷ bên app Đặt LK trước; GS đã xử lý → chặn), cảnh báo `cho_gs` / `cho_gs_qua_8h` / `gs_chua_day`; API người gửi trả `khu_vuc`. Giao diện:
+`ChonGsKhuVuc` (mặc định GS chính khu vực KTV, không có thì chọn), menu "Chờ GS khu vực", thẻ Tổng quan, bộ lọc + cột "GS khu vực", chi tiết "Bên nhận" có GS + trạng thái
+gửi + link mở app Đặt LK. Ảnh: `lib/taiAnhTienDo.ts` (XHR có %), `components/LuoiAnh.tsx` (ảnh thu nhỏ, %, ✓ đã lưu, ✕ lỗi + Thử lại); Sửa phiếu: ảnh lưu ngay khi tải xong,
+chỉ đổi ảnh → "Đã lưu N ảnh mới" và đóng (hết "Chưa đổi gì"); Nhận hàng: xem trước ảnh trước khi gửi, sau khi tạo phiếu hiện tiến độ từng ảnh. Giảm dung lượng ảnh: đã có
+ở mục "thu nhỏ ảnh" (≤ 1600px, JPEG 0,82, ~300 KB, phát hành v1.045).
+Ghi chú: commit `fb8a905` gồm luôn thay đổi `quyenSua` của mục "Mở quyền Sửa phiếu 48 giờ…" bên dưới (phiên khác làm cùng thư mục, chưa commit) — đã đọc lại, đúng, typecheck qua.
+
+**Đã làm (app Đặt LK, repo riêng, commit `0c39211`):** migration 0144, menu "Chờ giám sát xác nhận máy từ kho", SLA `gs_xac_nhan_may` 8 giờ làm việc, vi phạm, báo kết quả qua hàng đợi.
+
+**Kiểm thử (local 2 Worker, không remote, D1 thử riêng):** Nhận hàng chọn KTV khu vực MB1 → hiện sẵn "GS Hà Nội Thử · theo khu vực KTV"; tạo phiếu → app Đặt LK nhận (gs_day = 1);
+GS đúng khu vực thấy, GS khác không; GS xác nhận → khovan "xong" ngay; Sửa phiếu sang SCVP → bên kia "Da huy" → đổi lại GS khu vực MN2 → lượt mới → GS MN2 từ chối có lý do →
+khovan "Bị từ chối", đổi phương án sau đó bị chặn; quá hạn → vi phạm bộ phận Giám sát. Ảnh: lỗi (local không Drive) → ô đỏ "✕ Lỗi / Thử lại" + lý do; giả lập tải thành công
+→ 25% → 75% → "✓ Đã lưu"; Lưu khi chỉ thêm ảnh → "Đã lưu 1 ảnh mới …" và đóng. Typecheck + build qua.
+
+**Việc còn dở:** phát hành app Đặt LK v1.623 (migration 0144) TRƯỚC → khovan v1.046 (migration 0008); kiểm 1 phiếu thật; khu vực trên app Đặt LK cần có GS chính (chưa có →
+Kho chọn khu vực khác / GS phụ khu vực xử lý).
+
 ## 2026-12-15 — Mở quyền Sửa phiếu 48 giờ cho Kho / Điều vận cùng miền
 
 **Yêu cầu nguyên văn:** "mở quyền sửa ảnh 48 cho tất cả nhân viên kho vận + kho tại khu vực họ có quyền". Chốt: "Sửa cả phiếu + ảnh"; phiếu chưa gắn miền: "Ai trong Kho cũng sửa".

@@ -80,6 +80,9 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Chi tiết phiếu: hiện đủ thông tin nhập liệu + ảnh thu nhỏ xem ngay (không cần quyền Drive); mã thùng liên kết có link mở ở hệ gốc (app Bảo hành / app Đặt LK) (15/12/2026).
 - Đối tác thiếu: Kho thêm được đối tác mới vào danh mục ngay lúc nhận / sửa phiếu (chống trùng tên), và bổ sung đối tác cho phiếu đã tạo (chốt "Cả hai", 15/12/2026).
 - Lý do tiêu huỷ: chọn nhanh từ lý do dùng gần đây (mọi tài khoản, 180 ngày) hoặc gõ mới (15/12/2026).
+- Phương án "GS khu vực xác nhận" (chốt 15/12/2026): thông tin như bàn giao SCVP; GS mặc định = GS chính khu vực của KTV, không có thì Kho chọn; GS xác nhận / từ chối
+  (lý do) trên app Đặt LK menu "Chờ giám sát xác nhận máy từ kho"; SLA 8 giờ làm việc + vi phạm như các bước khác; kết quả tự về khovan.
+- Ảnh: xem trước ảnh đã chọn; hiện tiến độ tải (%) và thành công / thất bại từng ảnh, thử lại ảnh lỗi; chỉ thêm ảnh ở Sửa phiếu vẫn lưu được (15/12/2026).
 - Dừng AppSheet ngay khi chạy (chốt Q2); 5.168 phiếu AppSheet cũ chuyển sang, ảnh giữ link (chốt Q3). Không gồm kho CCDC (chốt Q8).
 
 ### 4.6 Kho gửi hàng đi (GĐ2, chốt 10/12/2026)
