@@ -97,7 +97,7 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
   <div>
     <h1>Hướng dẫn sử dụng — Quản lý hàng về kho</h1>
     <p>Tài liệu từng bước theo vai trò và theo đúng luồng thao tác trên app <b>khovan.dichvu3t.workers.dev</b> (web máy tính và điện thoại).</p>
-    <div class="meta">Áp dụng từ phiên bản v1.031 · cập nhật 14/12/2026 · Ảnh minh hoạ chụp từ app thật với <b>dữ liệu mẫu</b> (tên, mã trong ảnh không phải dữ liệu thật).</div>
+    <div class="meta">Áp dụng từ phiên bản v1.031 (Thiếu hàng, Thông báo đẩy từ v1.035–v1.039) · cập nhật 15/12/2026 · Ảnh minh hoạ chụp từ app thật với <b>dữ liệu mẫu</b> (tên, mã trong ảnh không phải dữ liệu thật).</div>
   </div>
 </section>
 
@@ -207,6 +207,24 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
   </div>
 </div>
 
+<div class="card">
+  <h3>5. Thông báo đẩy trên điện thoại / máy tính</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho, Điều vận, Kế toán, KTV SCVP, Quản trị viên (mỗi người nhận đúng việc của mình).</div><div><b>When</b> Bật 1 lần trên mỗi máy / trình duyệt; sau đó báo ngay khi có việc.</div>
+    <div><b>Where</b> Bấm ảnh đại diện → tấm <b>Tài khoản</b> › <span class="nut chinh">Bật thông báo</span>. Lần đầu đăng nhập app cũng hỏi 1 lần.</div>
+    <div><b>What</b> Kho / Điều vận: phiếu chờ gửi mới, hàng sắp về kho (cùng miền). Kho: thiếu hàng mới, KTV báo nhận thiếu. Kế toán / SCVP: phiếu chờ mình xác nhận. Người nhận hàng: phiếu của mình lỗi / chưa đẩy được / bị từ chối. Quản trị viên: kết nối hệ gốc lỗi, kênh đẩy thiếu hàng bỏ sót.</div>
+    <div><b>Why</b> Không phải mở app liên tục để biết có việc; bấm thông báo mở thẳng đúng phiếu.</div>
+    <div><b>How</b> Bấm Bật thông báo → cho phép khi trình duyệt hỏi → bấm <span class="nut">Gửi thử</span> để kiểm tra. Tắt: <span class="nut">Tắt trên máy này</span>.</div>
+  </div>
+  <figure><a href="img/g10-thong-bao.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/g10-thong-bao.jpg" alt="Bật thông báo" loading="lazy"></a><figcaption><span class="so">1</span> Nút Bật thông báo trong tấm Tài khoản (đã bật thì có Gửi thử / Tắt trên máy này).</figcaption></figure>
+  <table class="bang"><thead><tr><th>Hiện thông báo</th><th>Nghĩa &amp; cách xử lý</th></tr></thead><tbody>
+    <tr><td>"Thông báo đang bị chặn cho trang này"</td><td>Đã từ chối quyền trước đó — bấm biểu tượng ổ khoá cạnh địa chỉ trang → cho phép Thông báo → bật lại.</td></tr>
+    <tr><td>iPhone: hướng dẫn "Thêm vào MH chính"</td><td>iPhone chỉ nhận khi app đã cài ra màn hình chính (iOS 16.4+): Safari › Chia sẻ › Thêm vào MH chính, mở app từ biểu tượng rồi bật lại.</td></tr>
+    <tr><td>"Chưa gửi được tới thiết bị nào"</td><td>Máy này chưa bật — bấm Bật thông báo trước khi Gửi thử.</td></tr>
+  </tbody></table>
+  <div class="note">Mỗi máy bật riêng. Android không hiện số trên biểu tượng app (chỉ chấm thông báo) — số việc xem ngay trong app.</div>
+</div>
+
 <!-- ============================ KHO ============================ -->
 <h2 id="kho"><span class="ic c-kho">📦</span>Nhân viên Kho (và Điều vận)</h2>
 <p class="lead">Điều vận dùng như Kho nhưng không ghi nhận phản hồi ticket. Luồng làm việc hằng ngày:</p>
@@ -218,6 +236,8 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
     <div class="m"><i>4</i><span>Gắn mã thùng còn thiếu</span></div>
     <div class="m"><i>5</i><span>Gửi hàng đi</span></div>
     <div class="m"><i>6</i><span>Đơn hàng &amp; ticket bàn giao</span></div>
+    <div class="m"><i>7</i><span>Thiếu hàng</span></div>
+    <div class="m"><i>8</i><span>KTV báo nhận thiếu</span></div>
   </div>
 </div>
 
@@ -326,6 +346,51 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
   </ol>
 </div>
 
+<div class="card">
+  <h3>K7. Thiếu hàng (ticket thiếu linh kiện TLK / thiếu hàng bảo hành THB)</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho xử lý; Điều vận, Xem báo cáo chỉ xem.</div>
+    <div><b>When</b> App Đặt LK báo thiếu hàng: đơn đặt linh kiện mà kho công ty không đủ (TLK) hoặc thiếu hàng bảo hành (THB) — menu Thiếu hàng có số cam; có thông báo đẩy "Thiếu hàng mới".</div>
+    <div><b>Where</b> Cột icon › <b>Thiếu hàng</b> › Chờ Kho xử lý / EO báo đã về / Đang chờ hàng → mở phiếu.</div>
+    <div><b>What</b> Xử lý ticket ngay trên khovan: Tiếp nhận, Đã có hàng, Hàng đã về (có thể đổi mã tương đương), Cập nhật ngày dự kiến, Chuyển Mua hàng, Từ chối. khovan gửi sang app Đặt LK bằng đúng tài khoản Kho của bạn.</div>
+    <div><b>Why</b> KTV đang chờ hàng; Kho báo đúng lúc thì đơn gốc tự duyệt / tự huỷ, không phải mở app Đặt LK.</div>
+    <div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Mở danh sách</b><p>Bảng lọc sẵn theo miền của bạn (chip Khu vực). "EO báo đã về" = PO mua hàng đã về kho — kiểm hàng rồi báo Hàng đã về.</p>
+      <figure><a href="img/k17-thieu-hang.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k17-thieu-hang.jpg" alt="Danh sách thiếu hàng" loading="lazy"></a><figcaption><span class="so">1</span> Menu Thiếu hàng (số = phiếu chờ Kho). <span class="so">2</span> Các mục lọc nhanh. <span class="so">3</span> Bấm 1 dòng để mở.</figcaption></figure></li>
+    <li><b>Xem phiếu</b><p>Luồng ngang Báo thiếu → Kho tiếp nhận → Chờ hàng → Hàng đã về → Kết thúc. Khối phải: ngày dự kiến, EO báo đã về. "▾ Xem chi tiết" mở nhật ký bên app Đặt LK.</p>
+      <figure><a href="img/k18-th-ct.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k18-th-ct.jpg" alt="Chi tiết thiếu hàng" loading="lazy"></a><figcaption><span class="so">1</span> Luồng xử lý. <span class="so">2</span> Nút chính ở thanh việc (đổi theo bước); nút phụ: Đã có hàng, Chuyển Mua hàng, Từ chối, ⋯.</figcaption></figure></li>
+    <li><b>Thao tác và xác nhận</b><p><span class="nut chinh">Tiếp nhận</span> bắt buộc ghi <b>giải trình lý do thiếu</b> (ngày dự kiến tuỳ chọn). <b>Đã có hàng</b> = tiếp nhận + hàng về trong 1 lần. <b>Hàng đã về</b> → đơn gốc tự duyệt vào phiếu xuất. <b>Từ chối</b> bắt buộc lý do → đơn gốc tự huỷ, tiền về quỹ KTV.</p>
+      <figure><a href="img/k19-th-tiep-nhan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k19-th-tiep-nhan.jpg" alt="Tiếp nhận" loading="lazy"></a><figcaption><span class="so">1</span> Ngày dự kiến có hàng. <span class="so">2</span> Giải trình (bắt buộc).</figcaption></figure></li>
+  </ol>
+  <table class="bang"><thead><tr><th>Báo lỗi / cảnh báo</th><th>Nghĩa &amp; cách xử lý</th></tr></thead><tbody>
+    <tr><td>"Tài khoản của bạn chưa là Kho đang hoạt động ở hệ gốc"</td><td>Email đăng nhập khovan chưa có tài khoản Kho đã duyệt bên app Đặt LK — nhờ Admin app Đặt LK tạo / bật cờ Kho.</td></tr>
+    <tr><td>"Phiếu đã sang bước khác — tải lại"</td><td>Có người vừa xử lý trên app Đặt LK — bấm ↻ tải lại để xem trạng thái mới.</td></tr>
+    <tr><td>"Không lấy được bản mới nhất từ app Đặt LK"</td><td>App Đặt LK chưa trả lời — đang hiện bản sao, chưa bấm được; thử lại sau hoặc mở trên app Đặt LK.</td></tr>
+  </tbody></table>
+  <figure class="dt"><a href="img/k22-dt-thieu-hang.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k22-dt-thieu-hang.jpg" alt="Thiếu hàng trên điện thoại" loading="lazy"></a><figcaption>Trên điện thoại: bảng thành thẻ; bấm thẻ để mở phiếu.</figcaption></figure>
+</div>
+
+<div class="card">
+  <h3>K8. KTV báo nhận thiếu (NTH)</h3>
+  <div class="w5">
+    <div><b>Who</b> Kho kiểm tra; Kế toán cân đối tiếp trên app Đặt LK.</div>
+    <div><b>When</b> KTV báo phiếu xuất đang gửi bị thiếu / không nhận được hàng — menu "KTV báo nhận thiếu" có số đỏ; có thông báo đẩy.</div>
+    <div><b>Where</b> Thiếu hàng › <b>KTV báo nhận thiếu</b> → mở phiếu NTH-….</div>
+    <div><b>What</b> Xem dòng thiếu (đã xuất / KTV báo nhận), ảnh KTV gửi → <b>Xác nhận thiếu</b> (chốt SL thực nhận từng dòng + phương án Gửi bù / Hoàn tiền) hoặc <b>Từ chối</b> (không thiếu).</div>
+    <div><b>Why</b> KTV không bấm "Đã nhận" được khi đang báo thiếu; Kho kiểm xong thì phiếu xuất mới đóng và Kế toán mới cân đối tiền.</div>
+    <div><b>How</b> Các bước bên dưới. Bước Kho không đụng tiền — hoàn tiền / đơn gửi bù do Kế toán làm trên app Đặt LK.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Kiểm tra phiếu</b><p>Luồng KTV báo → Kho kiểm tra → Kế toán cân đối → Xong. Bảng dòng thiếu tô đỏ số KTV báo; bấm "Ảnh KTV" xem ảnh.</p>
+      <figure><a href="img/k20-nth-ct.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k20-nth-ct.jpg" alt="Chi tiết báo nhận thiếu" loading="lazy"></a><figcaption><span class="so">1</span> Luồng. <span class="so">2</span> Dòng thiếu. <span class="so">3</span> Nút Xác nhận thiếu (phụ: Từ chối, Mở phiếu trên app Đặt LK).</figcaption></figure></li>
+    <li><b>Xác nhận thiếu</b><p>Sửa SL thực nhận từng dòng nếu khác số KTV báo (0 → SL đã xuất), chọn <b>phương án</b> (bắt buộc), ghi chú tuỳ chọn → <span class="nut chinh">Xác nhận thiếu</span>. Phiếu xuất chuyển "KTV đã nhận", phiếu sang "Chờ Kế toán".</p>
+      <figure><a href="img/k21-nth-xac-nhan.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/k21-nth-xac-nhan.jpg" alt="Xác nhận thiếu" loading="lazy"></a><figcaption><span class="so">1</span> SL thực nhận từng dòng. <span class="so">2</span> Phương án Gửi bù / Hoàn tiền.</figcaption></figure></li>
+    <li><b>Hoặc Từ chối</b><p>Kiểm thấy không thiếu → <b>Từ chối (không thiếu)</b>, bắt buộc ghi kết quả kiểm tra. KTV phải xác nhận lại đã nhận hàng (hạn tự xác nhận thêm 10 ngày).</p></li>
+  </ol>
+</div>
+
 <!-- ============================ KẾ TOÁN ============================ -->
 <h2 id="ketoan"><span class="ic c-kt">🧾</span>Kế toán</h2>
 <div class="card">
@@ -409,6 +474,18 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
 </div>
 
 <div class="card">
+  <h3>A2b. Đối chiếu thiếu hàng &amp; thông báo cho Quản trị viên</h3>
+  <div class="w5">
+    <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Nhận thông báo "Kênh đẩy thiếu hàng bỏ sót phiếu" / "Kết nối … đang lỗi", hoặc kiểm tra định kỳ.</div>
+    <div><b>Where</b> Cài đặt › <b>Kết nối hệ thống</b> (dòng "Đối chiếu thiếu hàng với App Đặt LK"); màn Thiếu hàng › nút <span class="nut">Đối chiếu ngay với app Đặt LK</span>.</div>
+    <div><b>What</b> khovan tự đối chiếu thiếu hàng với app Đặt LK mỗi 30 phút: sửa phiếu lệch, đóng phiếu đã đóng. "Kênh đẩy bỏ sót" &gt; 0 = app Đặt LK không đẩy kịp.</div>
+    <div><b>Why</b> Bảo đảm danh sách Kho thấy luôn khớp app Đặt LK dù kênh đẩy có lúc hỏng.</div>
+    <div><b>How</b> Xem dòng kết quả; bỏ sót lặp lại → kiểm khoá / kết nối App Đặt LK ở trên.</div>
+  </div>
+  <figure><a href="img/a08-doi-chieu.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a08-doi-chieu.jpg" alt="Đối chiếu thiếu hàng" loading="lazy"></a><figcaption><span class="so">1</span> Kết quả lần đối chiếu gần nhất: xét / sửa / thêm / đóng / bỏ sót.</figcaption></figure>
+</div>
+
+<div class="card">
   <h3>A3. Danh mục: Phòng ban, Đối tác, Người gửi, Nhãn hàng</h3>
   <div class="w5">
     <div><b>Who</b> Quản trị viên.</div><div><b>When</b> Có đối tác / hãng / người gửi mới, hoặc ngừng dùng.</div>
@@ -460,13 +537,15 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
     <tr><td>Danh sách thiếu phiếu của miền kia</td><td>Bảng đang lọc Khu vực theo miền tài khoản — bấm × ở chip Khu vực, hoặc kiểm tra chọn kỳ (90 ngày / 1 năm / Tất cả).</td></tr>
     <tr><td>Số trên menu khác số dòng</td><td>Kiểm tra chip đang lọc / ô tìm trên bảng; số menu đếm cùng phạm vi miền với danh sách khi chưa lọc thêm.</td></tr>
     <tr><td>Gửi đi báo "hệ gốc chưa gửi dữ liệu hơn 24 giờ"</td><td>Danh sách có thể thiếu phiếu — báo Quản trị viên kiểm tra Kết nối hệ thống; tạm thời xử lý trên app gốc.</td></tr>
+    <tr><td>Bấm nút trên màn Thiếu hàng báo "chưa là Kho … ở hệ gốc"</td><td>Email khovan của bạn chưa là tài khoản Kho đã duyệt bên app Đặt LK — nhờ Admin app Đặt LK.</td></tr>
+    <tr><td>Không nhận được thông báo đẩy</td><td>Kiểm tấm Tài khoản: "Đang bật" chưa → Gửi thử; bị chặn → mở quyền Thông báo cho trang; iPhone phải cài app ra màn hình chính.</td></tr>
     <tr><td>Muốn dữ liệu ra Excel</td><td>↓ Excel trên thanh trên: xuất mọi cột (kể cả cột ẩn), đúng các dòng đang lọc.</td></tr>
     <tr><td>Muốn lưu bộ lọc hay dùng</td><td>☆ Bộ lọc → Lưu bộ lọc hiện tại → có thể đặt làm mặc định khi mở (lưu trên máy đang dùng).</td></tr>
     <tr><td>Cài app ra màn hình chính điện thoại</td><td>Biểu tượng ⤓ trên thanh ứng dụng hoặc nút trong tấm Tài khoản (bấm avatar). iPhone: Safari › Chia sẻ › Thêm vào MH chính.</td></tr>
   </tbody></table>
 </div>
 
-<footer>Kho vận 3T · Hướng dẫn sử dụng v1.031 · 14/12/2026 · Ảnh minh hoạ dùng dữ liệu mẫu.</footer>
+<footer>Kho vận 3T · Hướng dẫn sử dụng v1.039 · 15/12/2026 · Ảnh minh hoạ dùng dữ liệu mẫu.</footer>
 </main>
 </body>
 </html>

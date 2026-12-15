@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-15 — Hướng dẫn sử dụng: thêm Thiếu hàng, KTV báo nhận thiếu, Thông báo đẩy (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "Làm hướng dẫn".
+
+**Đã làm (`frontend/public/huong-dan/index.html` + 8 ảnh mới ~420 KB):** Dùng chung "5. Thông báo đẩy" (bật / gửi thử / tắt, ai nhận gì, báo lỗi bị chặn / iPhone); Kho "K7. Thiếu hàng" (TLK / THB: danh sách, chi tiết, tiếp nhận…, báo lỗi tài khoản chưa là Kho bên app Đặt LK) + "K8. KTV báo nhận thiếu" (xác nhận thiếu / từ chối); Quản trị "A2b. Đối chiếu thiếu hàng"; luồng Kho thêm bước 7–8; 2 dòng Hỏi đáp; ghi phiên bản v1.039 · 15/12/2026. Mỗi phần theo 5W1H + bước đánh số + ảnh có số khớp chú thích.
+
+**Ảnh:** chụp bằng Playwright từ app chạy local, **dữ liệu mẫu bịa** (Playwright chặn `/api/thieu-hang/**`, `/api/push/**` và trả JSON mẫu — KTV "Nguyễn Văn An", mã LK-MAU-…) vì D1 local app Đặt LK chứa tên người thật; không lộ dữ liệu thật. Script ngoài repo (`_tmp_ui/chup_th.py`).
+
+**Kiểm thử:** trang tải đủ 50 ảnh, không ảnh hỏng; không tràn ngang ở máy tính và 390px.
+
+**Việc còn dở:** phát hành để `/huong-dan/` trên bản thật có phần mới. Ảnh "A2 Kết nối hệ thống" cũ vẫn là bố cục trước v1.034 (nút trong thẻ).
+
 ## 2026-12-15 — v1.039: NTH — Kho xử lý "KTV báo nhận thiếu" trên khovan (app Đặt LK v1.622)
 
 **Yêu cầu nguyên văn:** "Làm NTH trước".
