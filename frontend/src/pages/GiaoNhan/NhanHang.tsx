@@ -202,7 +202,7 @@ export default function NhanHang() {
           <input ref={inputRef} className="inp" style={{ flex: "1 1 220px" }} autoFocus value={ma} placeholder="Quét / gõ mã rồi Enter"
             onChange={(e) => setMa(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") traMa(); }} />
           <button className="btn" disabled={dangTra || ma.trim().length < 2} onClick={() => traMa()}>{dangTra ? "Đang tra…" : "Tra cứu"}</button>
-          {scanner.supported && <button className="btn" onClick={() => scanner.start()}>📷 Quét</button>}
+          {scanner.supported && <button className="btn" onClick={() => scanner.start().catch((e) => { scanner.stop(); toast((e as { name?: string })?.name === "NotAllowedError" ? "Chưa cho phép dùng camera — bật quyền camera cho trang này rồi thử lại" : "Không mở được camera / bộ đọc mã trên máy này — nhập tay mã"); })}>📷 Quét</button>}
         </div>
         {ketQua?.loi.suachua && <div className="note" style={{ marginTop: 10 }}>App Bảo hành: {ketQua.loi.suachua}</div>}
         {ketQua?.loi.linhkien && <div className="note" style={{ marginTop: 10 }}>App Đặt linh kiện: {ketQua.loi.linhkien}</div>}

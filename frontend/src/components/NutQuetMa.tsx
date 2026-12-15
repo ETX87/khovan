@@ -5,7 +5,8 @@ import { TamTruot, useToast } from "../gd/ThanhTren";
 /**
  * NÚT QUÉT MÃ BẰNG CAMERA dùng chung (15/12/2026 — chủ hệ thống: "mã vận chuyển thêm nút quét bằng camera").
  * Bấm 📷 → tấm trượt mở camera sau (mã vạch code 128 / 39, EAN-13, QR) → đọc được thì điền vào ô qua `onMa` rồi tự đóng.
- * Kèm: bật / tắt đèn (máy hỗ trợ), "Chọn ảnh có mã" (mã in mờ, khó lấy nét). Trình duyệt không hỗ trợ quét (Safari iPhone, Firefox) → ẩn nút, nhập tay như cũ.
+ * Kèm: bật / tắt đèn (máy hỗ trợ), "Chọn ảnh có mã" (mã in mờ, khó lấy nét). Từ 15/12/2026 chạy cả trên iPhone / Firefox / trình duyệt Zalo
+ * (thư viện ZXing dự phòng — xem lib/useBarcodeScanner.ts); chỉ ẩn khi máy không có camera.
  */
 export function NutQuetMa({ onMa, tieuDe = "Quét mã", nhan = "📷" }: { onMa: (ma: string) => void; tieuDe?: string; nhan?: string }) {
   const toast = useToast();

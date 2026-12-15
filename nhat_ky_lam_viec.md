@@ -14,9 +14,10 @@
 
 **Đã sửa:** đường tải ảnh nhận thêm `giao_nhan:nhan`, `shipments:handover` (người nhận hàng / đóng gói gửi đi). Local: tài khoản vai Điều vận tải ảnh → qua kiểm quyền (dừng ở "Drive chưa kết nối" vì local không có Drive).
 
-**Nút quét trên điện thoại:** nút "📷 Quét" (bước 1) và nút quét Mã vận chuyển chỉ hiện khi trình duyệt có `BarcodeDetector` (Chrome Android) → iPhone (Safari / Chrome iPhone), trình duyệt trong Zalo, Firefox… **ẩn nút**. Hướng sửa: thêm thư viện đọc mã `barcode-detector` (ZXing WASM) làm dự phòng — chờ chủ hệ thống cho phép cài thư viện.
+**Nút quét trên điện thoại:** nút "📷 Quét" (bước 1) và nút quét Mã vận chuyển chỉ hiện khi trình duyệt có `BarcodeDetector` (Chrome Android) → iPhone (Safari / Chrome iPhone), trình duyệt trong Zalo, Firefox… **ẩn nút**. Chủ hệ thống "Cho cài, làm tiếp" → đã sửa `lib/useBarcodeScanner.ts`: có bộ đọc của trình duyệt thì dùng, không có → thư viện `barcode-detector` 3.2.6 (ZXing WASM), tải gói riêng khi bấm quét lần đầu (~16 KB + WASM ~416 KB nén), tệp WASM đóng gói cùng app (không CDN); ZXing đọc mỗi ~200 ms để máy yếu đỡ giật. Nút hiện khi máy có camera. Nút "📷 Quét" bước 1 nay báo lỗi khi chưa cho quyền camera (trước im lặng). Áp cho cả 3 nút quét (bước 1, Mã vận chuyển, Mã case / Lada).
+**Kiểm thử quét (local, trình duyệt KHÔNG có BarcodeDetector như iPhone, cỡ 375px):** 3 nút quét đều hiện; gói thư viện + WASM đã build đọc đúng ảnh Code 128 "BH-001912" (96 ms) và QR (13 ms), WASM tải từ chính khovan; bấm Quét khi camera bị chặn → báo "Chưa cho phép dùng camera…". **Chưa thử** camera thật trên iPhone.
 
-**Việc còn dở:** 20 phiếu đã tạo thiếu ảnh → sau khi phát hành, Kho bổ sung ảnh qua Sửa phiếu (trong 48 giờ; quá hạn nhờ Admin); phát hành bản sửa; nút quét cho iPhone.
+**Việc còn dở:** 20 phiếu đã tạo thiếu ảnh → sau khi phát hành, Kho bổ sung ảnh qua Sửa phiếu (trong 48 giờ; quá hạn nhờ Admin); phát hành bản sửa; thử quét bằng camera thật trên iPhone + Android.
 
 ## 2026-12-15 — Giao nhận: mã case / Lada, sửa phiếu 48h, chọn ảnh từ thư mục, chi tiết đủ thông tin + ảnh, thêm đối tác, link hệ gốc
 
