@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-15 — Sửa icon menu mất hình + QC toàn bộ giao diện web / điện thoại
+
+**Yêu cầu nguyên văn:** "lỗi icon bị mất hình" (ảnh: mục "Tổng quan" ở cột icon thành ô trắng trống khi đang ở Giao nhận); "Với vai trò 1 nhân viên QC giao diện, hãy check lại
+toàn bộ giao diện web + mobile => xác định các lỗi giao diện cho từng màn giao diện để lập kế hoạch fix lại".
+
+**Đã sửa (chưa phát hành):** `gd/khovan.css` — mục đang chọn icon + chữ cam đậm (trước nét trắng trên nền trắng, `b600da1`); bỏ hiệu ứng chuyển nền của mục menu: hiệu ứng
+bị kẹt ở khung đầu khi trình duyệt tạm dừng vẽ → mục vừa rời giữ nền trắng cũ còn chữ / icon trắng = ô trắng trống (`8092c5d`). Kiểm: chuyển qua lại 4 màn, chỉ mục đang chọn nền trắng.
+
+**QC:** 28 màn × 1440px / 390px, đo tự động + ảnh chụp — báo cáo + kế hoạch 3 đợt ở `QC_GIAO_DIEN_2026-12-15.md`. Lỗi chính: nút quét tròn đè nội dung bên phải (Cao, ĐT);
+phần đầu điện thoại chiếm 150–190px; vùng bấm nhỏ (chip 34px, × 17px, Quay lại 28px); chữ 10–10,5px ở luồng mốc; luồng mốc ĐT thiếu ô tóm tắt bước; thanh trên danh sách web
+quá chật (cắt tiêu đề); nút ⋯ chi tiết Đơn hàng vượt mép ĐT; dấu ":" thừa ở mốc bên nhận.
+
+**Việc còn dở:** chờ chủ hệ thống duyệt kế hoạch sửa; phát hành 2 bản sửa menu.
+
+---
+
 ## 2026-12-15 — Giao diện điện thoại: nút to hơn + nút quét tròn nổi (đã nhận → mở phiếu, chưa nhận → Nhận hàng)
 
 **Yêu cầu nguyên văn:** "thiết kế lại giao diện cho màn mobile, các nút thao tác cho to ra, nút tìm kiếm bằng scan thành nút tròn ở góc để người dùng scan nhanh.
