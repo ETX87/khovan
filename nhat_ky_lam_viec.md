@@ -22,6 +22,8 @@ nếu có thì hiện thông tin đã tiếp nhận, nếu chưa có thì mở g
 phiếu; quét `BH-001912` (chưa nhận) → "Chưa tiếp nhận BH-001912 — mở Nhận hàng", mã điền sẵn + tự tra; 4 màn (Tổng quan, Danh sách, Chi tiết, Nhận hàng) không tràn
 ngang, có nút tròn; nút tròn cách thanh đáy 21px; 1400px: nút tròn ẩn, nút giữ cỡ cũ. Typecheck + build. Chưa thử trên điện thoại thật.
 
+**Lên bản thật 15/12/2026 (chủ hệ thống "Phát hành v1.048"):** khovan **v1.048** (tag `v1.048`), `/health` = 1.048; tệp giao diện đang chạy có đủ nút tròn nổi, lưới phương án, thông báo "Chưa tiếp nhận". Chưa thử bằng tài khoản trên điện thoại thật.
+
 ---
 
 ## 2026-12-15 — Danh sách Giao nhận: nhóm 2 cấp Người nhận › Ngày nhận
