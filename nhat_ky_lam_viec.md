@@ -4,13 +4,15 @@
 
 ---
 
-## 2026-12-16 — (chưa phát hành) THB có SLA + nhãn "Mua hàng đã lên EO"
+## 2026-12-16 — v1.057: THB có SLA + nhãn "Mua hàng đã lên EO"
 
 **Yêu cầu nguyên văn:** "Thêm SLA cho THB bên app Đặt LK" (chốt "Dùng chung bước TLK", "Dừng khi lên EO").
 
 **Đã làm:** phần SLA làm bên app Đặt LK (xem nhật ký app đó); khovan không đổi logic — nhánh "Tồn quá hạn" Thiếu hàng đã khớp vi phạm `kho_thieu` / `mua_hang_dat` theo mã nên THB tự vào. Thêm nhãn "Mua hàng đã lên EO" (TLK đang mở + dòng nhật ký THB) và tính trạng thái này vào "Đang chờ hàng" (trước đây TLK ở trạng thái này không có nhãn, không vào menu "Đang chờ hàng").
 
 **Kiểm thử:** typecheck backend + frontend.
+
+**Lên bản thật 16/12/2026 (chủ hệ thống "Phát hành luôn"):** app Đặt LK **v1.631** (commit `10a62f2`, Worker `4c85871f`, không migration, production phục vụ JS có "1.631") rồi khovan **v1.057** (tag `v1.057`, Worker `2044904b`, không migration); `/health` = 1.057. Lượt quét vi phạm app Đặt LK 16:00 giờ VN đã quét nguồn mới `thieu_hang_bh_log` (mốc `vi_pham_quet` ghi nhận); THB duy nhất đang mở (THB-000400, vào "Chờ Mua hàng" 10:02 hôm nay) chưa tới hạn nên chưa có ca vi phạm THB — đúng.
 
 ## 2026-12-16 — v1.056: Menu "Tất cả" chia nhánh theo SLA hệ gốc + luồng mốc gọn + giữ bộ lọc khi quay lại
 
