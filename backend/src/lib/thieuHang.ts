@@ -15,6 +15,7 @@ export const TT_THIEU: Record<string, [string, "cam" | "ok" | "red" | ""]> = {
   "Kho da tiep nhan": ["Kho đã tiếp nhận", ""],
   "Kho da cap nhat": ["Kho đã cập nhật", ""],
   "Cho mua hang": ["Chờ Mua hàng", ""],
+  "Mua hang da len EO": ["Mua hàng đã lên EO", ""],
   "Mua hang da dat": ["Mua hàng đã đặt", ""],
   "Kho xac nhan hang da ve": ["Hàng đã về", "ok"],
   "Kho tu choi sai TT": ["Kho từ chối (sai TT)", "red"],

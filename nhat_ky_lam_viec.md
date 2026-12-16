@@ -4,6 +4,14 @@
 
 ---
 
+## 2026-12-16 — (chưa phát hành) THB có SLA + nhãn "Mua hàng đã lên EO"
+
+**Yêu cầu nguyên văn:** "Thêm SLA cho THB bên app Đặt LK" (chốt "Dùng chung bước TLK", "Dừng khi lên EO").
+
+**Đã làm:** phần SLA làm bên app Đặt LK (xem nhật ký app đó); khovan không đổi logic — nhánh "Tồn quá hạn" Thiếu hàng đã khớp vi phạm `kho_thieu` / `mua_hang_dat` theo mã nên THB tự vào. Thêm nhãn "Mua hàng đã lên EO" (TLK đang mở + dòng nhật ký THB) và tính trạng thái này vào "Đang chờ hàng" (trước đây TLK ở trạng thái này không có nhãn, không vào menu "Đang chờ hàng").
+
+**Kiểm thử:** typecheck backend + frontend.
+
 ## 2026-12-16 — v1.056: Menu "Tất cả" chia nhánh theo SLA hệ gốc + luồng mốc gọn + giữ bộ lọc khi quay lại
 
 **Yêu cầu nguyên văn:** (kèm ảnh menu "Tra cứu › Tất cả phiếu") "danh sách tất cả chia nhỏ thành nhánh: 1. đơn đang tồn, tồn quá hạn, đã xong, đã hủy...." → chốt "Cả 3 menu", quá hạn "kéo về từ các mốc sla của từng hệ thống gốc", nhánh huỷ = "Bị từ chối + Tiêu huỷ"; trước đó: "1. thu gọn: đang bị trống hẳn bên trên, quá hạn thì tô màu vàng vào dấu tích (v) bỏ chữ đúng hạn, quá hạn bên dưới. 2. Khi back lại, filter bị lỗi reset không lưu filter người dùng đang chọn".

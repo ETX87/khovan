@@ -13,7 +13,7 @@ const thieuHang = new Hono<AppEnv>();
 thieuHang.use("*", requireAuth);
 
 const XEM = ["thieu_hang:xem", "thieu_hang:xu_ly"];
-const CHO_HANG = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"];
+const CHO_HANG = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat"]; // 16/12/2026: + "Mua hang da len EO" (TLK đang mở)
 
 // GET /?keo=1&tat_ca=1 — danh sách: mọi phiếu đang mở + phiếu đóng 90 ngày gần nhất (tat_ca=1: mọi phiếu). keo=1: kéo đối chiếu trước nếu > 2 phút.
 thieuHang.get("/", requirePermission(...XEM), async (c) => {

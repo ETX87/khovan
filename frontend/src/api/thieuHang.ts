@@ -21,6 +21,7 @@ export const TT_THIEU: Record<string, [string, "cam" | "ok" | "red" | ""]> = {
   "Kho da tiep nhan": ["Kho đã tiếp nhận", ""],
   "Kho da cap nhat": ["Kho đã cập nhật", ""],
   "Cho mua hang": ["Chờ Mua hàng", ""],
+  "Mua hang da len EO": ["Mua hàng đã lên EO", ""], // 16/12/2026: TLK (trạng thái) + THB (chỉ ở nhật ký)
   "Mua hang da dat": ["Mua hàng đã đặt", ""],
   "Kho xac nhan hang da ve": ["Hàng đã về", "ok"],
   "Kho tu choi sai TT": ["Kho từ chối (sai TT)", "red"],
@@ -41,7 +42,7 @@ export const nhanTT = (t: string) => TT_THIEU[t] ?? [t, ""];
 export const LOAI_THIEU: Record<string, string> = { TLK: "Thiếu LK (đặt hàng)", THB: "Thiếu hàng bảo hành", NTH: "KTV báo nhận thiếu" };
 /** Chi tiết riêng của NTH (app Đặt LK L2): dòng thiếu, ảnh KTV, phương án đã chọn. */
 export type ChiTietNth = { dong: { dat_don_hang_id: string; so_luong_xuat: number; so_luong_ktv_bao: number; so_luong_xac_nhan: number | null; so_tien_thieu: number | null; ma_lk: string; ten_lk: string | null }[]; anh: string[]; phuong_an: string | null; nguoi_bao: string | null };
-export const CHO_HANG = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da dat"];
+export const CHO_HANG = ["Kho da tiep nhan", "Kho da cap nhat", "Cho mua hang", "Mua hang da len EO", "Mua hang da dat"];
 /** EO báo đã về: app Đặt LK lưu JSON cảnh báo (rỗng / "[]" = không có). */
 export const coEoVe = (p: Pick<PhieuThieu, "eo_ve_du">) => !!p.eo_ve_du && !["", "[]", "null"].includes(p.eo_ve_du.trim());
 /** eo_ve_du = JSON {po, sl_ve, sl_dat, ngay_ve} (app Đặt LK lib/dongBoNgayEo.ts). */
