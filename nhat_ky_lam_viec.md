@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-16 — Bảng kín tới đáy màn + thu gọn tối đa giao diện (chưa phát hành)
+
+**Yêu cầu nguyên văn:** (kèm 2 ảnh v1.054) "1. sao bottom vẫn bị ghim, bên dưới trống rất nhiều. 2. thu gọn toàn bộ giao diện UI hiện thị lại tối đa, tối giản diện tích".
+
+**Nguyên nhân (1):** vùng bảng `.tw` giới hạn `max-height: 100dvh − 210px` (chừa chỗ cho thanh việc ghim cũ) → bảng dừng sớm, phân trang + thanh việc (đã bỏ ghim ở v1.054) chen vào đáy màn trông như vẫn ghim (đo 1366×768: bảng hết ở y = 675).
+
+**Đã làm (`gd/bo-sung.css`, chỉ máy tính ≥ 980px):** bảng cao kín tới đáy (`100dvh − 112px`), phân trang + thanh việc nằm dưới (cuộn mới thấy), tiêu đề cột vẫn dính; dòng bảng 41 → 33px (đệm ô 5×9), tiêu đề cột / nhóm gọn; thanh trên + vùng cuộn + thẻ + thanh việc đệm nhỏ hơn; luồng mốc nhỏ (chấm 22 / 26px), bỏ chữ "Tiến trình" trong tấm; tấm chi tiết: đầu tấm, tab, nút tròn (34px) gọn; tab Thông tin: cột ảnh + nút cố định ~240px, trường bên phải tự chia 2 cột (nhãn trên – giá trị dưới). Điện thoại giữ nguyên.
+
+**Kiểm thử (local 1366×768):** Giao nhận bảng kín tới y = 762 / 768, thanh việc dưới mép màn (y = 812), thấy ~18 dòng / màn (trước ~13); tấm chi tiết: trường từ 1 cột 946px → 2 cột 532px, cả tấm 1.212 → 791px, luồng 135 → 127px; Gửi đi / Đơn hàng / Thiếu hàng không tràn; điện thoại 375px không tràn, thanh việc vẫn ghim đáy. Build qua.
+
+**Việc còn dở:** phát hành.
+
 ## 2026-12-16 — v1.054: Tấm chi tiết bên phải + chi tiết chia tab kiểu AppSheet + thanh việc không ghim + 50 dòng
 
 **Yêu cầu nguyên văn:** "2. Khi click vào mở 1 đơn trên web, mở giao diện bên cạnh phải thay vì chuyển sang màn hình khác để xem nhanh thông tin 3. UI chi tiết chia thành các tab mỗi tab nhóm 1 nội dung" → chốt "Mọi danh sách", "Tấm bên phải, đủ thao tác"; rồi (kèm ảnh AppSheet "Thông tin đơn hàng về kho") "1. UI chi tiết sẽ ưu tiên hiện thị như ảnh tôi gửi. 2. bottom bỏ khóa, tăng giới hạn lên 50 dòng" → chốt "Thanh việc không ghim", "Tab, ảnh-1 là tab đầu".

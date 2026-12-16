@@ -329,7 +329,7 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 .gd .tab-ct button .c{margin-left:6px;font-size:11.5px;background:#f0f0f3;border-radius:99px;padding:1px 7px;color:var(--ink5)}
 /* Tab Thông tin kiểu AppSheet: khối ảnh + nút tròn (trái) | danh sách trường (phải) */
 .gd .ct-ttin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:1200px){.gd .tam-ct .ct-ttin{grid-template-columns:minmax(0,1fr)}}
+/* (16/12: bỏ — cột ảnh cố định, trường tự chia cột) */
 @media (max-width:760px){.gd .ct-ttin{grid-template-columns:minmax(0,1fr)}}
 .gd .khoi-anh{padding:0;overflow:hidden}
 .gd .khoi-anh .anh{background:#1d1d1f;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:#86868b;font-size:13px;position:relative}
@@ -351,3 +351,50 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
 /* Khối ảnh khi CHƯA có ảnh (hoặc chỉ là chữ / liên kết): dải thấp nền nhạt thay vì ô đen 4:3 chiếm chỗ */
 .gd .khoi-anh .anh:not(:has(img)){aspect-ratio:auto;min-height:72px;background:#f5f5f7;color:var(--ink5);padding:12px;text-align:center}
 .gd .khoi-anh .anh:not(:has(img)) .lnk{color:var(--blue,#0071e3)!important}
+/* ===== 16/12/2026 THU GỌN TỐI ĐA (chủ hệ thống: "sao bottom vẫn bị ghim, bên dưới trống rất nhiều" + "thu gọn toàn bộ giao diện UI hiển thị lại tối đa,
+   tối giản diện tích") — MÁY TÍNH. (1) Bảng cao kín tới đáy màn (trước: 100dvh − 210px chừa chỗ thanh ghim cũ → bảng dừng sớm, phân trang + thanh việc
+   chen đáy màn trông như ghim); phân trang + thanh việc nằm DƯỚI, cuộn xuống mới thấy; tiêu đề cột vẫn dính khi cuộn trong bảng. (2) Mọi khối gọn hơn. ===== */
+@media (min-width:980px){
+  .gd .top{padding-top:5px;padding-bottom:5px;min-height:48px}
+  .gd .scroll{padding:10px 14px 16px}
+  .gd-p .tw{max-height:calc(100dvh - 112px)}
+  .gd-p .tbl th{padding:6px 9px;font-size:11px}
+  .gd-p .tbl td{padding:5px 9px}
+  .gd-p .tbl tr.gnh td{padding:3px 9px}
+  .gd-p .card{padding:10px 12px;border-radius:14px}
+  .gd-p .fhead{margin-bottom:6px}
+  .gd-p .fhead h3{font-size:14px}
+  .gd .dock{margin-top:10px;padding:7px 12px}
+  /* luồng mốc gọn */
+  .gd-p .dot{min-width:22px;height:22px;margin-top:2px;font-size:10.5px;padding:0 5px}
+  .gd-p .cur .dot{min-width:26px;height:26px;margin-top:0}
+  .gd-p .st::before{top:12px}
+  .gd-p .st{font-size:11.5px}
+  /* tấm chi tiết + tab + trường + ảnh */
+  .gd .tam-ct-hd{min-height:44px;padding:5px 8px 5px 14px}
+  .gd .tam-ct-hd .tt{font-size:15px}
+  .gd .tam-ct-hd .icb{width:30px;height:30px;font-size:16px}
+  .gd .tam-ct-bd{padding:10px 12px 0}
+  .gd .tam-ct .dock.trong-tam{margin:10px -12px 0}
+  .gd .tab-ct{margin-bottom:8px}
+  .gd .tab-ct button{padding:6px 11px;font-size:13px}
+  .gd .ct-ttin{gap:10px}
+  .gd .ds-truong{padding:4px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));column-gap:16px}
+  .gd .ds-truong .tr{padding:5px 0}
+  .gd .ds-truong .l{font-size:11px;margin-bottom:1px}
+  .gd .ds-truong .v{font-size:13.5px}
+  .gd .khoi-anh .anh{aspect-ratio:16/10;max-height:240px}
+  .gd .nut-tron{padding:10px 12px 8px;gap:4px 8px}
+  .gd .nut-tron button{width:70px;font-size:11.5px;gap:4px}
+  .gd .nut-tron button i{width:34px;height:34px;font-size:15px}
+}
+@media (min-width:980px){
+  /* Tab Thông tin: cột ảnh + nút cố định ~240px, trường bên phải tự chia 2 cột khi đủ chỗ (nhãn trên – giá trị dưới) — không bỏ trống dưới ảnh */
+  .gd .ct-ttin{grid-template-columns:minmax(190px,240px) minmax(0,1fr)}
+  .gd .ds-truong{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .gd .khoi-anh .anh{aspect-ratio:4/3;max-height:200px}
+  /* Luồng gọn: bỏ chữ "Tiến trình" (giữ nhãn trạng thái), đệm nhỏ */
+  .gd .luong-gon{padding:8px 12px}
+  .gd .luong-gon .fhead{margin-bottom:2px}
+  .gd .luong-gon .fhead h3{display:none}
+}
