@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-16 — Bảng kín tới đáy màn + thu gọn tối đa giao diện (chưa phát hành)
+## 2026-12-16 — v1.055: Bảng kín tới đáy màn + thu gọn tối đa giao diện
 
 **Yêu cầu nguyên văn:** (kèm 2 ảnh v1.054) "1. sao bottom vẫn bị ghim, bên dưới trống rất nhiều. 2. thu gọn toàn bộ giao diện UI hiện thị lại tối đa, tối giản diện tích".
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử (local 1366×768):** Giao nhận bảng kín tới y = 762 / 768, thanh việc dưới mép màn (y = 812), thấy ~18 dòng / màn (trước ~13); tấm chi tiết: trường từ 1 cột 946px → 2 cột 532px, cả tấm 1.212 → 791px, luồng 135 → 127px; Gửi đi / Đơn hàng / Thiếu hàng không tràn; điện thoại 375px không tràn, thanh việc vẫn ghim đáy. Build qua.
 
-**Việc còn dở:** phát hành.
+**Lên bản thật 16/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.055** (tag `v1.055`, Worker `2ba75254`, không migration); `/health` = 1.055, production phục vụ đúng file build.
+
+**Việc còn dở:** thu gọn bản điện thoại nếu chủ hệ thống cần.
 
 ## 2026-12-16 — v1.054: Tấm chi tiết bên phải + chi tiết chia tab kiểu AppSheet + thanh việc không ghim + 50 dòng
 
