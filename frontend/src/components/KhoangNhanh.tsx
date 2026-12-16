@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
  */
 export type Khoang = "hom_nay" | "hom_qua" | "tuan_nay" | "all";
 const NHAN: [Khoang, string][] = [["hom_nay", "Hôm nay"], ["hom_qua", "Hôm qua"], ["tuan_nay", "Tuần này"], ["all", "Tất cả"]];
+// 16/12/2026: nhãn ngắn cho màn laptop ≤ 1400px (thanh trên đủ chỗ cho mọi nút) — CSS bo-sung.css .kn-dai / .kn-ngan
+const NGAN: Record<Khoang, string> = { hom_nay: "Nay", hom_qua: "Qua", tuan_nay: "Tuần", all: "Tất cả" } as Record<Khoang, string>;
 const VN = 7 * 3600_000;
 
 /** 00:00 giờ VN của ngày hiện tại lùi `lui` ngày, dạng ISO (UTC). */
@@ -28,7 +30,7 @@ export function useKhoangNhanh(coLocViec: boolean) {
   const { tu, den } = mocKhoang(khoang);
   const trong = (iso: string | null | undefined) => khoang === "all" || (!!iso && iso >= tu && (!den || iso < den));
   const seg = (
-    <div className="seg">{NHAN.map(([k, l]) => <button key={k} className={khoang === k ? "on" : ""} onClick={() => setKhoang(k)}>{l}</button>)}</div>
+    <div className="seg">{NHAN.map(([k, l]) => <button key={k} className={khoang === k ? "on" : ""} title={l} onClick={() => setKhoang(k)}><span className="kn-dai">{l}</span><span className="kn-ngan">{NGAN[k] ?? l}</span></button>)}</div>
   );
   return { khoang, tu: tu.slice(0, 16), trong, seg };
 }

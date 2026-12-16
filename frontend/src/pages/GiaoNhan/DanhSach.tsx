@@ -70,6 +70,10 @@ export default function DanhSach() {
   const cot: CotBang<PhieuDong>[] = [
     { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.appsheet_id ?? r.order_code, r: (r) => <MaCopy ma={r.appsheet_id ?? r.order_code} /> },
     { k: "ngay", l: "Ngày nhận", t: "date", v: (r) => ngayVNIso(r.created_at), r: (r) => gioVN(r.created_at), m: "meta" },
+    // 16/12/2026 (chủ hệ thống "table đơn nhận hàng thêm cột tháng tiếp nhận"): lọc chọn nhiều / sắp theo "YYYY-MM" (đúng thứ tự qua năm), hiện + Excel "MM/YYYY"
+    { k: "thang", l: "Tháng tiếp nhận", t: "set", v: (r) => ngayVNIso(r.created_at).slice(0, 7),
+      r: (r) => { const t = ngayVNIso(r.created_at); return t ? `${t.slice(5, 7)}/${t.slice(0, 4)}` : ""; },
+      x: (r) => { const t = ngayVNIso(r.created_at); return t ? `${t.slice(5, 7)}/${t.slice(0, 4)}` : ""; } },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_NHAN[r.trang_thai]?.[0] ?? r.trang_thai,
       r: (r) => { const [l, c] = TRANG_THAI_NHAN[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge b-${c === "ok" ? "ok" : c === "red" ? "err" : "warn"}`}>{l}</span>; } },
     { k: "phuong_an", l: "Phương án", t: "set", v: (r) => (r.phuong_an ? PHUONG_AN_NHAN[r.phuong_an] : "") },

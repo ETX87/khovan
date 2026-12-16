@@ -175,18 +175,19 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
     <>
       {(() => {
         const ten = <><div className="sec">{tieuDe}</div>
-          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : undefined}>{rs.length} / {dong.length} dòng{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && !nhomOn && rs.length > shown.length ? ` · hiện ${shown.length}` : ""}</span></>;
+          <span className="cnt tnum" title={tongTxt ? tongTxt(rs) : `${rs.length} / ${dong.length} dòng`}>{rs.length} / {dong.length}<span className="cc-nh"> dòng</span>{!slot && tongTxt ? " · " + tongTxt(rs) : ""}{!soDongTrang && !nhomOn && rs.length > shown.length ? ` · hiện ${shown.length}` : ""}</span></>;
         const chips = (q && !noq) || cot.some((c) => F[c.k]) ? <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }} className="chipsx">
           {q && !noq && <span className="chip qchip" title="Chữ đang gõ ở ô tìm trên cùng cũng lọc bảng này">Ô tìm: “{q}”<button onClick={() => datQ("")} aria-label="Xoá ô tìm">×</button></span>}
           {cot.filter((c) => F[c.k]).map((c) => <span key={c.k} className="chip">{c.l}: {fs(c)}<button onClick={() => xoa(c.k)} aria-label="Xoá lọc">×</button></span>)}
         </span> : null;
         const nutLoc = <>
           {!!nhom?.length && <button className={`btn sm xls ${nhomOn ? "on" : ""}`} title={`Nhóm theo ${nhom.map((x) => x.l).join(" › ")}`}
-            onClick={() => { localStorage.setItem(`bang-nhom:${id}`, coNhom ? "0" : "1"); setCoNhom(!coNhom); setTrang(0); }}>▤ Nhóm{nhomOn ? " ✓" : ""}</button>}
-          {nhomOn && goc.length > 0 && <button className="btn sm xls" onClick={() => setThu(thuHet ? new Set() : new Set(goc.map((m) => m.path)))}>{thuHet ? "⊞ Mở hết" : "⊟ Thu gọn"}</button>}
-          <button className="btn sm xls" title="Bộ lọc cá nhân lưu trên máy" onClick={() => setTam("luu")}>☆ Bộ lọc</button>
-          <button className="btn sm xls" title="Chọn cột hiển thị" onClick={() => setTam("cot")}>Cột ▾</button>
-          <button className="btn sm xls" title="Xuất Excel mọi cột, đúng các dòng đang lọc" onClick={() => { xuat(); toast("Đã xuất Excel đúng các dòng đang lọc"); }}>↓ Excel</button>
+            onClick={() => { localStorage.setItem(`bang-nhom:${id}`, coNhom ? "0" : "1"); setCoNhom(!coNhom); setTrang(0); }}>▤<span className="cc-nh"> Nhóm</span>{nhomOn ? " ✓" : ""}</button>}
+          {nhomOn && goc.length > 0 && <button className="btn sm xls" title={thuHet ? "Mở hết các nhóm" : "Thu gọn các nhóm"} onClick={() => setThu(thuHet ? new Set() : new Set(goc.map((m) => m.path)))}>{thuHet ? <>⊞<span className="cc-nh"> Mở hết</span></> : <>⊟<span className="cc-nh"> Thu gọn</span></>}</button>}
+          {/* 16/12/2026 (chủ hệ thống: "không xem được đầy đủ các chức năng vì bị ẩn mất"): chữ nút bọc .cc-nh — màn laptop 980–1700px chỉ hiện biểu tượng (title giữ tên đủ) để đủ chỗ trên thanh trên */}
+          <button className="btn sm xls" title="Bộ lọc cá nhân lưu trên máy" onClick={() => setTam("luu")}>☆<span className="cc-nh"> Bộ lọc</span></button>
+          <button className="btn sm xls" title="Chọn cột hiển thị" onClick={() => setTam("cot")}>▥<span className="cc-nh"> Cột ▾</span></button>
+          <button className="btn sm xls" title="Xuất Excel mọi cột, đúng các dòng đang lọc" onClick={() => { xuat(); toast("Đã xuất Excel đúng các dòng đang lọc"); }}>↓<span className="cc-nh"> Excel</span></button>
         </>;
         if (slot) return <>
           {createPortal(<div className="tb-noi">{ten}{nutLoc}</div>, slot)}

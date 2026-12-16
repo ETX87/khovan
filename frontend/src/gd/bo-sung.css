@@ -278,3 +278,20 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
   .gd-p .mfil{margin-bottom:8px}
 }
 .gd-p .mlist .mdot.xanh{background:var(--ocean-500,#0071e3)}
+/* 16/12/2026 (chủ hệ thống "không xem được đầy đủ các chức năng vì bị ẩn mất"): màn laptop 980–1700px — công cụ bảng trên thanh trên chỉ hiện biểu tượng
+   (☆ ▥ ↓ ▤ ⊟, rê chuột xem tên), số dòng bỏ chữ "dòng" → đủ chỗ cho tiêu đề + mọi nút, không còn nút bị đẩy khuất trong vùng cuộn ẩn. */
+@media (min-width:980px) and (max-width:1700px){
+  .gd .top .tb-tren .cc-nh{display:none}
+  .gd .top .tb-tren .btn.xls{min-width:34px;padding-left:9px;padding-right:9px;justify-content:center}
+  .gd .top .ttl{min-width:150px}
+  .gd .top .tb-tren{gap:4px}
+}
+@media (min-width:980px) and (max-width:1450px){
+  .gd .top .ttl{min-width:110px} /* tiêu đề co trước nút công cụ (title giữ tên đủ) — nút chức năng không bao giờ bị giấu */
+  .gd .top .tb-tren{flex-shrink:0}
+  .gd .top .seg button{padding-left:9px;padding-right:9px}
+  .gd .top .srch input{width:130px}
+}
+.gd .seg .kn-ngan{display:none}
+@media (min-width:980px) and (max-width:1400px){.gd .top .seg .kn-dai{display:none}.gd .top .seg .kn-ngan{display:inline}}
+

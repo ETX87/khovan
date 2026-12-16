@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-16 — Sửa thanh trên bị giấu nút (laptop) + cột "Tháng tiếp nhận" (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "1. table đơn nhận hàng thêm cột tháng tiếp nhận … 4. không xem được đầy đủ các chức năng vì bị ẩn mất => fix giúp tôi" (kèm ảnh thanh trên Giao nhận: tiêu đề "Phiếu giao n…", nút sau "Bộ lọc" bị khuất).
+
+**Nguyên nhân (4):** ô công cụ bảng trên thanh trên là vùng cuộn ngang ẨN thanh cuộn → ở laptop 1280–1366px nút Bộ lọc / Cột / Excel bị đẩy khuất, người dùng không biết kéo được (đo: cần 346px, có 183px).
+
+**Đã làm:** `gd/Bang.tsx` chữ nút công cụ bọc `.cc-nh` (Nhóm, Thu gọn, Bộ lọc, Cột — thêm biểu tượng ▥, Excel; "x / y dòng"); `gd/bo-sung.css`: 980–1700px chỉ hiện biểu tượng (title giữ tên đủ), ≤ 1450px tiêu đề co trước (tối thiểu 110px, rê chuột xem đủ), ô công cụ không co, nút chọn kỳ + ô tìm gọn hơn; `components/KhoangNhanh.tsx` nhãn ngắn ≤ 1400px (Nay / Qua / Tuần / Tất cả, title đủ). (1) `pages/GiaoNhan/DanhSach.tsx` cột **Tháng tiếp nhận** ngay sau Ngày nhận: lọc chọn nhiều + sắp theo "YYYY-MM", hiện + Excel "MM/YYYY".
+
+**Kiểm thử (local):** 1366px Giao nhận đủ mọi nút, tiêu đề không cắt; 1280px cả 4 danh sách (Giao nhận, Gửi đi, Thiếu hàng, Đơn hàng) không thiếu chỗ, kể cả giả lập thêm nút "Thu gọn" (BỘ LỌC vẫn trong màn, tiêu đề co còn 118px); cột Tháng tiếp nhận hiện đúng vị trí. Typecheck + build qua.
+
+**Việc còn dở:** (2) tấm xem nhanh bên phải cho mọi danh sách, (3) chi tiết chia tab — đang làm.
+
 ## 2026-12-15 — Thiếu hàng: thêm tên linh kiện trên dòng (điện thoại)
 
 **Yêu cầu nguyên văn:** "Thiếu hàng hiện thêm tên linh kiện trên dòng"
