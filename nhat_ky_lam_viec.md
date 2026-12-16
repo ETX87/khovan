@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-16 — (chưa phát hành) Menu "Tất cả" chia nhánh theo SLA hệ gốc + luồng mốc gọn + giữ bộ lọc khi quay lại
+## 2026-12-16 — v1.056: Menu "Tất cả" chia nhánh theo SLA hệ gốc + luồng mốc gọn + giữ bộ lọc khi quay lại
 
 **Yêu cầu nguyên văn:** (kèm ảnh menu "Tra cứu › Tất cả phiếu") "danh sách tất cả chia nhỏ thành nhánh: 1. đơn đang tồn, tồn quá hạn, đã xong, đã hủy...." → chốt "Cả 3 menu", quá hạn "kéo về từ các mốc sla của từng hệ thống gốc", nhánh huỷ = "Bị từ chối + Tiêu huỷ"; trước đó: "1. thu gọn: đang bị trống hẳn bên trên, quá hạn thì tô màu vàng vào dấu tích (v) bỏ chữ đúng hạn, quá hạn bên dưới. 2. Khi back lại, filter bị lỗi reset không lưu filter người dùng đang chọn".
 
@@ -16,7 +16,9 @@
 
 **Kiểm thử (local 1366×768, dữ liệu thử đã xoá sau khi kiểm):** SQL endpoint mới chạy trên D1 local app Đặt LK; menu Đang tồn 13 = 13 dòng, Tồn quá hạn 10 (Kế toán / SCVP > 24h); Gửi đi quá hạn: TR- > 8h + PXK có vi phạm `kho_xuat` (đếm theo miền MB = 2, khớp danh sách lọc miền); Thiếu hàng Tồn quá hạn = TLK có vi phạm `kho_thieu`; Đã xong / Đã huỷ tách đúng. Tấm chi tiết: không còn chữ dưới mốc, mốc quá hạn vàng, thẻ luồng 85px. Chọn "Tuần" + sắp theo Mã phiếu → mở tấm → ⤢ toàn màn → Back: vẫn "Tuần", vẫn sắp ▲, 3/3 dòng. Console sạch; typecheck backend khovan + app Đặt LK + frontend qua.
 
-**Việc còn dở:** phát hành (app Đặt LK trước để có endpoint, rồi khovan v1.056 + migration 0010); THB chưa có bước SLA bên app Đặt LK nên không bao giờ "quá hạn"; app Bảo hành chưa có API SLA (TR- vẫn 8h giờ đồng hồ).
+**Lên bản thật 16/12/2026 (chủ hệ thống "Phát hành luôn"):** API bên app Đặt LK đã nằm trong bản **v1.630** do phiên khác phát hành (commit `b206038` dựng trên commit API `12b576e`), không phát hành lại. khovan **v1.056** (tag `v1.056`, Worker `f648755f`, migration 0010 lên D1 thật); `/health` = 1.056, production phục vụ đúng file build. Lượt kéo cron đầu tiên 08:00 UTC chạy thật: `qua_han_goc` nhận 1 vi phạm `kho_xuat` (PCN-004353, đang chờ gửi trên khovan → vào "Quá hạn chưa gửi") + 57 `th_kho` (thùng trả chưa về kho, chưa dùng cho nhánh nào); lúc này 0 vi phạm `kho_thieu` / `mua_hang_dat` / `gs_xac_nhan_may` còn mở.
+
+**Việc còn dở:** THB chưa có bước SLA bên app Đặt LK nên không bao giờ "quá hạn"; app Bảo hành chưa có API SLA (TR- vẫn 8h giờ đồng hồ).
 
 ## 2026-12-16 — v1.055: Bảng kín tới đáy màn + thu gọn tối đa giao diện
 
