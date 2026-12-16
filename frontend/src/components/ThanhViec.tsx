@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TamTruot, gocGd, useDangKyDock } from "../gd/ThanhTren";
 import { NutQuetNoi } from "./NutQuetNoi";
+import { useTrongTam } from "../gd/TamChiTiet";
 
 /**
  * THANH VIEC GHIM DAY - v0.177 DUNG markup .dock cua demo (updDock): trai = buoc (.stepp den) + vai tro (.role cam) + mo ta 1 dong (.msg);
@@ -20,10 +21,11 @@ export function ThanhViec({ buoc, vaiTro, moTa, chinh, phu = [], hienPhu = 3, bu
   buocXanh?: boolean;
 }) {
   useDangKyDock();
+  const trongTam = !!useTrongTam(); // 16/12/2026: trong tấm xem nhanh → ghim chân tấm
   const [mo, setMo] = useState<null | "may" | "dt">(null);
   const chay = (x: ViecPhu) => { setMo(null); x.onClick(); };
   return (
-    <div className="dock gd-p" role="region" aria-label="Việc cần làm">
+    <div className={`dock gd-p${trongTam ? " trong-tam" : ""}`} role="region" aria-label="Việc cần làm">
       <div className="dinfo">
         <div className="drow"><span className={`stepp${buocXanh ? " blue" : ""}`}>{buoc}</span>{vaiTro && <span className="role">{vaiTro}</span>}</div>
         {moTa && <span className="msg">{moTa}</span>}

@@ -10,6 +10,8 @@ import { useAuth, hasPermission } from "../../context/AuthContext";
 import { locMienMacDinh, tenNguoi, ngayNganVN } from "../../lib/tenGon";
 import { MaCopy } from "../../components/MaCopy";
 import { MIEN } from "../../api/guiDi";
+import { useXemNhanh, TamChiTiet } from "../../gd/TamChiTiet";
+import ChiTiet from "./ChiTiet";
 
 /** Lọc nhanh theo menu (?loc=) — cùng điều kiện với số đếm GET /api/thieu-hang/dem. */
 export const LOC_THIEU: Record<string, { l: string; f: (r: PhieuThieu) => boolean }> = {
@@ -25,7 +27,9 @@ const ngayChuoi = (s?: string | null) => (s ? s.slice(0, 10) : "");
  * THIẾU HÀNG (Đợt 3, 14/12/2026 — KE_HOACH_THONG_BAO_THIEU_HANG.md K4/K5): ticket thiếu LK (TLK) + thiếu hàng bảo hành (THB) của app Đặt LK.
  * Bảng Excel dùng chung, lọc mặc định theo miền tài khoản; mở màn = kéo đối chiếu với app Đặt LK (tối đa 1 lần / 2 phút). Bấm 1 dòng → chi tiết để xử lý.
  */
+const DUONG_DAN_CT = (k: string) => `/thieu-hang/${k.split("/")[0]}/${encodeURIComponent(k.split("/").slice(1).join("/"))}`;
 export default function DanhSach() {
+  const xn = useXemNhanh(DUONG_DAN_CT); // 16/12/2026: bấm dòng → tấm xem nhanh bên phải (máy tính), điện thoại mở toàn màn
   const nav = useNavigate();
   const toast = useToast();
   const qc = useQueryClient();
@@ -81,7 +85,7 @@ export default function DanhSach() {
       ) : null}
       {ds.isLoading ? <div className="empty">Đang tải… (đối chiếu với app Đặt LK)</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="thieu-hang-ds" cot={cot} dong={dong} tieuDe="Thiếu hàng" khoa={(r) => `${r.loai}-${r.ma}`} soDongTrang={[20, 50, 100, 200]}
-          bam={(r) => nav(`/thieu-hang/${r.loai}/${encodeURIComponent(r.ma)}`)} tenFile="thieu-hang"
+          bam={(r, rs) => xn.moXem(`${r.loai}/${r.ma}`, rs.map((x) => `${x.loai}/${x.ma}`))} dangXem={xn.xem} tenFile="thieu-hang"
           congCu={loc ? <span className="chip">Đang lọc: {LOC_THIEU[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
           mDong={{ id: (r) => r.ma, ngay: (r) => ngayNganVN(r.ngay_tao_goc),
             // 15/12/2026 (chủ hệ thống: "Thiếu hàng hiện thêm tên linh kiện trên dòng"): tên LK × SL trước (đậm), KTV sau (nhạt) — chung 1 ô, dài thì cắt "…"
@@ -98,6 +102,7 @@ export default function DanhSach() {
           toast(r.keo.loi.length ? `Đối chiếu lỗi: ${r.keo.loi[0]}` : `Đã đối chiếu ${r.keo.xet} phiếu · sửa ${r.keo.sua} · thêm ${r.keo.them} · đóng ${r.keo.dong}`);
           qc.invalidateQueries({ queryKey: ["thieu-hang-ds"] }); qc.invalidateQueries({ queryKey: ["thieu-hang-dem"] });
         }, (e) => toast((e as Error).message)) }] : []} />
+      <TamChiTiet mo={!!xn.xem} onDong={xn.dong} truoc={xn.truoc} sau={xn.sau} toanMan={xn.toanMan}>{xn.xem && <ChiTiet key={xn.xem} khoa={xn.xem} />}</TamChiTiet>
     </div>
   );
 }

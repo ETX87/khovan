@@ -9,6 +9,8 @@ import { BangDemo, type CotBang } from "../../gd/Bang";
 import { MaCopy } from "../../components/MaCopy";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { locMienMacDinh, tenGon, tenNguoi, ngayNgan } from "../../lib/tenGon";
+import { useXemNhanh, TamChiTiet } from "../../gd/TamChiTiet";
+import ShipmentDetail from "./Detail";
 
 type DongDon = Shipment & { mien?: string | null };
 const SO_DON = 1000;
@@ -21,7 +23,9 @@ const ttDon = (s: string) => STATUS_LABEL[s as BoxStatus] ?? s;
  * DANH SÁCH ĐƠN HÀNG (14/12/2026 — chuyển sang khung 3T): bảng Excel dùng chung (lọc chọn nhiều / sắp xếp trên tiêu đề, Cột, Excel ở thanh trên).
  * Nạp 1.000 đơn mới nhất rồi lọc tại máy; ô tìm thanh trên lọc bảng, Enter = tìm trên máy chủ (đơn cũ hơn). ?status= (link cũ) → lọc sẵn cột Trạng thái.
  */
+const DUONG_DAN_CT = (k: string) => `/shipments/${k}`;
 export default function ShipmentList() {
+  const xn = useXemNhanh(DUONG_DAN_CT); // 16/12/2026: bấm dòng → tấm xem nhanh bên phải (máy tính), điện thoại mở toàn màn
   const nav = useNavigate();
   const { user } = useAuth();
   const [sp] = useSearchParams();
@@ -55,12 +59,13 @@ export default function ShipmentList() {
       {timMayChu && <div style={{ marginBottom: 10 }}><span className="chip qchip">Tìm trên máy chủ: “{timMayChu}”<button onClick={() => setTimMayChu("")} aria-label="Bỏ tìm">×</button></span></div>}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="don-hang-ds" cot={cot} dong={dong} tieuDe="Đơn hàng" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
-          bam={(r) => nav(`/shipments/${r.id}`)} tenFile="don-hang" anMacDinh={["order_code2", "carrier_name", "sender_name", "po_eo_code", "goods_received_at"]}
+          bam={(r, rs) => xn.moXem(r.id, rs.map((x) => x.id))} dangXem={xn.xem} tenFile="don-hang" anMacDinh={["order_code2", "carrier_name", "sender_name", "po_eo_code", "goods_received_at"]}
           locMacDinh={locMacDinh} trong={timMayChu ? "Không có đơn nào khớp trên máy chủ" : "Không có đơn hàng nào"}
           mDong={{ id: (r) => r.export_slip_code || r.order_code, ten: (r) => tenNguoi(tenGon(r.receiver_name ?? r.sender_name)), ngay: (r) => ngayNgan(r.updated_at),
             mau: (r) => MAU_DON[r.box_status] ?? "", tip: (r) => `${ttDon(r.box_status)} · ${tenGon(r.receiver_name ?? r.sender_name) ?? ""}` }} />
       )}
       {dong.length >= SO_DON && !timMayChu && <div className="muted" style={{ fontSize: 12.5, marginTop: 8 }}>Đang xem {SO_DON.toLocaleString("vi-VN")} đơn mới nhất — gõ mã vào ô tìm rồi Enter để tìm đơn cũ hơn trên máy chủ.</div>}
+      <TamChiTiet mo={!!xn.xem} onDong={xn.dong} truoc={xn.truoc} sau={xn.sau} toanMan={xn.toanMan}>{xn.xem && <ShipmentDetail key={xn.xem} id={xn.xem} />}</TamChiTiet>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
 import { MIEN } from "../../api/guiDi";
+import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 /** 1 thao tác bước Kho: gửi trạng thái nào, cần ô nào. */
 type ThaoTac = { tt: string; l: string; giaiThich: string; ghiChu?: "bat_buoc" | "tuy_chon"; ngay?: "bat_buoc" | "tuy_chon"; maTd?: boolean; nguyHiem?: boolean };
@@ -42,14 +43,17 @@ const VE = ["Kho xac nhan hang da ve", "Da ket thuc"];
  * CHI TIẾT THIẾU HÀNG (Đợt 3, 14/12/2026 — K6): luồng ngang Báo thiếu → Kho tiếp nhận → Chờ hàng / Mua hàng → Hàng về / kết luận (→ TN kết thúc với TLK)
  * + "▾ Xem chi tiết" (nhật ký app Đặt LK). Thao tác ở thanh việc đáy, gọi app Đặt LK bằng tài khoản Kho đang đăng nhập; app LK OK mới cập nhật khovan.
  */
-export default function ChiTiet() {
-  const { loai = "TLK", ma = "" } = useParams();
+export default function ChiTiet({ khoa }: { khoa?: string } = {}) {
+  const prm = useParams();
+  // 16/12/2026: trong tấm xem nhanh nhận khoá "LOAI/MA"
+  const [loai = "TLK", ma = ""] = khoa ? khoa.split("/") : [prm.loai, prm.ma];
+  const trongTam = !!useTrongTam();
   const { user } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["thieu-hang", loai, ma], queryFn: () => apiThieuHang.chiTiet(loai, ma) });
-  const [moRong, setMoRong] = useState(false);
+  const [tab, setTab] = useState<"ttin" | "phu" | "nhat_ky">("ttin"); // 16/12/2026: chi tiết chia tab
   const [form, setForm] = useState<keyof typeof TAC | null>(null);
   const [ghiChu, setGhiChu] = useState("");
   const [ngay, setNgay] = useState("");
@@ -57,7 +61,7 @@ export default function ChiTiet() {
   const [dangLam, setDangLam] = useState(false);
 
   const p = q.data?.phieu;
-  useThanhTren({ tieuDe: p?.ma ?? ma, phu: LOAI_THIEU[loai.toUpperCase()] ?? "Thiếu hàng", back: () => nav(-1), dangO: "/thieu-hang", truoc: p ? <NutCopy ma={p.ma} /> : undefined }, [p?.ma]);
+  useThanhTren({ tieuDe: p?.ma ?? ma, phu: LOAI_THIEU[loai.toUpperCase()] ?? "Thiếu hàng", back: trongTam ? undefined : () => nav(-1), dangO: "/thieu-hang", truoc: p ? <NutCopy ma={p.ma} /> : undefined }, [p?.ma]);
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải từ app Đặt LK…</div></div>;
   if (!q.data || !p) return <div className="gd-p"><div className="empty">{q.isError ? (q.error as Error).message : "Không tìm thấy phiếu."}</div></div>;
 
@@ -92,7 +96,6 @@ export default function ChiTiet() {
   const mo = (k: keyof typeof TAC) => { setGhiChu(""); setNgay(""); setMaTd(""); setForm(k); };
   const phu: ViecPhu[] = buoc.slice(1).map((k) => ({ label: TAC[k].l, onClick: () => mo(k), nguyHiem: TAC[k].nguyHiem }));
   if (p.work_url) phu.push({ label: "Mở trên app Đặt LK ↗", onClick: () => window.open(p.work_url!, "_blank", "noopener,noreferrer") });
-  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
 
   async function lam() {
     if (!form || dangLam) return;
@@ -115,12 +118,23 @@ export default function ChiTiet() {
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>
           {coEoVe(p) && p.dang_mo ? <span className="badge b-ok" title={moTaEoVe(p.eo_ve_du)}>EO báo đã về</span> : null}
-          <div className="sp" /><button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+          </div>
         <LuongMoc ds={moc} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
-        <TheHop tieuDe="Thông tin phiếu" dong={[
+      <TabChiTiet tab={tab} onTab={(k) => setTab(k as typeof tab)} ds={[
+        { k: "ttin", l: "Thông tin" },
+        { k: "phu", l: "Kho / Mua hàng" },
+        { k: "nhat_ky", l: "Nhật ký", c: log.length },
+      ]} />
+      {tab === "ttin" && (
+        <div className="ct-ttin">
+          <KhoiAnhNut anh={<span>{p.ma_lk ?? ""} · {p.ten_lk ?? ""}</span>}
+            nut={[
+              ...(buoc.length && q.data.nguon === "he_goc" ? buoc.map((k): NutTron => ({ icon: /từ chối/i.test(TAC[k].l) ? "✕" : /về|có hàng/i.test(TAC[k].l) ? "✓" : /mua/i.test(TAC[k].l) ? "🛒" : /ngày/i.test(TAC[k].l) ? "📅" : "➤", l: TAC[k].l, onClick: () => mo(k), nguyHiem: TAC[k].nguyHiem })) : []),
+              ...(p.work_url ? [{ icon: "↗", l: "Mở trên app Đặt LK", onClick: () => window.open(p.work_url!, "_blank", "noopener,noreferrer") }] : []),
+            ]} />
+          <DanhSachTruong dong={[
           ["Mã phiếu", <MaCopy ma={p.ma} />, "big"],
           ["Loại", LOAI_THIEU[p.loai] ?? p.loai],
           ["Linh kiện", <><MaCopy ma={p.ma_lk} dam={false} /> {p.ten_lk ?? ""}</>],
@@ -132,6 +146,9 @@ export default function ChiTiet() {
           ["Ngày báo", p.ngay_tao_goc ?? "—"],
           ...(p.ly_do ? [["Lý do", p.ly_do] as [string, string]] : []),
         ]} />
+        </div>
+      )}
+      {tab === "phu" && (
         <TheHop tieuDe="Kho / Mua hàng" dong={[
           ["Trạng thái", ttL, ttC === "red" ? "red" : ttC === "ok" ? "grn" : "cam"],
           ["Dự kiến có hàng", p.ngay_du_kien ?? "—"],
@@ -141,9 +158,8 @@ export default function ChiTiet() {
           ...(p.ghi_chu ? [["Ghi chú gần nhất", p.ghi_chu] as [string, string]] : []),
           ["Cập nhật bên app Đặt LK", p.cap_nhat_goc ?? "—"],
         ]} />
-      </div>
-
-      {moRong && (
+      )}
+      {tab === "nhat_ky" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Nhật ký (app Đặt LK)</h3><span className="badge">{log.length}</span></div>
           {log.map((l, i) => (
@@ -187,7 +203,7 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
   const { user } = useAuth();
   const toast = useToast();
   const qc = useQueryClient();
-  const [moRong, setMoRong] = useState(false);
+  const [tab, setTab] = useState<"ttin" | "phu" | "nhat_ky">("ttin"); // 16/12/2026: chi tiết chia tab
   const [form, setForm] = useState<null | "xac_nhan" | "tu_choi">(null);
   const [ghiChu, setGhiChu] = useState("");
   const [pa, setPa] = useState<"" | "gui_bu" | "hoan_tien">("");
@@ -213,7 +229,6 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
   const phu: ViecPhu[] = [];
   if (quyen) phu.push({ label: "Từ chối (không thiếu)", onClick: () => { setGhiChu(""); setForm("tu_choi"); }, nguyHiem: true });
   if (p.work_url) phu.push({ label: "Mở phiếu trên app Đặt LK ↗", onClick: () => window.open(p.work_url!, "_blank", "noopener,noreferrer") });
-  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
   const moXacNhan = () => { setGhiChu(""); setPa(""); setSl(Object.fromEntries(dong.map((d) => [d.dat_don_hang_id, String(d.so_luong_ktv_bao)]))); setForm("xac_nhan"); };
 
   async function gui() {
@@ -244,11 +259,22 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
       {banSao && <div className="note" style={{ marginBottom: 10 }}>⚠ Không lấy được bản mới nhất từ app Đặt LK ({banSao}) — đang hiện bản sao, chưa thao tác được.</div>}
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>
-          <div className="sp" /><button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+          </div>
         <LuongMoc ds={moc} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
-        <TheHop tieuDe="Thông tin báo nhận thiếu" dong={[
+      <TabChiTiet tab={tab} onTab={(k) => setTab(k as typeof tab)} ds={[
+        { k: "ttin", l: "Thông tin" },
+        { k: "phu", l: "Dòng thiếu", c: dong.length },
+        { k: "nhat_ky", l: "Nhật ký", c: log.length },
+      ]} />
+      {tab === "ttin" && (
+        <div className="ct-ttin">
+          <KhoiAnhNut anh={nth?.anh?.length ? <a href={nth.anh[0]} target="_blank" rel="noopener noreferrer" style={{ color: "#c7c7cc" }}>{nth.anh.length} ảnh KTV gửi — mở ↗</a> : <span>KTV không gửi ảnh</span>}
+            nut={[
+              ...(quyen ? [{ icon: "✓", l: "Xác nhận thiếu", onClick: moXacNhan }, { icon: "✕", l: "Từ chối", onClick: () => { setGhiChu(""); setForm("tu_choi"); }, nguyHiem: true }] : []),
+              ...(p.work_url ? [{ icon: "↗", l: "Mở phiếu trên app Đặt LK", onClick: () => window.open(p.work_url!, "_blank", "noopener,noreferrer") }] : []),
+            ]} />
+          <DanhSachTruong dong={[
           ["Mã phiếu", <MaCopy ma={p.ma} />, "big"],
           ["Phiếu xuất", <MaCopy ma={p.ma_don_goc} dam={false} />],
           ["KTV", p.ktv_ten ? `${p.ktv_ten}${p.ktv_email ? ` (${p.ktv_email})` : ""}` : p.ktv_email ?? "—"],
@@ -258,6 +284,9 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
           ["Ngày báo", p.ngay_tao_goc ?? "—"],
           ...(nth?.phuong_an ? [["Phương án", nth.phuong_an === "gui_bu" ? "Gửi bù hàng" : "Hoàn tiền / điều chỉnh SL"] as [string, string]] : []),
         ]} />
+        </div>
+      )}
+      {tab === "phu" && (
         <div className="card" style={{ minWidth: 0, overflowX: "auto" }}>
           <div className="fhead"><h3>Dòng thiếu</h3><span className="badge">{dong.length}</span></div>
           <table className="tbl" style={{ width: "100%", fontSize: 13 }}>
@@ -274,8 +303,8 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
           {nth?.anh?.length ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
             {nth.anh.map((u, i) => <a key={i} className="btn sm" href={u} target="_blank" rel="noopener noreferrer">Ảnh KTV {i + 1}</a>)}</div> : null}
         </div>
-      </div>
-      {moRong && (
+      )}
+      {tab === "nhat_ky" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Nhật ký (app Đặt LK)</h3><span className="badge">{log.length}</span></div>
           {log.map((l, i) => (

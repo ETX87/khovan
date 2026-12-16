@@ -9,6 +9,7 @@ import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { tenGon } from "../../lib/tenGon";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
+import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 const TEN_HD: Record<string, string> = {
   dong_goi: "Đóng gói (lưu ảnh)", gui: "Gửi hàng", dang_gui_ktv: "Gửi cho KTV", hang_tru_kho: "Hàng trừ kho", ket_thuc_khong_gui: "Kết thúc không gửi",
@@ -25,14 +26,16 @@ type Form = null | "gui" | "khong_gui" | "anh" | "xac_nhan_ho" | "danh_dau";
  * Nút ở thanh việc đáy; mọi thao tác gọi hệ gốc trước (POST /api/shipments/:id/external-action), hệ gốc OK mới ghi bên khovan.
  * Ảnh đóng gói không bắt buộc (chốt G3), mã vận đơn bắt buộc khi gửi.
  */
-export default function ChiTiet() {
-  const { id = "" } = useParams();
+export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
+  const prm = useParams();
+  const id = idProp ?? prm.id ?? ""; // 16/12/2026: dùng được trong tấm xem nhanh bên phải
+  const trongTam = !!useTrongTam();
   const { user } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["gui-di", id], queryFn: () => apiGuiDi.chiTiet(id) });
-  const [moRong, setMoRong] = useState(false);
+  const [tab, setTab] = useState<"ttin" | "kho" | "hang" | "anh" | "nhat_ky">("ttin"); // 16/12/2026: chi tiết chia tab
   const [form, setForm] = useState<Form>(null);
   const [mvd, setMvd] = useState("");
   const [ghiChu, setGhiChu] = useState("");
@@ -41,7 +44,7 @@ export default function ChiTiet() {
   const [dangLam, setDangLam] = useState(false);
 
   const d = q.data?.don;
-  useThanhTren({ tieuDe: d?.order_code ?? "Gửi đi", phu: d ? luongGui(d) : undefined, back: () => nav(-1), truoc: d ? <NutCopy ma={d.order_code} /> : undefined }, [d?.order_code]);
+  useThanhTren({ tieuDe: d?.order_code ?? "Gửi đi", phu: d ? luongGui(d) : undefined, back: trongTam ? undefined : () => nav(-1), truoc: d ? <NutCopy ma={d.order_code} /> : undefined }, [d?.order_code]);
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
   if (!q.data || !d) return <div className="gd-p"><div className="empty">{q.isError ? (q.error as Error).message : "Không tìm thấy phiếu."}</div></div>;
   const { items, events, attachments, sla_gio: sla } = q.data;
@@ -126,7 +129,6 @@ export default function ChiTiet() {
     phu.push({ label: "Đã kết thúc trên app gốc", onClick: () => { setDdKq("ket_thuc"); setForm("danh_dau"); } });
   }
   if (info.work_url) phu.push({ label: "Mở trên app gốc ↗", onClick: () => window.open(info.work_url, "_blank", "noopener,noreferrer") });
-  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
 
   const chonAnh = quyenAnh && (
     <><span className="fl">Ảnh đóng gói{form === "anh" ? <span className="req"> *</span> : " (không bắt buộc)"}</span>
@@ -139,12 +141,27 @@ export default function ChiTiet() {
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ""}`}>{ttL}</span>
           {d.trang_thai === "cho_gui" && gioCho(d) > sla && <span className="badge b-err">Quá {sla}h chưa gửi</span>}
-          <div className="sp" /><button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+</div>
         <LuongMoc ds={moc} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
-        <TheHop tieuDe="Thông tin phiếu" dong={[
+      <TabChiTiet tab={tab} onTab={(k) => setTab(k as typeof tab)} ds={[
+        { k: "ttin", l: "Thông tin" },
+        { k: "kho", l: "Kho đã làm", c: hd.size || null },
+        ...(items.length ? [{ k: "hang", l: "Hàng hoá", c: items.length }] : []),
+        { k: "anh", l: "Ảnh", c: attachments.length },
+        { k: "nhat_ky", l: "Nhật ký", c: events.length },
+      ]} />
+
+      {tab === "ttin" && (
+        <div className="ct-ttin">
+          <KhoiAnhNut
+            anh={<button className="lnk" style={{ color: "#c7c7cc" }} onClick={() => setTab("anh")}>{attachments.length ? `${attachments.length} ảnh đóng gói — xem` : "Chưa có ảnh đóng gói"}</button>}
+            nut={[
+              ...(chinh ? [{ icon: "➤", l: chinh.label, onClick: chinh.onClick }] : []),
+              ...phu.map((x): NutTron => ({ icon: /ảnh/i.test(String(x.label)) ? "📷" : /in/i.test(String(x.label)) ? "🖨" : /hộ|kết thúc/i.test(String(x.label)) ? "✓" : /app gốc|↗/i.test(String(x.label)) ? "↗" : "•", l: String(x.label).replace(/\s*↗$/, ""), onClick: x.onClick, nguyHiem: x.nguyHiem })),
+            ]} />
+          <DanhSachTruong dong={[
           ["Mã phiếu", <MaCopy ma={d.order_code} />, "big"],
           ["Luồng", `${luongGui(d)} · ${tenGon(d.he_goc) || (tr ? "App Bảo hành" : "App Đặt LK")}`],
           ["Người nhận / ghi chú hệ gốc", d.sender_name ?? "—"],
@@ -157,20 +174,29 @@ export default function ChiTiet() {
           ["Mã vận đơn", <MaCopy ma={d.tracking_code} dam={false} />],
           ...(d.note ? [["Ghi chú", d.note] as [string, string]] : []),
         ]} />
-        <TheHop tieuDe="Kho đã làm" dong={[
+        </div>
+      )}
+      {tab === "kho" && <TheHop tieuDe="Kho đã làm" dong={[
           ...[...hd].map((a): [string, string, string?] => { const e = evHd(a); return [TEN_HD[a] ?? a, `${nguoi(e)} · ${e ? gioVN(e.created_at) : ""}`, "grn"]; }),
           ...(evHeGoc ? [["Hệ gốc báo", `${BOX[JSON.parse(evHeGoc.data ?? "{}").box_status] ?? ""} · ${gioVN(evHeGoc.created_at)}`] as [string, string]] : []),
           ...(!hd.size && !evHeGoc ? [["—", d.trang_thai === "cho_gui" ? `Chưa thao tác — đã chờ ${Math.round(gioCho(d))} giờ` : "—", d.trang_thai === "cho_gui" && gioCho(d) > sla ? "red" : "cam"] as [string, string, string]] : []),
           ["Ảnh", String(attachments.length)],
-        ]} />
-      </div>
-
-      {moRong && <>
-        {items.length > 0 && <div className="card" style={{ marginBottom: 14 }}>
+        ]} />}
+      {tab === "hang" && (<div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Hàng hoá</h3><span className="badge">{items.length}</span></div>
           {items.map((it) => <div key={it.id} style={{ display: "flex", gap: 10, padding: "6px 0", borderBottom: "1px solid var(--line)", fontSize: 13 }}>
             <span style={{ flex: 1 }}>{it.item_name}{it.note ? <span className="muted"> — {it.note}</span> : null}</span><b className="tnum">{it.quantity} {it.unit ?? ""}</b></div>)}
-        </div>}
+        </div>)}
+      {tab === "anh" && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="fhead"><h3>Ảnh</h3><span className="badge">{attachments.length}</span></div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {attachments.map((a) => <a key={a.id} className="btn sm" href={a.drive_view_url ?? "#"} target="_blank" rel="noopener noreferrer">{a.file_name ?? "Ảnh"}</a>)}
+            {!attachments.length && <span className="muted">Chưa có ảnh.</span>}
+          </div>
+        </div>
+      )}
+      {tab === "nhat_ky" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Nhật ký</h3></div>
           {events.map((e) => { let x: Record<string, unknown> = {}; try { x = e.data ? JSON.parse(e.data) : {}; } catch { x = {}; } return (
@@ -181,14 +207,7 @@ export default function ChiTiet() {
               <span className="muted">{nguoi(e)}</span>
             </div>); })}
         </div>
-        <div className="card" style={{ marginBottom: 14 }}>
-          <div className="fhead"><h3>Ảnh</h3><span className="badge">{attachments.length}</span></div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {attachments.map((a) => <a key={a.id} className="btn sm" href={a.drive_view_url ?? "#"} target="_blank" rel="noopener noreferrer">{a.file_name ?? "Ảnh"}</a>)}
-            {!attachments.length && <span className="muted">Chưa có ảnh.</span>}
-          </div>
-        </div>
-      </>}
+      )}
 
       <ThanhViec buoc={ttL} vaiTro="Kho" moTa={d.trang_thai === "cho_gui" ? `${luongGui(d)} · đã chờ ${Math.round(gioCho(d))} giờ` : luongGui(d)} chinh={chinh} phu={phu} />
 

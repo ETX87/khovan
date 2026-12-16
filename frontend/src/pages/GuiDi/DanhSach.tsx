@@ -10,6 +10,8 @@ import { useKhoangNhanh } from "../../components/KhoangNhanh";
 import { useAuth } from "../../context/AuthContext";
 import { locMienMacDinh, tenGon, tenNguoi, ngayNgan } from "../../lib/tenGon";
 import { MaCopy } from "../../components/MaCopy";
+import { useXemNhanh, TamChiTiet } from "../../gd/TamChiTiet";
+import ChiTiet from "./ChiTiet";
 
 const ngayVNIso = (iso?: string | null) => gioVN(iso).slice(0, 10);
 const gioTxt = (h: number) => (h < 1 ? `${Math.max(0, Math.round(h * 60))} phút` : h < 48 ? `${Math.round(h)} giờ` : `${Math.round(h / 24)} ngày`);
@@ -29,7 +31,9 @@ export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) =>
  * DANH SÁCH GỬI ĐI (GĐ2, 10/12/2026) — phiếu trả BH (TR-) + phiếu xuất LK (họ PXK) do hệ gốc đẩy sang, Kho gửi đi trên khovan.
  * Bảng Excel dùng chung (lọc / sắp trên tiêu đề cột, xuất Excel); bấm 1 dòng → chi tiết để thao tác.
  */
+const DUONG_DAN_CT = (k: string) => `/gui-di/${k}`;
 export default function DanhSach() {
+  const xn = useXemNhanh(DUONG_DAN_CT); // 16/12/2026: bấm dòng → tấm xem nhanh bên phải (máy tính), điện thoại mở toàn màn
   const nav = useNavigate();
   const { user } = useAuth();
   const toast = useToast();
@@ -102,7 +106,7 @@ export default function DanhSach() {
       )}
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
-          bam={(r) => nav(`/gui-di/${r.id}`)} tenFile="gui-di" chon={choGui.length ? chon : undefined} onChon={choGui.length ? setChon : undefined} anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
+          bam={(r, rs) => xn.moXem(r.id, rs.map((x) => x.id))} dangXem={xn.xem} tenFile="gui-di" chon={choGui.length ? chon : undefined} onChon={choGui.length ? setChon : undefined} anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
           trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"}
           congCu={loc ? <span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
           mDong={{ id: (r) => r.order_code, ten: (r) => tenNguoi(r.sender_name), ngay: (r) => ngayNgan(r.info_received_at),
@@ -119,6 +123,7 @@ export default function DanhSach() {
           moTa={choGui.length ? `${choGui.length} phiếu chờ gửi (${choGui.filter((r) => !r.kho_da_in).length} chờ in)${qua ? ` · ${qua} quá ${sla}h` : ""} — tick để đánh dấu đã in, bấm 1 dòng để gửi` : "Không còn phiếu chờ gửi"}
           chinh={choGui.length && loc !== "cho_in" ? { label: "Xem phiếu chờ in", onClick: () => setSp({ loc: "cho_in" }) } : null} />
       )}
+      <TamChiTiet mo={!!xn.xem} onDong={xn.dong} truoc={xn.truoc} sau={xn.sau} toanMan={xn.toanMan}>{xn.xem && <ChiTiet key={xn.xem} id={xn.xem} />}</TamChiTiet>
     </div>
   );
 }

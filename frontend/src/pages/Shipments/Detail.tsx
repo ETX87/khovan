@@ -19,6 +19,7 @@ import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
 import { BADGE_DON } from "./List";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 const EVENT_LABEL: Record<string, string> = {
   created: "Tiếp nhận thông tin đơn hàng",
   received: "Kho xác nhận nhận hàng",
@@ -62,8 +63,10 @@ const TICKET_STATUS_BADGE: Record<string, string> = {
   delivered: "handed_over",
 };
 
-export default function ShipmentDetail() {
-  const { id } = useParams<{ id: string }>();
+export default function ShipmentDetail({ id: idProp }: { id?: string } = {}) {
+  const prm = useParams<{ id: string }>();
+  const id = idProp ?? prm.id; // 16/12/2026: dùng được trong tấm xem nhanh bên phải
+  const trongTam = !!useTrongTam();
   const { user } = useAuth();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const [events, setEvents] = useState<ShipmentEvent[]>([]);
@@ -81,7 +84,7 @@ export default function ShipmentDetail() {
   const [error, setError] = useState<string | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
   const [ketThucNote, setKetThucNote] = useState("");
-  const [moRong, setMoRong] = useState(false);
+  const [tab, setTab] = useState<"ttin" | "ban_giao" | "hang" | "anh" | "lich_su">("ttin"); // 16/12/2026: chi tiết chia tab
   const [tam, setTam] = useState<null | "gui" | "ketthuc" | "ticket">(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nav = useNavigate();
@@ -207,7 +210,7 @@ export default function ShipmentDetail() {
   }
 
   const maTren = shipment ? shipment.export_slip_code || shipment.order_code : "";
-  useThanhTren({ tieuDe: maTren || "Đơn hàng", phu: shipment ? STATUS_LABEL[shipment.box_status] : undefined, back: () => nav("/shipments"), dangO: "/shipments",
+  useThanhTren({ tieuDe: maTren || "Đơn hàng", phu: shipment ? STATUS_LABEL[shipment.box_status] : undefined, back: trongTam ? undefined : () => nav("/shipments"), dangO: "/shipments",
     truoc: maTren ? <NutCopy ma={maTren} /> : undefined }, [maTren, shipment?.box_status]);
   if (!shipment) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
 
@@ -340,7 +343,6 @@ export default function ShipmentDetail() {
   if (workUrl && !chinh?.label.startsWith("↗")) phu.push({ label: "↗ Mở trên hệ gốc", onClick: () => window.open(workUrl!, "_blank", "noopener,noreferrer") });
   if (showKetThucKhongGui) phu.push({ label: "Kết thúc (không gửi hàng)", onClick: () => setTam("ketthuc"), nguyHiem: true });
   if (showKhoDaKetThuc) phu.push({ label: "Kho xác nhận hộ", onClick: () => handleExternalAction("kho_da_ket_thuc"), nguyHiem: true, title: "Chỉ dùng khi người nhận không phản hồi" });
-  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
 
   const cotHang: CotBang<ShipmentItem>[] = [
     { k: "item_name", l: "Tên hàng", t: "text", m: "title" },
@@ -364,13 +366,26 @@ export default function ShipmentDetail() {
 
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${BADGE_DON[shipment.box_status] ?? ""}`}>{STATUS_LABEL[shipment.box_status]}</span>
-          <span className="muted" style={{ fontSize: 12.5 }}>{isManual ? "Nhận tại bến xe / shipper" : "Từ hệ thống ngoài"}</span><div className="sp" />
-          <button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+          <span className="muted" style={{ fontSize: 12.5 }}>{isManual ? "Nhận tại bến xe / shipper" : "Từ hệ thống ngoài"}</span></div>
         <LuongMoc ds={moc} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
-        <TheHop tieuDe="Thông tin đơn" dong={[
+      <TabChiTiet tab={tab} onTab={(k) => setTab(k as typeof tab)} ds={[
+        { k: "ttin", l: "Thông tin" },
+        { k: "ban_giao", l: "Người nhận & bàn giao", c: tickets.length || null },
+        ...(items.length ? [{ k: "hang", l: "Hàng hoá", c: items.length }] : []),
+        { k: "anh", l: "Ảnh", c: attachments.length },
+        { k: "lich_su", l: "Lịch sử", c: events.length },
+      ]} />
+      {tab === "ttin" && (
+        <div className="ct-ttin">
+          <KhoiAnhNut
+            anh={<button className="lnk" style={{ color: "#c7c7cc" }} onClick={() => setTab("anh")}>{attachments.length ? `${attachments.length} ảnh đính kèm — xem` : "Chưa có ảnh"}</button>}
+            nut={[
+              ...(chinh ? [{ icon: "➤", l: chinh.label, onClick: chinh.onClick, tat: chinh.tat }] : []),
+              ...phu.map((x): NutTron => ({ icon: /ảnh/i.test(String(x.label)) ? "📷" : /ticket/i.test(String(x.label)) ? "🎫" : /↗|hệ gốc/i.test(String(x.label)) ? "↗" : "•", l: String(x.label), onClick: x.onClick, nguyHiem: x.nguyHiem })),
+            ]} />
+          <DanhSachTruong dong={[
           ["Mã đơn", <MaCopy ma={ma} />, "big"],
           ...(shipment.export_slip_code ? [["Mã phiếu gốc", <MaCopy ma={shipment.order_code} dam={false} />] as [string, React.ReactNode]] : []),
           ["Người gửi", tenGon(shipment.sender_name) || "—"],
@@ -386,7 +401,9 @@ export default function ShipmentDetail() {
           ["Nhận thông tin", gioVN(shipment.info_received_at)],
           ["Kho thực nhận", shipment.goods_received_at ? gioVN(shipment.goods_received_at) : "—"],
         ]} />
-        <TheHop tieuDe="Người nhận & bàn giao" dong={[
+        </div>
+      )}
+      {tab === "ban_giao" && <><TheHop tieuDe="Người nhận & bàn giao" dong={[
           ...(shipment.receiver_name || shipment.receiver_phone || shipment.receiver_address ? [
             ["Người nhận", shipment.receiver_name ?? "—"] as [string, string],
             ...(shipment.receiver_phone ? [["Điện thoại", <a className="lnk" href={`tel:${shipment.receiver_phone}`}>{shipment.receiver_phone}</a>] as [string, React.ReactNode]] : []),
@@ -396,14 +413,11 @@ export default function ShipmentDetail() {
             t.response_status === "pending" ? "cam" : t.response_status === "rejected" ? "red" : "grn"]),
           ...(!tickets.length ? [["Ticket bàn giao", "Chưa có"] as [string, string]] : []),
           ["Ảnh", `${attachments.length} ảnh`],
-        ]} />
-      </div>
-
-      {moRong && <>
-        {items.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Hàng hoá bên trong</h3></div>
-          <BangDemo id="don-ct-hang" cot={cotHang} dong={items} tieuDe="Hàng hoá" lenTren={false} noq tenFile={`hang-${ma}`} /></div>}
-        {tickets.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Ticket bàn giao</h3></div>
-          <BangDemo id="don-ct-ticket" cot={cotTicket} dong={tickets} tieuDe="Ticket" lenTren={false} noq tenFile={`ticket-${ma}`} /></div>}
+        ]} />{tickets.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Ticket bàn giao</h3></div>
+          <BangDemo id="don-ct-ticket" cot={cotTicket} dong={tickets} tieuDe="Ticket" lenTren={false} noq tenFile={`ticket-${ma}`} /></div>}</>}
+      {tab === "hang" && <>{items.length > 0 && <div className="card" style={{ marginBottom: 14 }}><div className="fhead"><h3>Hàng hoá bên trong</h3></div>
+          <BangDemo id="don-ct-hang" cot={cotHang} dong={items} tieuDe="Hàng hoá" lenTren={false} noq tenFile={`hang-${ma}`} /></div>}</>}
+      {tab === "anh" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Ảnh đính kèm (Google Drive)</h3><span className="badge">{attachments.length}</span></div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -411,6 +425,8 @@ export default function ShipmentDetail() {
             {!attachments.length && <span className="muted">Chưa có ảnh.</span>}
           </div>
         </div>
+      )}
+      {tab === "lich_su" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Lịch sử</h3></div>
           {events.map((e) => (
@@ -422,7 +438,7 @@ export default function ShipmentDetail() {
           ))}
           {!events.length && <span className="muted">Chưa có sự kiện.</span>}
         </div>
-      </>}
+      )}
 
       <ThanhViec buoc={STATUS_LABEL[shipment.box_status]} vaiTro="Kho"
         moTa={!chinh && phu.length <= 1 ? "Không có thao tác khả dụng cho vai trò của bạn ở trạng thái hiện tại" : isOutboundOnlyFlow ? "Luồng Kho gửi đi" : isManual ? "Nhận tại bến xe / shipper" : "Đơn từ hệ thống ngoài"}

@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-16 — Tấm chi tiết bên phải + chi tiết chia tab kiểu AppSheet + thanh việc không ghim + 50 dòng (chưa phát hành)
+
+**Yêu cầu nguyên văn:** "2. Khi click vào mở 1 đơn trên web, mở giao diện bên cạnh phải thay vì chuyển sang màn hình khác để xem nhanh thông tin 3. UI chi tiết chia thành các tab mỗi tab nhóm 1 nội dung" → chốt "Mọi danh sách", "Tấm bên phải, đủ thao tác"; rồi (kèm ảnh AppSheet "Thông tin đơn hàng về kho") "1. UI chi tiết sẽ ưu tiên hiện thị như ảnh tôi gửi. 2. bottom bỏ khóa, tăng giới hạn lên 50 dòng" → chốt "Thanh việc không ghim", "Tab, ảnh-1 là tab đầu".
+
+**Đã làm:** `gd/TamChiTiet.tsx` (mới): `useXemNhanh` (máy tính `?xem=` mở tấm, điện thoại mở toàn màn; ‹ › / ↑ ↓ theo thứ tự đang lọc), `TamChiTiet` (tấm phải, đầu tấm tiêu đề + ‹ › ⤢ ×, Esc đóng, vùng chính chừa chỗ), `TrongTamCtx` (trang chi tiết trong tấm: `useThanhTren` đẩy tiêu đề lên đầu tấm, `ThanhViec` ghim chân tấm), `TabChiTiet`, `DanhSachTruong` (nhãn trên – giá trị dưới), `KhoiAnhNut` (ảnh lớn + nút tròn). 4 danh sách (Giao nhận, Gửi đi, Thiếu hàng, Đơn hàng) mở tấm + tô dòng đang xem (`BangDemo dangXem`). 4 màn chi tiết (+ NTH) chia tab: Thông tin (khối ảnh + nút tròn | danh sách trường) · Bên nhận / Kho đã làm / Kho-Mua hàng / Dòng thiếu / Người nhận & bàn giao · Hàng hoá · Ảnh · Nhật ký; bỏ "▾ Xem chi tiết" (tab thay thế); nhận khoá qua props (`id` / `khoa`). Máy tính: thanh việc đáy nằm cuối trang (không ghim); bảng mặc định 50 dòng / trang. Khối ảnh khi chưa có ảnh thu thành dải thấp.
+
+**Kiểm thử (local):** 1280–1440px — Giao nhận / Gửi đi / Đơn hàng: bấm dòng mở tấm (tiêu đề trong tấm, thanh trên danh sách giữ nguyên, dòng tô màu, vùng chính chừa 589–720px, thanh việc chân tấm), mọi tab có nội dung, ↓ sang phiếu sau, ‹ về phiếu trước, Esc đóng, ⤢ mở trang chi tiết toàn màn (tab + nút quay lại); điện thoại 375px bấm thẻ mở toàn màn (không tấm), chi tiết có tab, không tràn ngang; console sạch. Thiếu hàng: chỉ typecheck (D1 local không có phiếu). Typecheck + build qua.
+
+**Việc còn dở:** phát hành; cập nhật ảnh / phần hướng dẫn sử dụng theo giao diện mới.
+
 ## 2026-12-16 — Sửa thanh trên bị giấu nút (laptop) + cột "Tháng tiếp nhận" (chưa phát hành)
 
 **Yêu cầu nguyên văn:** "1. table đơn nhận hàng thêm cột tháng tiếp nhận … 4. không xem được đầy đủ các chức năng vì bị ẩn mất => fix giúp tôi" (kèm ảnh thanh trên Giao nhận: tiêu đề "Phiếu giao n…", nút sau "Bộ lọc" bị khuất).

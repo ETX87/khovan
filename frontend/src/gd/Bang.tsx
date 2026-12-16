@@ -38,13 +38,15 @@ export const ngayVN = (s?: string | null) => { if (!s) return "—"; const [y, m
 
 const docLS = <T,>(k: string, mac: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : mac; } catch { return mac; } };
 
-export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh, nhom, donVi = "dòng", mDong }: {
+export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: any) => r.id, chon, onChon, bam, chan, chanCot, tongTxt, congCu, max = 200, trong, noq, tenFile, anMacDinh = [], lenTren = true, soDongTrang, locMacDinh, nhom, donVi = "dòng", mDong, dangXem }: {
   id: string; cot: CotBang<R>[]; dong: R[];
   tieuDe?: ReactNode; khoa?: (r: R) => string | number;
   /** chon nhieu: tap khoa dang chon + doi */
   chon?: Set<string | number>; onChon?: (s: Set<string | number>) => void;
   /** bam dong; rs = cac dong dang hien (sau loc / sap xep) - vd luu thu tu cho ‹ › */
   bam?: (r: R, rs: R[]) => void;
+  /** 16/12/2026: khoá dòng đang mở trong tấm xem nhanh bên phải → tô màu dòng đó */
+  dangXem?: string | null;
   /** dong tong cuoi bang (cac <td>) theo dong dang loc */
   chan?: (rs: R[]) => ReactNode;
   /** dong tong theo COT (khoa cot -> o); o cot dau tien hien nhan "Cong n dong"; tu khop khi an / hien cot */
@@ -137,7 +139,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   const goc = muc.filter((m) => m.g && m.lv === 0) as Extract<MucNhom<R>, { g: true }>[];
   const thuHet = nhomOn && goc.length > 0 && goc.every((m) => thu.has(m.path));
   // v0.197 phan trang (soDongTrang): so dong / trang luu tren may theo id bang; doi bo loc / sap xep / o tim -> ve trang 1
-  const [coTrang, setCoTrang] = useState<number>(() => { const v = Number(localStorage.getItem(`bang-trang:${id}`)); return soDongTrang?.includes(v) ? v : soDongTrang?.includes(20) ? 20 : soDongTrang?.[0] ?? max; });
+  const [coTrang, setCoTrang] = useState<number>(() => { const v = Number(localStorage.getItem(`bang-trang:${id}`)); return soDongTrang?.includes(v) ? v : soDongTrang?.includes(50) ? 50 : soDongTrang?.includes(20) ? 20 : soDongTrang?.[0] ?? max; }); // 16/12/2026: mặc định 50 dòng / trang
   const [trang, setTrang] = useState(0);
   useEffect(() => { setTrang(0); }, [F, S, q, dong.length]);
   const soTrang = soDongTrang ? Math.max(1, Math.ceil(muc.length / coTrang)) : 1;
@@ -223,7 +225,7 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
                   <span className="dem">{m.n} {donVi}</span>{m.tiep && <span className="muted"> (tiếp)</span>}</span></td>
               </tr>);
               const r = m.r; const k = khoa(r); return (
-              <tr key={String(k)} className={`${bam ? "ck" : ""} ${sel.has(k) ? "sel" : ""}`}
+              <tr key={String(k)} className={`${bam ? "ck" : ""} ${sel.has(k) ? "sel" : ""}${dangXem != null && String(k) === dangXem ? " xem" : ""}`}
                 onClick={(e) => { if (bam && !(e.target as HTMLElement).closest("button,input,a,select")) bam(r, rs); }}>
                 {onChon && <td><input type="checkbox" checked={sel.has(k)} onChange={(e) => doiChon(k, e.target.checked)} /></td>}
                 {cols.map((c) => <td key={c.k} className={c.al ?? ""}>{o(c, r)}</td>)}

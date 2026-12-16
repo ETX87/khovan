@@ -13,6 +13,7 @@ import { gioVN } from "./DanhSach";
 import { MaCopy, MaHeGoc, NutCopy } from "../../components/MaCopy";
 import { TamSuaPhieu } from "./SuaPhieu";
 import { docMaYc } from "../../components/TheMaYeuCau";
+import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
 const DAY_NHAN: Record<LienKet["trang_thai_day"], [string, string]> = {
@@ -30,17 +31,20 @@ const SU_KIEN: Record<string, string> = {
 };
 
 /**
- * CHI TIẾT PHIẾU GIAO NHẬN (07/12/2026) — theo luật chung: luồng mốc ngang (Kho nhận → Báo hệ gốc → Bên nhận xác nhận) + "▾ Xem chi tiết"
- * (liên kết từng thùng, nhật ký, ảnh). Nút thao tác chính ở thanh việc đáy: đẩy lại / bổ sung, gắn mã thùng, Kế toán / SCVP xác nhận.
+ * CHI TIẾT PHIẾU GIAO NHẬN (07/12/2026) — luồng mốc ngang (Kho nhận → Báo hệ gốc → Bên nhận xác nhận) + nút thao tác ở thanh việc đáy.
+ * 16/12/2026 (chủ hệ thống: chi tiết chia tab, "ưu tiên hiển thị như ảnh tôi gửi"): tab Thông tin kiểu AppSheet (ảnh + nút tròn trái, trường nhãn-trên/giá-trị-dưới
+ * phải) · Bên nhận · Ảnh · Nhật ký; dùng được trong tấm xem nhanh bên phải của danh sách (prop `id`).
  */
-export default function ChiTiet() {
-  const { id = "" } = useParams();
+export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
+  const prm = useParams();
+  const id = idProp ?? prm.id ?? "";
+  const trongTam = !!useTrongTam();
+  const [tab, setTab] = useState<"ttin" | "ben_nhan" | "anh" | "nhat_ky">("ttin");
   const { user } = useAuth();
   const toast = useToast();
   const nav = useNavigate();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["giao-nhan", id], queryFn: () => apiGiaoNhan.chiTiet(id) });
-  const [moRong, setMoRong] = useState(false);
   const [boSung, setBoSung] = useState<LienKet | null>(null);
   const [lyDo, setLyDo] = useState("");
   const [sl, setSl] = useState("");
@@ -54,7 +58,7 @@ export default function ChiTiet() {
   const lyDoLk = useQuery({ queryKey: ["ly-do-cham-lk"], queryFn: apiGiaoNhan.lyDoChamLk, staleTime: 600_000, enabled: boSung?.he === "linhkien" });
 
   const p = q.data?.phieu;
-  useThanhTren({ tieuDe: p ? (p.appsheet_id ?? p.order_code) : "Phiếu giao nhận", phu: p?.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : undefined, back: () => nav("/giao-nhan"), dangO: "/giao-nhan", truoc: p ? <NutCopy ma={p.appsheet_id ?? p.order_code} /> : undefined }, [p?.order_code]);
+  useThanhTren({ tieuDe: p ? (p.appsheet_id ?? p.order_code) : "Phiếu giao nhận", phu: p?.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : undefined, back: trongTam ? undefined : () => nav("/giao-nhan"), dangO: "/giao-nhan", truoc: p ? <NutCopy ma={p.appsheet_id ?? p.order_code} /> : undefined }, [p?.order_code]);
   if (q.isLoading) return <div className="gd-p"><div className="empty">Đang tải…</div></div>;
   if (!q.data || !p) return <div className="gd-p"><div className="empty">Không tìm thấy phiếu.</div></div>;
   const { lien_ket: lks, tickets, events, attachments } = q.data;
@@ -95,7 +99,6 @@ export default function ChiTiet() {
   const suaQ = q.data.sua;
   const conGio = suaQ.den ? Math.max(0, Math.floor((Date.parse(suaQ.den) - Date.now()) / 3600_000)) : 0;
   if (suaQ.duoc) phu.push({ label: `✎ Sửa phiếu${hasPermission(user, "*") && conGio <= 0 ? " (Admin)" : ` (còn ${conGio}h)`}`, onClick: () => setSua(true) });
-  phu.push({ label: moRong ? "▴ Thu gọn" : "▾ Xem chi tiết", onClick: () => setMoRong((v) => !v) });
 
   async function dayLai() {
     if (!boSung) return;
@@ -123,39 +126,63 @@ export default function ChiTiet() {
 
   return (
     <div className="gd-p">
-      <div className="card" style={{ marginBottom: 14 }}>
-        <div className="fhead"><h3>Tiến trình</h3><span className={`badge b-${ttC === "ok" ? "ok" : ttC === "red" ? "err" : "warn"}`}>{ttL}</span><div className="sp" />
-          <button className="lnk" onClick={() => setMoRong((v) => !v)}>{moRong ? "▴ Thu gọn" : "▾ Xem chi tiết"}</button></div>
+      <div className="card luong-gon" style={{ marginBottom: 12 }}>
+        <div className="fhead"><h3>Tiến trình</h3><span className={`badge b-${ttC === "ok" ? "ok" : ttC === "red" ? "err" : "warn"}`}>{ttL}</span></div>
         <LuongMoc ds={moc} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: 14, marginBottom: 14 }}>
-        {/* 15/12/2026 ("Show hình ảnh và các thông tin nhập liệu đơn hàng đầy đủ"): mọi ô đã nhập lúc Nhận hàng, ô trống hiện "—" */}
-        <TheHop tieuDe="Thông tin phiếu" dong={[
-          ["Mã phiếu", <MaCopy ma={p.appsheet_id ?? p.order_code} />, "big"],
-          ["Phương án", p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : "—"],
-          ["Đối tượng", p.loai_doi_tuong ? DOI_TUONG_NHAN[p.loai_doi_tuong] : "—"],
-          ["Người gửi", p.sender_name ?? "—"],
-          ...(p.loai_doi_tuong === "ktv" || p.sender_ma ? [["Mã KTV", p.sender_ma ? <MaCopy ma={p.sender_ma} dam={false} /> : "—"] as [string, ReactNode]] : []),
-          ...(p.loai_doi_tuong === "doi_tac" || p.partner_name ? [["Đối tác", p.partner_name ?? "Chưa chọn đối tác", p.partner_name ? undefined : "cam"] as [string, string, string?]] : []),
-          ...(p.sender_email ? [["Email người gửi", String(p.sender_email)] as [string, string]] : []),
-          ["Hàng", HANG_NHAN[p.goods_type ?? ""] ?? "—"],
-          ["Tình trạng", TINH_TRANG_NHAN[p.item_condition ?? ""] ?? "—"],
-          ["Nhãn hàng", p.brand_name ?? "—"],
-          ["Số thùng", String(p.so_thung ?? "—")],
-          ["ĐVVC", p.carrier_name ?? "—"],
-          ["Mã vận chuyển", p.tracking_code ? <MaCopy ma={p.tracking_code} dam={false} /> : "—"],
-          ["Chi phí vận chuyển", p.shipping_cost ? `${Number(p.shipping_cost).toLocaleString("vi-VN")}đ` : "—"],
-          ["Mã PO", p.po_eo_code ? <MaCopy ma={String(p.po_eo_code)} dam={false} /> : "—"],
-          ["Mã case / Lada", docMaYc(p).length ? <span>{docMaYc(p).map((x) => (
-            <span key={x.ma} style={{ display: "block" }}><MaCopy ma={x.ma} dam={false} />{" "}
-              <span className="muted" style={{ fontSize: 12 }}>{x.found && x.preview ? [x.preview.khach_hang, x.preview.san_pham, x.preview.tinh].filter(Boolean).join(" · ") : x.loi ?? "không tìm thấy lúc nhập"}</span></span>))}</span> : "—"],
-          ["Theo dõi xác", p.theo_doi_xac ? "Có" : "Không"],
-          ...(p.ly_do_tieu_huy ? [["Lý do tiêu huỷ", p.ly_do_tieu_huy, "red"] as [string, string, string]] : []),
-          ["Ghi chú", p.note ?? "—"],
-          ["Khu vực", p.mien === "MB" ? "Miền Bắc" : p.mien === "MN" ? "Miền Nam" : "—"],
-          ["Kho nhận", `${p.nguoi_nhan ?? p.nguoi_nhan_email ?? "—"} · ${gioVN(p.created_at)}`],
-        ]} />
+      <TabChiTiet tab={tab} onTab={(k) => setTab(k as typeof tab)} ds={[
+        { k: "ttin", l: "Thông tin" },
+        { k: "ben_nhan", l: "Bên nhận", c: lks.length + tickets.length || null },
+        { k: "anh", l: "Ảnh", c: attachments.length + anhCu.length },
+        { k: "nhat_ky", l: "Nhật ký", c: events.length },
+      ]} />
+
+      {tab === "ttin" && (
+        <div className="ct-ttin">
+          {/* Khối ảnh + nút tròn (kiểu AppSheet): ảnh đầu tiên, bấm phóng to; nút = thao tác của phiếu */}
+          <KhoiAnhNut
+            anh={attachments[0] && !anhLoi[attachments[0].id]
+              ? <><img src={`/api/giao-nhan/${id}/anh/${attachments[0].id}`} alt="Ảnh kiện hàng" onClick={() => setXemAnh(`/api/giao-nhan/${id}/anh/${attachments[0].id}`)}
+                  onError={() => setAnhLoi((x) => ({ ...x, [attachments[0].id]: true }))} />
+                  {attachments.length > 1 && <button className="them" onClick={() => setTab("anh")}>+{attachments.length - 1} ảnh</button>}</>
+              : <span>{anhCu.length ? "Ảnh AppSheet cũ — chỉ có tên tệp" : "Chưa có ảnh"}</span>}
+            nut={[
+              ...(chinh ? [{ icon: nutIcon(chinh.label), l: chinh.label, onClick: chinh.onClick }] : []),
+              ...phu.map((x): NutTron => ({ icon: nutIcon(String(x.label)), l: String(x.label).replace(/^✎\s*/, ""), onClick: x.onClick, nguyHiem: x.nguyHiem })),
+              { icon: "🖼", l: "Xem ảnh", onClick: () => setTab("anh") },
+            ]} />
+          {/* 15/12/2026 ("Show hình ảnh và các thông tin nhập liệu đơn hàng đầy đủ"): mọi ô đã nhập lúc Nhận hàng, ô trống hiện "—" */}
+          <DanhSachTruong dong={[
+            ["Mã phiếu", <MaCopy ma={p.appsheet_id ?? p.order_code} />],
+            ["Trạng thái", ttL, ttC === "red" ? "red" : ttC === "ok" ? "grn" : "cam"],
+            ["Phương án xử lý", p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : "—"],
+            ["Đối tượng gửi hàng", p.loai_doi_tuong ? DOI_TUONG_NHAN[p.loai_doi_tuong] : "—"],
+            ["Người gửi hàng", p.sender_name ?? "—"],
+            ...(p.loai_doi_tuong === "ktv" || p.sender_ma ? [["Mã KTV", p.sender_ma ? <MaCopy ma={p.sender_ma} dam={false} /> : "—"] as [string, ReactNode]] : []),
+            ...(p.loai_doi_tuong === "doi_tac" || p.partner_name ? [["Đối tác", p.partner_name ?? "Chưa chọn đối tác", p.partner_name ? undefined : "cam"] as [string, string, string?]] : []),
+            ...(p.sender_email ? [["Email người gửi", String(p.sender_email)] as [string, string]] : []),
+            ["Phân loại hàng hoá", HANG_NHAN[p.goods_type ?? ""] ?? "—"],
+            ["Tình trạng", TINH_TRANG_NHAN[p.item_condition ?? ""] ?? "—"],
+            ["Nhãn hàng", p.brand_name ?? "—"],
+            ["Số lượng thùng hàng", String(p.so_thung ?? "—")],
+            ["Đơn vị vận chuyển", p.carrier_name ?? "—"],
+            ["Mã vận chuyển", p.tracking_code ? <MaCopy ma={p.tracking_code} dam={false} /> : "—"],
+            ["Chi phí vận chuyển", p.shipping_cost ? `${Number(p.shipping_cost).toLocaleString("vi-VN")}đ` : "—"],
+            ["Mã PO", p.po_eo_code ? <MaCopy ma={String(p.po_eo_code)} dam={false} /> : "—"],
+            ["Mã case / Lada", docMaYc(p).length ? <span>{docMaYc(p).map((x) => (
+              <span key={x.ma} style={{ display: "block" }}><MaCopy ma={x.ma} dam={false} />{" "}
+                <span className="muted" style={{ fontSize: 12 }}>{x.found && x.preview ? [x.preview.khach_hang, x.preview.san_pham, x.preview.tinh].filter(Boolean).join(" · ") : x.loi ?? "không tìm thấy lúc nhập"}</span></span>))}</span> : "—"],
+            ["Theo dõi xác", p.theo_doi_xac ? "Có" : "Không"],
+            ...(p.ly_do_tieu_huy ? [["Lý do tiêu huỷ", p.ly_do_tieu_huy, "red"] as [string, string, string]] : []),
+            ["Ghi chú", p.note ?? "—"],
+            ["Khu vực", p.mien === "MB" ? "Miền Bắc" : p.mien === "MN" ? "Miền Nam" : "—"],
+            ["Kho nhận", `${p.nguoi_nhan ?? p.nguoi_nhan_email ?? "—"} · ${gioVN(p.created_at)}`],
+          ]} />
+        </div>
+      )}
+
+      {tab === "ben_nhan" && (
         <TheHop tieuDe="Bên nhận" dong={[
           ...lks.map((l): [ReactNode, string, string?] => [<MaHeGoc ma={l.ma_goc} />, `${HE_NHAN[l.he]} · ${DAY_NHAN[l.trang_thai_day][0]}${l.loi_cuoi && l.trang_thai_day !== "da_day" ? ` — ${l.loi_cuoi}` : ""}`,
             l.trang_thai_day === "loi_nghiep_vu" || l.trang_thai_day === "cho_day" ? "red" : l.trang_thai_day === "da_day" ? "grn" : undefined]),
@@ -172,9 +199,9 @@ export default function ChiTiet() {
             t.response_status === "pending" ? "cam" : t.response_status === "rejected" ? "red" : "grn"]),
           ...(!lks.length && !tickets.length && !p.thieu_ma_thung ? [["—", "Không cần bên nhận xác nhận"] as [string, string]] : []),
         ]} />
-      </div>
+      )}
 
-      {/* 15/12/2026: ảnh luôn hiện (không giấu trong "Xem chi tiết"), xem thu nhỏ — bấm để phóng to; khovan đọc ảnh hộ từ Drive */}
+      {tab === "anh" && (
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>Ảnh kiện hàng</h3><span className="badge">{attachments.length + anhCu.length}</span></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(120px,1fr))", gap: 8 }}>
@@ -193,8 +220,9 @@ export default function ChiTiet() {
           <span className="muted" style={{ fontSize: 12 }}>Ảnh phiếu AppSheet cũ chỉ lưu tên tệp, không xem được trên khovan.</span></div>}
         {!attachments.length && !anhCu.length && <span className="muted">Chưa có ảnh.</span>}
       </div>
+      )}
 
-      {moRong && <>
+      {tab === "nhat_ky" && (
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>Nhật ký</h3></div>
           {events.map((e) => { let d: Record<string, unknown> = {}; try { d = e.data ? JSON.parse(e.data) : {}; } catch { d = {}; } return (
@@ -203,8 +231,9 @@ export default function ChiTiet() {
               <span style={{ flex: 1 }}><b>{SU_KIEN[e.event_type] ?? e.event_type}</b> {d.ma_goc ? `${d.ma_goc} → ${String(d.ket_qua ?? "")}` : ""}{d.doi && typeof d.doi === "object" ? Object.entries(d.doi as Record<string, [unknown, unknown]>).map(([k, [cu, moi]]) => `${TEN_COT[k] ?? k}: ${cu ?? "—"} → ${moi ?? "—"}`).join("; ") : ""}{d.loi ? ` — ${d.loi}` : ""}{d.note ? ` — ${d.note}` : ""}{d.ghi_chu ? ` — ${d.ghi_chu}` : ""}</span>
               <span className="muted">{e.actor_name ?? tenGon(e.actor_label)}</span>
             </div>); })}
+          {!events.length && <span className="muted">Chưa có nhật ký.</span>}
         </div>
-      </>}
+      )}
 
       <ThanhViec buoc={ttL} vaiTro={toiXn ? (p.phuong_an === "scvp" ? "SCVP" : "Kế toán") : "Kho"} moTa={p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : ""} chinh={chinh} phu={phu} />
 
@@ -249,4 +278,15 @@ export default function ChiTiet() {
       )}
     </div>
   );
+}
+
+/** Biểu tượng nút tròn theo tên thao tác (16/12/2026). */
+function nutIcon(l: string): string {
+  if (/sửa/i.test(l)) return "✎";
+  if (/từ chối/i.test(l)) return "✕";
+  if (/xác nhận/i.test(l)) return "✓";
+  if (/đẩy lại|bổ sung/i.test(l)) return "↻";
+  if (/gắn mã/i.test(l)) return "🏷";
+  if (/ảnh/i.test(l)) return "📷";
+  return "•";
 }

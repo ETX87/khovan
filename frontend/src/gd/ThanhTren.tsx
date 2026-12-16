@@ -5,6 +5,7 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { TrongTamCtx } from "./TamChiTiet";
 
 export interface TabTren { k: string; l: ReactNode; c?: number | string | null; red?: boolean }
 export interface CauHinhTren {
@@ -36,7 +37,10 @@ export const KhungCtx = createContext<KhungCtx>({ datTren: () => {}, q: "", datQ
 
 /** trang dang ky thanh tren; deps = gia tri lam doi cau hinh (tab dang chon, so dem...) */
 export function useThanhTren(cfg: CauHinhTren, deps: unknown[]) {
-  const { datTren } = useContext(KhungCtx);
+  // 16/12/2026: trang chi tiết nằm TRONG tấm xem nhanh bên phải → tiêu đề lên đầu tấm, không đè thanh trên của danh sách.
+  const tam = useContext(TrongTamCtx);
+  const { datTren: datKhung } = useContext(KhungCtx);
+  const datTren = tam ? tam.dat : datKhung;
   const ref = useRef(cfg); ref.current = cfg;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { datTren({ ...ref.current }); }, deps);
@@ -48,7 +52,8 @@ export const useToast = () => useContext(KhungCtx).toast;
 /** dem so ThanhViec dang hien -> .main.nodock khi khong co (scroll chua day 30px thay 110px nhu demo) */
 export function useDangKyDock() {
   const { datDock } = useContext(KhungCtx);
-  useEffect(() => { datDock(1); return () => datDock(-1); }, [datDock]);
+  const tam = useContext(TrongTamCtx); // thanh việc trong tấm xem nhanh ghim chân tấm — không tính vào khung
+  useEffect(() => { if (tam) return; datDock(1); return () => datDock(-1); }, [datDock, tam]);
 }
 
 /** goc portal = div.gd (de tam truot / popover ve ngoai .scroll ma van an CSS khung) */
