@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-16 — Tấm chi tiết bên phải + chi tiết chia tab kiểu AppSheet + thanh việc không ghim + 50 dòng (chưa phát hành)
+## 2026-12-16 — v1.054: Tấm chi tiết bên phải + chi tiết chia tab kiểu AppSheet + thanh việc không ghim + 50 dòng
 
 **Yêu cầu nguyên văn:** "2. Khi click vào mở 1 đơn trên web, mở giao diện bên cạnh phải thay vì chuyển sang màn hình khác để xem nhanh thông tin 3. UI chi tiết chia thành các tab mỗi tab nhóm 1 nội dung" → chốt "Mọi danh sách", "Tấm bên phải, đủ thao tác"; rồi (kèm ảnh AppSheet "Thông tin đơn hàng về kho") "1. UI chi tiết sẽ ưu tiên hiện thị như ảnh tôi gửi. 2. bottom bỏ khóa, tăng giới hạn lên 50 dòng" → chốt "Thanh việc không ghim", "Tab, ảnh-1 là tab đầu".
 
@@ -12,9 +12,11 @@
 
 **Kiểm thử (local):** 1280–1440px — Giao nhận / Gửi đi / Đơn hàng: bấm dòng mở tấm (tiêu đề trong tấm, thanh trên danh sách giữ nguyên, dòng tô màu, vùng chính chừa 589–720px, thanh việc chân tấm), mọi tab có nội dung, ↓ sang phiếu sau, ‹ về phiếu trước, Esc đóng, ⤢ mở trang chi tiết toàn màn (tab + nút quay lại); điện thoại 375px bấm thẻ mở toàn màn (không tấm), chi tiết có tab, không tràn ngang; console sạch. Thiếu hàng: chỉ typecheck (D1 local không có phiếu). Typecheck + build qua.
 
-**Việc còn dở:** phát hành; cập nhật ảnh / phần hướng dẫn sử dụng theo giao diện mới.
+**Lên bản thật 16/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.054** (tag `v1.054`, Worker `44d3b9be`, không migration) — gồm cả bản sửa thanh trên + cột Tháng tiếp nhận (`edf125b`); `/health` = 1.054, production phục vụ đúng file build.
 
-## 2026-12-16 — Sửa thanh trên bị giấu nút (laptop) + cột "Tháng tiếp nhận" (chưa phát hành)
+**Việc còn dở:** cập nhật ảnh / phần hướng dẫn sử dụng theo giao diện mới; bấm thử tấm Thiếu hàng trên dữ liệu thật.
+
+## 2026-12-16 — v1.054: Sửa thanh trên bị giấu nút (laptop) + cột "Tháng tiếp nhận"
 
 **Yêu cầu nguyên văn:** "1. table đơn nhận hàng thêm cột tháng tiếp nhận … 4. không xem được đầy đủ các chức năng vì bị ẩn mất => fix giúp tôi" (kèm ảnh thanh trên Giao nhận: tiêu đề "Phiếu giao n…", nút sau "Bộ lọc" bị khuất).
 
@@ -24,7 +26,7 @@
 
 **Kiểm thử (local):** 1366px Giao nhận đủ mọi nút, tiêu đề không cắt; 1280px cả 4 danh sách (Giao nhận, Gửi đi, Thiếu hàng, Đơn hàng) không thiếu chỗ, kể cả giả lập thêm nút "Thu gọn" (BỘ LỌC vẫn trong màn, tiêu đề co còn 118px); cột Tháng tiếp nhận hiện đúng vị trí. Typecheck + build qua.
 
-**Việc còn dở:** (2) tấm xem nhanh bên phải cho mọi danh sách, (3) chi tiết chia tab — đang làm.
+**Việc còn dở:** (đã làm cùng v1.054).
 
 ## 2026-12-15 — Thiếu hàng: thêm tên linh kiện trên dòng (điện thoại)
 
