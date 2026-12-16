@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-16 — (chưa phát hành, trên v1.057): kéo SLA + bắt buộc giải trình tồn / quá SLA, ghi ngược về hệ gốc
+## 2026-12-16 — v1.058: kéo SLA + bắt buộc giải trình tồn / quá SLA, ghi ngược về hệ gốc
 
 **Yêu cầu nguyên văn:** "kéo toàn bộ SLA và cảnh báo giải trình tồn từ các hệ thống liên kết với app kho vận về, logic tương tự các hệ thống đó, yêu cầu nhân viên và các vai trò giải trình lý do tồn và quá sla" → chốt: "Ghi ngược về hệ gốc", "Có, làm API app Bảo hành", "Chặn thao tác tiếp", vai trò "Kho, Kế toán + SCVP, GS khu vực" → GS "Giữ trên app Đặt LK". Kế hoạch đã duyệt.
 
@@ -13,7 +13,9 @@
 
 **Kiểm thử (local khovan, dữ liệu SLA giả nạp thẳng `qua_han_goc` — 2 hệ gốc không chạy local cùng lúc):** danh sách đúng theo vai (Kho 2 · Kế toán 9 · SCVP 7 việc chờ), GS chỉ xem, Tồn CEO không giải trình được; Kế toán xác nhận phiếu quá 24h → 409 → giải trình → xác nhận được; giao diện: bấm Xác nhận → tấm giải trình tự mở → gửi → ticket "acknowledged" (thao tác tự chạy lại); SCVP giải trình việc của Kế toán → từ chối; app Bảo hành thiếu bằng chứng → báo lỗi; gửi hệ gốc khi chưa cấu hình kết nối → ghi Lịch sử "loi", không đổi trạng thái; 1440 + 390 không tràn, console sạch (trừ 409 cố ý); typecheck backend + frontend, build qua. **Chưa thử thật** chiều gửi sang 2 hệ gốc qua mạng (mới khớp theo hợp đồng + curl của 2 phiên hệ gốc).
 
-**Việc còn dở:** phát hành theo thứ tự app Bảo hành → app Đặt LK → khovan (chờ cho phép); sau phát hành kiểm lượt kéo đầu tiên + 1 giải trình thật mỗi hệ.
+**Lên bản thật 16/12/2026 ~22:30 giờ VN** (chủ hệ thống: "kiểm tra xem có key mới nào chưa đẩy lên etx87 ko, rồi commit và deoloy"): đối chiếu khoá — 36 khoá Cloudflare của khovan / suachua / linhkien đều đã có bản gốc `etx87-khoa`, tính năng không thêm khoá mới. Phát hành theo thứ tự: app Bảo hành **v1.240** (commit `1b324e0`, Worker `c0ebe6ac`, bản thật phục vụ "1.240") → app Đặt LK **v1.632** (commit `ca47bce`, Worker `c9b3b53c`, phục vụ "1.632") → khovan **v1.058** (tag `v1.058`, commit `e15fb74`, Worker `2aaac4b5`, migration `0011` lên D1 thật, production phục vụ đúng file build, `/health` = 1.058).
+
+**Việc còn dở:** lượt kéo SLA đầu tiên chạy ở mốc cron :00 / :30 kế tiếp — cần kiểm số dòng `qua_han_goc` theo hệ + 1 giải trình thật mỗi hệ (tra D1 thật cần chủ hệ thống cho phép).
 
 ---
 
