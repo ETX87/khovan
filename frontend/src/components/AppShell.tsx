@@ -13,6 +13,7 @@ import { apiGuiDi } from "../api/guiDi";
 import { apiThieuHang } from "../api/thieuHang";
 import InstallAppButton from "./InstallAppButton";
 import { DsTimNhanh, TIM_TOI_THIEU } from "./TimNhanh";
+import { GiaiTrinhToanCuc } from "./GiaiTrinh";
 import { ThongBaoTaiKhoan, NhacBatThongBao } from "./ThongBaoDay";
 
 // 14/12/2026: tài liệu hướng dẫn tĩnh /huong-dan/ (frontend/public/huong-dan) — mở đúng phần của vai trò đang đăng nhập
@@ -101,13 +102,14 @@ export default function AppShell() {
   const tongViec = (demCua("loi") ?? 0) + (demCua("cho_day") ?? 0) + (demCua("thieu_ma") ?? 0);
   const viecGui = demCua("cho_gui") ?? 0;
   const viecThieu = hasPermission(user, "thieu_hang:xu_ly") ? (demCua("th_cho_kho") ?? 0) + (demCua("th_nth") ?? 0) : 0;
+  const viecGt = demCua("gt_cho") ?? 0; // 16/12/2026: việc quá SLA chờ chính mình giải trình
   const uName = user?.name ?? user?.email ?? "—";
 
   const ctx = useMemo(() => ({ datTren: setTren, q, datQ: setQ, datDock, toast }), [q, datDock, toast]);
 
   const mucGoc = (n: NavItem) => {
     const Icon = I[n.icon];
-    const v = n.to === "/giao-nhan" ? tongViec : n.to === "/gui-di" ? viecGui : n.to === "/thieu-hang" ? viecThieu : 0;
+    const v = n.to === "/giao-nhan" ? tongViec : n.to === "/gui-di" ? viecGui : n.to === "/thieu-hang" ? viecThieu : n.to === "/giai-trinh" ? viecGt : 0;
     return (
       <Link key={n.to} to={n.children?.length ? (n.children.find((c) => coQuyen(c.quyen))?.to ?? n.to) : n.to} className={n === goc ? "on" : ""} title={n.label}>
         <Icon />{n.label}{v > 0 && <span className="bd">{so(v)}</span>}
@@ -124,7 +126,7 @@ export default function AppShell() {
             <b>{goc?.label ?? "Kho vận"}</b>
             <button className="ib" aria-label="Chuyển mục" onClick={() => setTam("luoi")}>
               <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5" /><rect x="14" y="4" width="6" height="6" rx="1.5" /><rect x="4" y="14" width="6" height="6" rx="1.5" /><rect x="14" y="14" width="6" height="6" rx="1.5" /></svg>
-              {tongViec + viecGui + viecThieu > 0 && <span className="bd">{tongViec + viecGui + viecThieu > 99 ? "99+" : tongViec + viecGui + viecThieu}</span>}
+              {tongViec + viecGui + viecThieu + viecGt > 0 && <span className="bd">{tongViec + viecGui + viecThieu + viecGt > 99 ? "99+" : tongViec + viecGui + viecThieu + viecGt}</span>}
             </button>
             <InstallAppButton kieu="nho" />
             <span className="av" role="button" onClick={() => setTam("taikhoan")}>{chuDau(uName)}</span>
@@ -233,6 +235,7 @@ export default function AppShell() {
         )}
         {/* 14/12/2026: nhắc bật thông báo đẩy 1 lần trên máy (vai trò có việc; Xem báo cáo không nhắc) */}
         {user?.roleName && user.roleName !== "viewer" && user.roleName !== "pending" && tam === null && <NhacBatThongBao toast={toast} />}
+        <GiaiTrinhToanCuc />
         <div className={`toast${toastTxt ? " show" : ""}`}>{toastTxt}</div>
       </div>
     </KhungCtx.Provider>

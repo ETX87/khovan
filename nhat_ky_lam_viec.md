@@ -4,6 +4,19 @@
 
 ---
 
+## 2026-12-16 — (chưa phát hành, trên v1.057): kéo SLA + bắt buộc giải trình tồn / quá SLA, ghi ngược về hệ gốc
+
+**Yêu cầu nguyên văn:** "kéo toàn bộ SLA và cảnh báo giải trình tồn từ các hệ thống liên kết với app kho vận về, logic tương tự các hệ thống đó, yêu cầu nhân viên và các vai trò giải trình lý do tồn và quá sla" → chốt: "Ghi ngược về hệ gốc", "Có, làm API app Bảo hành", "Chặn thao tác tiếp", vai trò "Kho, Kế toán + SCVP, GS khu vực" → GS "Giữ trên app Đặt LK". Kế hoạch đã duyệt.
+
+**Đã làm (khovan):** migration `0011_giai_trinh.sql` (`qua_han_goc` thêm hệ / trạng thái giải trình…, bảng `giai_trinh_kv`); `lib/quaHanGoc.ts` kéo thêm app Bảo hành `GET /sla/dang-mo` (TR- dùng SLA bước 10 thay mốc tạm 8h); `lib/giaiTrinh.ts` + `routes/giai-trinh.ts` (danh sách, lý do, giải trình 1 / hàng loạt, ảnh bằng chứng lên Drive, lịch sử); chặn 409 `CAN_GIAI_TRINH` ở xác nhận Kế toán / SCVP, thao tác gửi TR- / phiếu xuất, thao tác TLK / THB; số đếm `gt_cho`, `gt_ton_ceo`. Frontend: menu **Giải trình** (Chờ tôi giải trình · Chờ giải trình · Tồn CEO · Đã giải trình — còn tồn · Lịch sử · Tất cả), tấm giải trình dùng chung, `request()` gặp 409 tự mở tấm rồi gửi lại thao tác, dải "Quá SLA" trên chi tiết Giao nhận / Gửi đi / Thiếu hàng / Đơn hàng, thẻ Tổng quan; hướng dẫn `/huong-dan/#giaitrinh`.
+**2 hệ gốc (phiên riêng, đã commit + đẩy etx87, chưa phát hành):** app Bảo hành `80c1c46` (`GET /sla/dang-mo`, `POST /giai-trinh`); app Đặt LK `d6ff9e6` (`dang-mo` thêm cột giải trình, `GET /vi-pham/ly-do`, `POST /vi-pham/:id/giai-trinh`).
+
+**Kiểm thử (local khovan, dữ liệu SLA giả nạp thẳng `qua_han_goc` — 2 hệ gốc không chạy local cùng lúc):** danh sách đúng theo vai (Kho 2 · Kế toán 9 · SCVP 7 việc chờ), GS chỉ xem, Tồn CEO không giải trình được; Kế toán xác nhận phiếu quá 24h → 409 → giải trình → xác nhận được; giao diện: bấm Xác nhận → tấm giải trình tự mở → gửi → ticket "acknowledged" (thao tác tự chạy lại); SCVP giải trình việc của Kế toán → từ chối; app Bảo hành thiếu bằng chứng → báo lỗi; gửi hệ gốc khi chưa cấu hình kết nối → ghi Lịch sử "loi", không đổi trạng thái; 1440 + 390 không tràn, console sạch (trừ 409 cố ý); typecheck backend + frontend, build qua. **Chưa thử thật** chiều gửi sang 2 hệ gốc qua mạng (mới khớp theo hợp đồng + curl của 2 phiên hệ gốc).
+
+**Việc còn dở:** phát hành theo thứ tự app Bảo hành → app Đặt LK → khovan (chờ cho phép); sau phát hành kiểm lượt kéo đầu tiên + 1 giải trình thật mỗi hệ.
+
+---
+
 ## 2026-12-16 — v1.057: THB có SLA + nhãn "Mua hàng đã lên EO"
 
 **Yêu cầu nguyên văn:** "Thêm SLA cho THB bên app Đặt LK" (chốt "Dùng chung bước TLK", "Dừng khi lên EO").

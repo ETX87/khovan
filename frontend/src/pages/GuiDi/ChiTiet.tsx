@@ -9,6 +9,7 @@ import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { tenGon } from "../../lib/tenGon";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
+import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 const TEN_HD: Record<string, string> = {
@@ -139,6 +140,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
 
   return (
     <div className="gd-p">
+      <DaiGiaiTrinh ma={[d.order_code, d.export_slip_code].filter(Boolean).join(",")} />
       <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ""}`}>{ttL}</span>
           {d.trang_thai === "cho_gui" && (tr ? gioCho(d) > sla : !!d.qua_han) && <span className="badge b-err" title={tr ? `Chờ gửi quá ${sla} giờ` : "App Đặt LK đã ghi quá hạn SLA bước Kho xuất hàng"}>Quá hạn</span>}

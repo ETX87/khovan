@@ -40,6 +40,7 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | `/shipments` | Đơn hàng | Bảng Excel 1.000 đơn mới nhất (lọc chọn nhiều / sắp xếp trên tiêu đề: Trạng thái, Khu vực mặc định miền tài khoản…); ô tìm thanh trên lọc bảng, Enter = tìm trên máy chủ (đơn cũ hơn); `?status=` (link cũ, từ Báo cáo) mở sẵn lọc Trạng thái |
 | `/shipments/receive` | (bỏ 14/12/2026) | Chuyển thẳng sang `/giao-nhan/nhan-hang` |
 | `/shipments/:id` | Chi tiết đơn | Luồng ngang (đơn nhận: Nhận thông tin → Kho nhận → Bàn giao; đơn Kho gửi đi TR- / họ PXK: Nhận thông tin → Đóng gói → Gửi đi → Kết thúc) + "▾ Xem chi tiết" (hàng hoá, ticket, ảnh, lịch sử); thẻ Thông tin đơn + Người nhận & bàn giao; thanh việc: Xác nhận đã nhận / Gửi hàng / Ghi nhận ticket / Mở trên hệ gốc / Tạo ticket (1 nút chính) + Tải ảnh, Đóng gói, Kết thúc không gửi, Kho xác nhận hộ (⋯); form mã vận đơn / ghi chú / tạo ticket mở trong tấm trượt |
+| `/giai-trinh` | Giải trình quá SLA | Việc quá SLA kéo từ app Đặt LK + app Bảo hành + Kế toán / SCVP > 24h; giải trình (ghi ngược hệ gốc), hàng loạt, lịch sử — mục 4.10 |
 | `/reports` | Báo cáo | Chọn tháng trên thanh trên (điện thoại: hàng viên thuốc); thẻ số gọn (bấm → Đơn hàng lọc trạng thái); biểu đồ thanh có số theo trạng thái; bảng Excel theo phòng ban / người gửi / đối tác / loại hàng |
 | `/settings/*` | Cài đặt (admin) | Phòng ban, Hệ thống liên quan, Đối tác, Người gửi, Nhãn hàng, Người dùng, Google Drive — mọi danh sách là bảng Excel; bấm 1 dòng = tấm trượt thao tác (bật / tắt, xoá, cấp lại API key, đổi vai trò / miền); tick nhiều dòng = làm hàng loạt ở thanh việc; "+ Thêm…" ở thanh việc |
 | `/huong-dan/` | Hướng dẫn sử dụng | Trang HTML tĩnh (không cần đăng nhập, không chứa dữ liệu thật): từng bước có ảnh theo vai trò Kho / Điều vận, Kế toán, KTV SCVP, Quản trị, Báo cáo + phần dùng chung; mỗi tính năng trình bày 5W1H. Nguồn `frontend/public/huong-dan/`. Mở từ nút **Hướng dẫn** ở cột icon, tấm Tài khoản, màn Đăng nhập (tự nhảy tới phần của vai trò) |
@@ -104,6 +105,15 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Giao nhận, Gửi đi, Thiếu hàng: mục Tra cứu chia Đang tồn / Tồn quá hạn / Đã xong / Bị từ chối – Tiêu huỷ (Giao nhận) hoặc Đã huỷ (Gửi đi, Thiếu hàng) / Tất cả; số đếm cạnh Đang tồn, Tồn quá hạn.
 - "Quá hạn" lấy theo SLA của hệ gốc (app Đặt LK); bước không có SLA hệ gốc dùng mốc khovan (Kế toán / SCVP 24h, phiếu trả BH 8h). Bảng có cột "Quá hạn SLA"; luồng mốc chi tiết tô vàng mốc quá hạn, không ghi chữ dưới mốc.
 - Bộ lọc / sắp xếp / khoảng ngày người dùng đang chọn được giữ khi mở chi tiết rồi quay lại (trong phiên trình duyệt).
+
+### 4.10 Giải trình tồn / quá SLA (chốt 16/12/2026)
+
+- SLA lấy nguyên của hệ gốc (app Đặt LK: vi phạm `sla_buoc`; app Bảo hành: SLA từng bước, giờ làm việc); bước riêng của khovan (Kế toán / SCVP) = 24h.
+- Ai giải trình: **Kho** (Kho tiếp nhận thiếu hàng, Kho xuất hàng, Kho xác nhận trả hàng; bước 2 / 10 / 11B app Bảo hành), **Kế toán**, **SCVP**; GS giải trình trên app Đặt LK (khovan chỉ hiện trạng thái).
+- Màn `/giai-trinh`: Chờ tôi giải trình (số đỏ) · Chờ giải trình · Tồn CEO · Đã giải trình — còn tồn · Lịch sử · Tất cả; bảng Excel, tick nhiều việc cùng hệ → giải trình hàng loạt. Màn chi tiết Giao nhận / Gửi đi / Thiếu hàng / Đơn hàng hiện dải "Quá SLA" + nút Giải trình.
+- Bắt buộc: lý do, lỗi thuộc về, nội dung ≥ 5 ký tự; app Bảo hành bắt buộc bằng chứng (chữ hoặc ảnh) khi không phải "Lỗi của tôi"; ảnh ≤ 5.
+- Quá SLA chưa giải trình → thao tác tiếp của vai trò đó bị chặn, tấm giải trình tự mở; giải trình xong thao tác tự chạy lại.
+- Giải trình ghi ngược về hệ gốc (báo cáo vi phạm / Tồn CEO bên đó vẫn là 1 nguồn).
 
 ### 4.7 Thông báo đẩy theo vai trò (chốt 14/12/2026)
 - Mỗi người tự bật trên từng máy ở tấm **Tài khoản** (Bật thông báo / Gửi thử / Tắt trên máy này); sau đăng nhập nhắc 1 lần nếu máy chưa bật ("Để sau" = không nhắc lại trên máy đó). Vai trò Xem báo cáo không được nhắc.

@@ -78,6 +78,8 @@ export type SuaPhieu = Partial<{
 export type CanhBao = {
   /** 16/12/2026: nhánh "Tất cả phiếu" — đang tồn, tồn quá hạn SLA */
   ton?: number; ton_qua_han?: number;
+  /** 16/12/2026: việc quá SLA chờ chính người dùng giải trình + Tồn CEO (cùng nguồn GET /api/giai-trinh) */
+  gt_cho?: number; gt_ton_ceo?: number;
   thieu_ma: number; cho_day: number; loi: number; cho_ke_toan: number; cho_scvp: number; cho_qua_24h: number; hom_nay: number;
   /** 15/12/2026: GS khu vực — đang chờ, chờ quá 8 giờ (giờ thực; SLA chính thức 8h làm việc tính bên app Đặt LK), chưa đẩy được */
   cho_gs?: number; cho_gs_qua_8h?: number; gs_chua_day?: number;

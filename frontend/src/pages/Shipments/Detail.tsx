@@ -19,6 +19,7 @@ import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
 import { BADGE_DON } from "./List";
 import { gioVN } from "../GiaoNhan/DanhSach";
+import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 const EVENT_LABEL: Record<string, string> = {
   created: "Tiếp nhận thông tin đơn hàng",
@@ -361,6 +362,7 @@ export default function ShipmentDetail({ id: idProp }: { id?: string } = {}) {
 
   return (
     <div className="gd-p">
+      <DaiGiaiTrinh ma={[shipment.order_code, shipment.export_slip_code].filter(Boolean).join(",")} />
       {error && <div className="note" style={{ marginBottom: 12, background: "var(--coral-100,#ffe7e5)", color: "var(--coral-600,#d70015)" }}>{error}</div>}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleUpload(f); }} />
 

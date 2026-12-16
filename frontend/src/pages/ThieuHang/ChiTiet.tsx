@@ -8,6 +8,7 @@ import { LuongMoc, TheHop, type MocLuong } from "../../gd/Khoi";
 import { ThanhViec, type ViecPhu } from "../../components/ThanhViec";
 import { MaCopy, NutCopy } from "../../components/MaCopy";
 import { MIEN } from "../../api/guiDi";
+import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 /** 1 thao tác bước Kho: gửi trạng thái nào, cần ô nào. */
@@ -114,6 +115,7 @@ export default function ChiTiet({ khoa }: { khoa?: string } = {}) {
   const f = form ? TAC[form] : null;
   return (
     <div className="gd-p">
+      <DaiGiaiTrinh ma={ma} />
       {q.data.nguon === "ban_sao" && <div className="note" style={{ marginBottom: 10 }}>⚠ Không lấy được bản mới nhất từ app Đặt LK ({q.data.loi}) — đang hiện bản sao trên khovan, chưa thao tác được.</div>}
       <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>

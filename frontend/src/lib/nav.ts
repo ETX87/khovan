@@ -58,6 +58,19 @@ export const NAV: NavItem[] = [
       { to: "/thieu-hang", label: "Tất cả", icon: "list" },
     ],
   },
+  {
+    // 16/12/2026: giải trình tồn / quá SLA — kéo từ app Đặt LK + app Bảo hành, ghi ngược; Kế toán / SCVP > 24h lưu khovan. dem = /giao-nhan/canh-bao (gt_cho, gt_ton_ceo).
+    to: "/giai-trinh", label: "Giải trình", icon: "edit",
+    quyen: ["giao_nhan:nhan", "shipments:handover", "thieu_hang:xu_ly", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"],
+    children: [
+      { to: "/giai-trinh?loc=cho_toi", label: "Chờ tôi giải trình", icon: "edit", dem: "gt_cho", mau: "red", nhom: "Việc của tôi" },
+      { to: "/giai-trinh?loc=cho", label: "Chờ giải trình", icon: "clock", nhom: "Theo dõi" },
+      { to: "/giai-trinh?loc=ton_ceo", label: "Tồn CEO", icon: "bell", dem: "gt_ton_ceo", mau: "red" },
+      { to: "/giai-trinh?loc=da", label: "Đã giải trình — còn tồn", icon: "check" },
+      { to: "/giai-trinh?loc=lich_su", label: "Lịch sử giải trình", icon: "list", nhom: "Tra cứu" },
+      { to: "/giai-trinh", label: "Tất cả", icon: "list" },
+    ],
+  },
   { to: "/shipments", label: "Đơn hàng", icon: "file", quyen: ["shipments:read"] },
   { to: "/reports", label: "Báo cáo", icon: "trend", quyen: ["reports:view"] },
   {

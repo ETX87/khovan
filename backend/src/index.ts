@@ -29,6 +29,7 @@ import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
 import { cronGs } from "./lib/gsKhuVuc";
+import giaiTrinh from "./routes/giai-trinh";
 import { raSoatDem } from "./lib/raSoatDem";
 
 const app = new Hono<AppEnv>();
@@ -60,6 +61,7 @@ app.route("/api/gui-di", guiDi); // GĐ2 Kho gửi hàng đi (10/12/2026)
 app.route("/api/push", push); // thông báo đẩy theo vai trò (14/12/2026)
 app.route("/api/thieu-hang", thieuHangRoutes); // màn Thiếu hàng (Đợt 3, 14/12/2026)
 app.route("/api/tim-nhanh", timNhanh); // tìm nhanh toàn hệ thống — ô tìm thanh trên (14/12/2026)
+app.route("/api/giai-trinh", giaiTrinh); // giải trình tồn / quá SLA — kéo từ hệ gốc, ghi ngược (16/12/2026)
 
 // Public integration APIs (API key)
 app.route("/api/v1/inbound", inbound);       // mục 3: hệ thống ngoài gửi đơn vào

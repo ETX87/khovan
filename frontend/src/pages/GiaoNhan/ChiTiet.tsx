@@ -13,6 +13,7 @@ import { gioVN } from "./DanhSach";
 import { MaCopy, MaHeGoc, NutCopy } from "../../components/MaCopy";
 import { TamSuaPhieu } from "./SuaPhieu";
 import { docMaYc } from "../../components/TheMaYeuCau";
+import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
@@ -126,6 +127,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
 
   return (
     <div className="gd-p">
+      <DaiGiaiTrinh shipmentId={id} />
       <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge b-${ttC === "ok" ? "ok" : ttC === "red" ? "err" : "warn"}`}>{ttL}</span></div>
         <LuongMoc ds={moc} />

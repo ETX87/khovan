@@ -4,10 +4,11 @@ import { nanoid } from "nanoid";
 import type { AppEnv, LienKetRow, ShipmentRow } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { dsThungDangGui, dsTraChoKho, lyDoChamLinhKien, traMaYeuCau } from "../lib/heGoc";
-import { dayLienKet, sinhMaPhieu } from "../lib/giaoNhan";
+import { dayLienKet, sinhMaPhieu, MOC_DUNG_THAT } from "../lib/giaoNhan";
 import { taiFileDrive } from "../lib/google";
 import { DEPT_GS, dayYeuCauGs, dsKhuVucGs, huyYeuCauGs } from "../lib/gsKhuVuc";
 import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
+import { dsViec, loiChan, viecChan } from "../lib/giaiTrinh";
 import { SQL_GS_QUA_HAN } from "../lib/quaHanGoc";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
@@ -19,7 +20,7 @@ import { SQL_GS_QUA_HAN } from "../lib/quaHanGoc";
 //   tieu_huy         → chỉ ghi nhận, bắt buộc ảnh + lý do, không duyệt   (chốt Q7)
 //   gs_khu_vuc       → GS khu vực xác nhận trên app Đặt LK, SLA 8h làm việc (15/12/2026, lib/gsKhuVuc.ts)
 // Ngày khovan bắt đầu dùng thật cho Giao nhận (07/12/2026 00:00 giờ VN) — phiếu AppSheet từ mốc này tính vào số việc (Tổng quan, menu).
-export const MOC_DUNG_THAT = "2026-12-06T17:00:00.000Z";
+export { MOC_DUNG_THAT }; // 16/12/2026: chuyển sang lib/giaoNhan.ts (lib/giaiTrinh.ts dùng chung)
 const giaoNhan = new Hono<AppEnv>();
 giaoNhan.use("*", requireAuth);
 
@@ -335,6 +336,9 @@ giaoNhan.post("/:id/xac-nhan", async (c) => {
   if (b.ket_qua === "xac_nhan" && s.phuong_an === "ke_toan_nhap_kho" && !b.ma_xac_nhan?.trim()) {
     return c.json({ error: "Nhập mã phiếu nhập kho (PNK…) hoặc mã PO (3TDO-…)" }, 422);
   }
+  // 16/12/2026: quá SLA 24h mà chưa giải trình → giải trình trước (lib/giaiTrinh.ts)
+  const chan = await viecChan(c.env, user, { shipmentId: id, buoc: [s.phuong_an === "scvp" ? "scvp_xac_nhan" : "kt_xac_nhan"] });
+  if (chan) return c.json(loiChan(chan), 409);
   const now = new Date().toISOString();
   const r = await c.env.DB.prepare(
     `UPDATE handover_tickets SET response_status = ?, ma_xac_nhan = ?, response_note = ?, responded_at = ?, responded_by = ?, responded_by_user_id = ?, updated_at = ?
@@ -435,7 +439,10 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
     "SELECT code, name, last_outbound_ok_at, last_outbound_err, last_outbound_err_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_outbound_ok_at: string | null; last_outbound_err: string | null; last_outbound_err_at: string | null }>();
   const ketNoiLoi = ketNoi.results.filter((k) => k.last_outbound_err_at && (!k.last_outbound_ok_at || k.last_outbound_err_at > k.last_outbound_ok_at));
-  return c.json({ ...row, dang_ve: (row?.dang_ve_bh ?? 0) + (row?.dang_ve_tra ?? 0), moc_hom_nay: homNay, moc_dung_that: MOC_DUNG_THAT, ket_noi_loi: ketNoiLoi });
+  // 16/12/2026: số việc giải trình quá SLA của chính người dùng (menu "Giải trình" + Tổng quan) — cùng nguồn với GET /api/giai-trinh
+  const gt = await dsViec(c.env, c.get("user"), { chiCuaToi: true }).catch(() => []);
+  return c.json({ ...row, dang_ve: (row?.dang_ve_bh ?? 0) + (row?.dang_ve_tra ?? 0), moc_hom_nay: homNay, moc_dung_that: MOC_DUNG_THAT, ket_noi_loi: ketNoiLoi,
+    gt_cho: gt.filter((v) => v.trang_thai === "cho" && v.duoc_gt).length, gt_ton_ceo: gt.filter((v) => v.trang_thai === "ton_ceo").length });
 });
 
 // ---- Sửa phiếu trong 48 giờ (15/12/2026 — chủ hệ thống: "Cho phép kho sửa lại thông tin trong vòng 48 sau khi nhập";

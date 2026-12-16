@@ -87,7 +87,7 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
 <div class="top"><div class="in">
   <img src="/icons/icon-192.png" alt=""><b>Hướng dẫn Kho vận 3T</b>
   <nav aria-label="Mục lục nhanh">
-    <a href="#chung">Dùng chung</a><a href="#kho">Kho</a><a href="#ketoan">Kế toán</a><a href="#scvp">KTV SCVP</a><a href="#admin">Quản trị</a><a href="#baocao">Báo cáo</a><a href="#hoi">Hỏi đáp</a>
+    <a href="#chung">Dùng chung</a><a href="#kho">Kho</a><a href="#ketoan">Kế toán</a><a href="#scvp">KTV SCVP</a><a href="#admin">Quản trị</a><a href="#giaitrinh">Giải trình</a><a href="#baocao">Báo cáo</a><a href="#hoi">Hỏi đáp</a>
   </nav>
 </div></div>
 
@@ -511,6 +511,39 @@ footer{color:var(--ink4);font-size:12.5px;text-align:center;margin-top:50px}
   </div>
   <figure><a href="img/a07-drive.jpg" target="_blank" rel="noopener" title="Mở ảnh cỡ lớn"><img src="img/a07-drive.jpg" alt="Google Drive" loading="lazy"></a><figcaption><span class="so">1</span> Trạng thái. <span class="so">2</span> Kết nối.</figcaption></figure>
   <div class="note">Báo "Google không trả về refresh token" → vào myaccount.google.com/permissions thu hồi quyền của ứng dụng rồi kết nối lại.</div>
+</div>
+
+<!-- ============================ GIẢI TRÌNH ============================ -->
+<h2 id="giaitrinh"><span class="ic c-kt" style="background:linear-gradient(135deg,#ff7b73,#ff3b30)">⏱</span>Giải trình tồn / quá SLA (Kho · Kế toán · SCVP)</h2>
+<div class="card">
+  <div class="luong">
+    <div class="m"><i>1</i><span>Hệ gốc tính SLA<small>app Đặt LK · app Bảo hành · khovan 24h</small></span></div>
+    <div class="m"><i>2</i><span>khovan kéo về<small>mỗi 30 phút</small></span></div>
+    <div class="m"><i>3</i><span>Quá SLA → "Chờ tôi giải trình"<small>số đỏ trên menu</small></span></div>
+    <div class="m"><i>4</i><span>Giải trình<small>ghi ngược về hệ gốc</small></span></div>
+    <div class="m"><i>5</i><span>Thao tác tiếp được</span></div>
+  </div>
+  <div class="w5">
+    <div><b>Who</b> Kho (thùng về kho, gửi trả TR-, xuất phiếu xuất, thiếu hàng, xác nhận trả hàng), Kế toán, KTV SCVP. GS khu vực giải trình trên app Đặt LK — khovan chỉ hiện trạng thái.</div>
+    <div><b>When</b> Khi việc của bạn đã quá SLA của bước đó (giờ làm việc theo hệ gốc; Kế toán / SCVP: 24 giờ). Việc app Đặt LK có hạn giải trình — quá hạn thành <b>Tồn CEO</b>, không giải trình được nữa.</div>
+    <div><b>Where</b> Cột icon › <b>Giải trình</b> › Chờ tôi giải trình; hoặc dải đỏ "Quá SLA" trên màn chi tiết phiếu; hoặc tấm tự mở khi bấm thao tác.</div>
+    <div><b>What</b> Nhập lý do (danh mục của đúng hệ gốc), lỗi thuộc về ai, nội dung, bằng chứng (chữ / ảnh). Giải trình được gửi thẳng về app Đặt LK / app Bảo hành — bên đó thấy ngay, không phải nhập lại.</div>
+    <div><b>Why</b> Mọi ca tồn / chậm phải có lý do để quản lý xử lý gốc rễ; ca không giải trình sẽ bị tính vi phạm / Tồn CEO.</div>
+    <div><b>How</b> Các bước bên dưới.</div>
+  </div>
+  <ol class="buoc">
+    <li><b>Mở "Chờ tôi giải trình"</b><p>Danh sách việc quá SLA của vai trò bạn: mã (⧉ sao chép, ↗ mở trên hệ gốc), bước, hệ, quá bao lâu, hạn SLA, hạn giải trình. Tick nhiều việc <b>cùng hệ</b> → <span class="nut chinh">Giải trình (n)</span> ở thanh việc để giải trình hàng loạt.</p>
+      <figure><a href="img/gt01-danh-sach.jpg" target="_blank" rel="noopener"><img src="img/gt01-danh-sach.jpg" alt="Danh sách giải trình" loading="lazy"></a><figcaption>Menu Giải trình: Chờ tôi giải trình · Chờ giải trình · Tồn CEO · Đã giải trình · Lịch sử.</figcaption></figure></li>
+    <li><b>Điền tấm giải trình</b><p>Chọn lý do, lỗi thuộc về (app Đặt LK: nội bộ / đối tác; app Bảo hành và khovan thêm "của tôi", "khác"), nội dung ≥ 5 ký tự, thêm ảnh bằng chứng nếu có (≤ 5). App Bảo hành <b>bắt buộc bằng chứng</b> khi không phải "Lỗi của tôi". Bấm <span class="nut chinh">Gửi giải trình</span>.</p>
+      <figure><a href="img/gt02-tam-giai-trinh.jpg" target="_blank" rel="noopener"><img src="img/gt02-tam-giai-trinh.jpg" alt="Tấm giải trình" loading="lazy"></a><figcaption>Tấm giải trình tự mở khi Kế toán bấm Xác nhận một phiếu đã quá 24 giờ.</figcaption></figure></li>
+    <li><b>Thao tác bị chặn khi chưa giải trình</b><p>Bấm Xác nhận / Gửi hàng / Đóng gói / thao tác thiếu hàng trên việc đã quá SLA mà chưa giải trình → tấm giải trình tự mở. Gửi xong, thao tác bạn vừa bấm <b>tự chạy lại</b>.</p>
+      <figure><a href="img/gt03-dai-chi-tiet.jpg" target="_blank" rel="noopener"><img src="img/gt03-dai-chi-tiet.jpg" alt="Dải quá SLA trên chi tiết" loading="lazy"></a><figcaption>Dải đỏ "Quá SLA" trên màn chi tiết + nút Giải trình.</figcaption></figure></li>
+  </ol>
+  <table class="bang"><thead><tr><th>Báo lỗi</th><th>Cách xử lý</th></tr></thead><tbody>
+    <tr><td>Đã quá hạn giải trình (Tồn CEO)</td><td>App Đặt LK đã chốt ca này — báo quản lý; khovan không chặn thao tác với ca Tồn CEO.</td></tr>
+    <tr><td>Chưa cấu hình / không kết nối được hệ gốc</td><td>Giải trình chưa ghi được (vẫn lưu ở Lịch sử với kết quả lỗi) — báo Quản trị viên kiểm tra Cài đặt › Kết nối hệ thống rồi giải trình lại.</td></tr>
+    <tr><td>Chỉ giải trình hàng loạt các việc cùng 1 hệ</td><td>Lọc cột "Hệ" rồi tick lại.</td></tr>
+  </tbody></table>
 </div>
 
 <!-- ============================ BÁO CÁO ============================ -->

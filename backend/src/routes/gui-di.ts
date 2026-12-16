@@ -7,7 +7,7 @@ import { sqlMien } from "../lib/mien";
 import { mocMoLai } from "../lib/moLai";
 import { goiHeGoc } from "../lib/heGoc";
 import { ghiCoIn } from "../lib/coIn";
-import { SQL_PXK_QUA_HAN } from "../lib/quaHanGoc";
+import { SQL_PXK_QUA_HAN, SQL_TR_QUA_HAN } from "../lib/quaHanGoc";
 
 // GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
 //   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
@@ -39,9 +39,12 @@ export const TRANG_THAI_GUI = `CASE
   ELSE 'khac' END`;
 // 16/12/2026 (menu "Tất cả" chia nhánh — quá hạn theo SLA hệ gốc): đơn CHỜ GỬI đã quá hạn
 //   phiếu xuất app Đặt LK (PXK/PMH/PCN/PTL) → app Đặt LK đã ghi vi phạm bước kho_xuat (qua_han_goc)
-//   phiếu TR- app Bảo hành → app Bảo hành chưa có API SLA → giữ mốc SLA_GUI_GIO (8h) tính từ lúc hệ gốc báo
+//   phiếu TR- app Bảo hành → 16/12/2026: SLA bước 10 "Kho đóng gói & gửi trả" của app Bảo hành (giờ làm việc, kéo về qua_han_goc he = suachua);
+//     khi chưa kéo được lần nào từ app Bảo hành (bảng chưa có dòng suachua) → giữ mốc tạm SLA_GUI_GIO (8h) tính từ lúc hệ gốc báo
 export const sqlQuaHanGui = () => `(s.box_status = 'pending' AND (
-  (s.order_code LIKE 'TR-%' AND s.info_received_at < '${new Date(Date.now() - SLA_GUI_GIO * 3600_000).toISOString()}')
+  (s.order_code LIKE 'TR-%' AND (
+    (EXISTS (SELECT 1 FROM qua_han_goc qb WHERE qb.he = 'suachua') AND ${SQL_TR_QUA_HAN})
+    OR (NOT EXISTS (SELECT 1 FROM qua_han_goc qb WHERE qb.he = 'suachua') AND s.info_received_at < '${new Date(Date.now() - SLA_GUI_GIO * 3600_000).toISOString()}')))
   OR (s.order_code NOT LIKE 'TR-%' AND ${SQL_PXK_QUA_HAN})))`;
 const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
   s.info_received_at, s.updated_at, s.mien, es.name AS he_goc, es.code AS he_goc_code,

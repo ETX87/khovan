@@ -4,6 +4,7 @@ import type { AppEnv } from "../types";
 import { requireAuth, requirePermission } from "../lib/auth-middleware";
 import { sqlMien } from "../lib/mien";
 import { goiHeGoc } from "../lib/heGoc";
+import { loiChan, viecChan } from "../lib/giaiTrinh";
 import { luuBanTin, keoDoiChieu, ketQuaKeoGanNhat, type BanTin } from "../lib/thieuHang";
 
 // MÀN THIẾU HÀNG (14/12/2026, KE_HOACH_THONG_BAO_THIEU_HANG.md K3–K7 — Đợt 3). Ticket thiếu LK (TLK) + thiếu hàng bảo hành (THB) của app Đặt LK.
@@ -106,6 +107,11 @@ thieuHang.post("/:loai/:ma/thao-tac", requirePermission("thieu_hang:xu_ly"), asy
   const user = c.get("user");
   const d = b.data;
   if (loai === "NTH" ? !d.hanh_dong : !d.trang_thai) return c.json({ error: "Thiếu thao tác" }, 422);
+  // 16/12/2026: ticket đã quá SLA bước "Kho tiếp nhận thiếu hàng" (app Đặt LK) mà Kho chưa giải trình → giải trình trước
+  if (loai !== "NTH") {
+    const chan = await viecChan(c.env, user, { ma: [ma], buoc: ["kho_thieu"] });
+    if (chan) return c.json(loiChan(chan), 409);
+  }
   const r = loai === "NTH"
     ? await goiHeGoc(c.env, "linhkien", "POST", `/nhan-thieu/${encodeURIComponent(ma)}/kho`, {
         hanh_dong: d.hanh_dong, ghi_chu: d.ghi_chu, phuong_an: d.phuong_an, dong: d.dong, actor_email: user.email })

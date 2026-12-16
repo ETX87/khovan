@@ -7,6 +7,7 @@ import { enqueueWebhooksForEvent, enqueueTicketWebhook } from "../lib/webhooks";
 import { uploadFileToDrive, ensureDriveFolder } from "../lib/google";
 import { orderPrefixOf, isPxkPrefix } from "../lib/orderPrefix";
 import { notifyReceivedIfExternal, parseLoaiDon } from "../lib/receiveCallback";
+import { loiChan, viecChan } from "../lib/giaiTrinh";
 import { callPartnerAction } from "../lib/partnerActions";
 
 const shipments = new Hono<AppEnv>();
@@ -415,6 +416,9 @@ shipments.post("/:id/external-action", requirePermission("shipments:handover"), 
   const isPxk = isPxkPrefix(prefix);
 
   if (!isTra && !isPxk) return c.json({ error: "Hành động không áp dụng cho đơn này" }, 400);
+  // 16/12/2026: đơn đã quá SLA bước Kho gửi (app Bảo hành bước 10 / app Đặt LK kho_xuat) mà chưa giải trình → giải trình trước
+  const chan = await viecChan(c.env, user, { ma: [shipment.order_code, shipment.export_slip_code ?? ""].filter(Boolean), buoc: ["tra_da_duyet_ke_toan", "kho_xuat"] });
+  if (chan) return c.json(loiChan(chan), 409);
 
   let result: Awaited<ReturnType<typeof callPartnerAction>>;
   if (body.action === "dong_goi") {

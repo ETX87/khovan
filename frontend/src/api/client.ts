@@ -160,13 +160,20 @@ export type AdminUser = {
 
 class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  data?: Record<string, unknown>;
+  constructor(message: string, status: number, data?: Record<string, unknown>) {
     super(message);
     this.status = status;
+    this.data = data;
   }
 }
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+// 16/12/2026 — giải trình quá SLA: backend trả 409 { ma_loi: "CAN_GIAI_TRINH", viec } khi thao tác trên việc quá SLA chưa giải trình.
+// components/GiaiTrinh.tsx (GiaiTrinhToanCuc, gắn trong AppShell) đăng ký bộ xử lý: mở tấm giải trình, giải trình xong → request tự gửi lại 1 lần.
+let xuLyGiaiTrinh: ((viec: unknown) => Promise<boolean>) | null = null;
+export const datXuLyGiaiTrinh = (f: typeof xuLyGiaiTrinh) => { xuLyGiaiTrinh = f; };
+
+export async function request<T>(path: string, options: RequestInit = {}, daThuLai = false): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -180,13 +187,17 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
 
   if (!res.ok) {
     let message = `Lỗi ${res.status}`;
+    let data: Record<string, unknown> | undefined;
     try {
-      const data = await res.json();
-      message = data.error ?? message;
+      data = await res.json();
+      message = (data?.error as string) ?? message;
     } catch {
       // ignore
     }
-    throw new ApiError(message, res.status);
+    if (res.status === 409 && data?.ma_loi === "CAN_GIAI_TRINH" && xuLyGiaiTrinh && !daThuLai) {
+      if (await xuLyGiaiTrinh(data.viec)) return request<T>(path, options, true);
+    }
+    throw new ApiError(message, res.status, data);
   }
   if (res.status === 204) return undefined as T;
   return res.json();

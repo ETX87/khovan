@@ -1,6 +1,9 @@
 import { nanoid } from "nanoid";
 import type { Env, LienKetRow } from "../types";
 import { khoXacNhanTra, tiepNhanThung, trangThaiThung, type KetQuaGoi } from "./heGoc";
+
+/** Ngày khovan dùng thật (phiếu AppSheet từ ngày này tính vào số việc / tồn quá hạn). */
+export const MOC_DUNG_THAT = "2026-12-06T17:00:00.000Z";
 import { baoNguoiNhanPhieu } from "./thongBao";
 
 // Logic dùng chung của "Giao nhận tại kho" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1): đẩy từng liên kết sang hệ gốc,

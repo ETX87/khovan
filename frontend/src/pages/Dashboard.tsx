@@ -41,6 +41,7 @@ export default function Dashboard() {
           <Kpi l="Chờ Kế toán" v={d?.cho_ke_toan ?? "…"} cls={d?.cho_ke_toan ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_ke_toan")} />
           <Kpi l="Chờ SCVP" v={d?.cho_scvp ?? "…"} cls={d?.cho_scvp ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_scvp")} />
           <Kpi l="Chờ GS khu vực" v={d?.cho_gs ?? "…"} s={d?.cho_gs_qua_8h ? `Quá 8 giờ: ${d.cho_gs_qua_8h}` : "Xác nhận trên app Đặt LK"} cls={d?.cho_gs_qua_8h ? "red" : d?.cho_gs ? "cam" : ""} onClick={() => nav("/giao-nhan?loc=cho_gs")} />
+          {(d?.gt_cho || d?.gt_ton_ceo) ? <Kpi l="Chờ tôi giải trình quá SLA" v={d?.gt_cho ?? 0} s={d?.gt_ton_ceo ? `Tồn CEO: ${d.gt_ton_ceo}` : "Kho / Kế toán / SCVP"} cls="red" onClick={() => nav("/giai-trinh?loc=cho_toi")} /> : null}
           <Kpi l="Chờ xác nhận > 24h" v={d?.cho_qua_24h ?? "…"} cls={d?.cho_qua_24h ? "red" : ""} onClick={() => nav("/giao-nhan?loc=cho_qua_24h")} />
           {xemThieu && <Kpi l="Thiếu hàng chờ Kho" v={th.data?.th_cho_kho ?? "…"} cls={th.data?.th_cho_kho ? "cam" : ""} onClick={() => nav("/thieu-hang?loc=cho_kho")} />}
           {xemThieu && <Kpi l="Thiếu hàng — EO báo đã về" v={th.data?.th_eo_ve ?? "…"} cls={th.data?.th_eo_ve ? "cam" : ""} onClick={() => nav("/thieu-hang?loc=eo_ve")} />}
