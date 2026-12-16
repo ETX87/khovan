@@ -77,7 +77,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   if (tk) {
     const truocXong = moc.every((m) => m.tt === "done");
     moc.push({ k: String(moc.length + 1), l: tk.department_name, tt: tk.response_status === "pending" ? (truocXong ? "cur" : "") : "done",
-      loi: tk.response_status === "rejected" ? 1 : 0, ngay: tk.responded_at ? gioVN(tk.responded_at).slice(5) : undefined,
+      loi: tk.response_status === "rejected" ? 1 : 0, tre: tk.response_status === "pending" && !!p.qua_han, ngay: tk.responded_at ? gioVN(tk.responded_at).slice(5) : undefined,
       tip: tk.response_status === "pending" ? "Chờ xác nhận" : [tk.responded_by, tk.response_note].filter(Boolean).join(": ") || "Đã phản hồi" });
   }
   const [ttL, ttC] = TRANG_THAI_NHAN[p.trang_thai] ?? [p.trang_thai, ""];

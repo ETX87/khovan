@@ -118,6 +118,15 @@ Quy tắc chung:
 - **NTH — KTV báo nhận thiếu** (15/12/2026): app Đặt LK đẩy phiếu `nhan_thieu` (loai `NTH`, mã NTH-…, ma_don_goc = PXK, đang mở = "Cho kho kiem tra"). Menu "KTV báo nhận thiếu" (`th_nth`, số trên icon cộng chung với "Chờ Kho xử lý"). Chi tiết: luồng KTV báo → Kho kiểm tra → Kế toán cân đối → Xong + bảng dòng (đã xuất / KTV báo / Kho xác nhận) + ảnh KTV. Kho: **Xác nhận thiếu** (SL thực nhận từng dòng, mặc định = SL KTV báo, 0 → SL xuất; bắt buộc phương án Gửi bù / Hoàn tiền; ít nhất 1 dòng thiếu) → app Đặt LK `POST /nhan-thieu/:id/kho` (cùng hàm nút trên app) → phiếu "Chờ Kế toán", PXK "KTV đã nhận"; **Từ chối** (ghi chú bắt buộc) → "Kho từ chối", PXK chờ KTV xác nhận lại (+10 ngày). Bước Kho không đụng tiền — hoàn tiền / đơn gửi bù do Kế toán trên app Đặt LK. Thông báo đẩy "KTV báo nhận thiếu" cho Kho cùng miền (phiếu tạo trong 24 giờ).
 - Trạng thái phiếu xuất / thùng TRA- từ app Đặt LK: từ Đợt 2 app đó báo MỌI lần đổi (hàng đợi + trigger) kèm bước — TRA- "Tu choi" trước khi về kho = huỷ, sau khi Kho nhận = QC từ chối (`qua_kho`); rà soát đêm dùng cùng ánh xạ (+ "Cho TN duyet tong" = đã nhận).
 
+## 7c. Nhánh menu "Tất cả" + tồn quá hạn theo SLA hệ gốc (16/12/2026)
+
+- Nguồn quá hạn: app Đặt LK tự tính hạn (`sla_buoc`, giờ làm việc, bật / tắt từng bước) và ghi vi phạm khi quá hạn. khovan không tính lại: cron 30 phút (`lib/quaHanGoc.ts`) gọi `GET kho-action/vi-pham/dang-mo` → thay toàn bộ bảng `qua_han_goc` (buoc, ma, khovan_id, han…); lỗi thì giữ bản cũ, kết quả lần kéo ở KV `qua-han-goc:lan-keo`. Bước SLA tắt bên app Đặt LK = không bao giờ quá hạn.
+- **Giao nhận** (`sqlQuaHanGn`, cột `qua_han`): Đang tồn = phiếu tính việc (khovan + AppSheet từ ngày dùng thật) ở Lỗi / Chưa đẩy / Thiếu mã / Chờ bên nhận. Tồn quá hạn = chờ Kế toán / SCVP quá 24h kể từ lúc giao, hoặc chờ GS khu vực mà app Đặt LK đã ghi vi phạm `gs_xac_nhan_may`. Đã xong = Xong trừ Tiêu huỷ; Bị từ chối; Tiêu huỷ = phương án tiêu huỷ.
+- **Gửi đi** (`sqlQuaHanGui`): Đang tồn = chờ gửi + đã gửi chờ nhận. Quá hạn chưa gửi = chờ gửi và (TR-: quá 8h từ lúc hệ gốc báo; phiếu xuất app Đặt LK: có vi phạm `kho_xuat` còn mở). Đã huỷ = `box_status` cancelled.
+- **Thiếu hàng**: Đang tồn = `dang_mo`; Tồn quá hạn = đang mở + có vi phạm `kho_thieu` / `mua_hang_dat` (THB chưa có bước SLA bên app Đặt LK). Đã huỷ = Đã huỷ bỏ / Đã huỷ / Không còn bên app Đặt LK; đóng còn lại = Đã xong.
+- Luồng mốc chi tiết: mốc quá hạn tô vàng (Giao nhận bước bên nhận, Gửi đi bước Gửi — TR- tính cả mốc đã qua nếu gửi trễ quá 8h, Thiếu hàng bước Kho tiếp nhận / Chờ hàng).
+- Bảng: bộ lọc cột + sắp xếp + khoảng nhanh giữ trong sessionStorage theo trang + mục menu (`?loc=`), mở chi tiết rồi Back vẫn còn.
+
 ## 7b. Thông báo đẩy theo vai trò (Web Push, 14/12/2026 — `KE_HOACH_THONG_BAO_THIEU_HANG.md` phần A)
 
 - Mỗi người tự bật trên từng máy / trình duyệt (tấm **Tài khoản** › "Bật thông báo"; sau đăng nhập có tấm nhắc 1 lần nếu máy chưa bật, trừ vai trò Xem báo cáo). Đăng ký lưu `push_subscriptions` (endpoint là khoá); thiết bị chết (404/410) tự xoá. Mỗi lần mở app tự kiểm khoá: khoá máy chủ đổi → tự đăng ký lại.

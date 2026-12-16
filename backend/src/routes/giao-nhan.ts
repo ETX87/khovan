@@ -8,6 +8,7 @@ import { dayLienKet, sinhMaPhieu } from "../lib/giaoNhan";
 import { taiFileDrive } from "../lib/google";
 import { DEPT_GS, dayYeuCauGs, dsKhuVucGs, huyYeuCauGs } from "../lib/gsKhuVuc";
 import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
+import { SQL_GS_QUA_HAN } from "../lib/quaHanGoc";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
 // Kho quét / chọn người gửi → khovan tra 2 hệ gốc → Kho bấm "Nhận hàng" 1 lần → khovan đẩy đúng nơi:
@@ -360,6 +361,18 @@ export const TRANG_THAI_TONG = `CASE
   WHEN EXISTS (SELECT 1 FROM handover_tickets t WHERE t.shipment_id = s.id AND t.response_status = 'rejected') THEN 'tu_choi'
   ELSE 'xong' END`;
 
+// 16/12/2026 (menu "Tất cả phiếu" chia nhánh — chủ hệ thống: "quá hạn … kéo về từ các mốc sla của từng hệ thống gốc"):
+// TỒN QUÁ HẠN = phiếu đang chờ bên nhận mà đã quá SLA của bước đó:
+//   GS khu vực      → app Đặt LK đã ghi vi phạm SLA bước gs_xac_nhan_may (bản sao qua_han_goc, kéo 30 phút / lần)
+//   Kế toán / SCVP  → bước nội bộ khovan, không có hệ gốc → quá 24h kể từ lúc giao (luật "Chờ xác nhận > 24h" sẵn có)
+// Chỉ tính phiếu khovan + phiếu AppSheet từ ngày dùng thật (như số việc), phiếu AppSheet cũ còn "Đang chờ" không làm phình nhánh.
+export const sqlQuaHanGn = () => {
+  const moc24h = new Date(Date.now() - 24 * 3600_000).toISOString();
+  return `((s.source_type = 'giao_nhan' OR (s.source_type = 'appsheet' AND s.created_at >= '${MOC_DUNG_THAT}')) AND (
+    EXISTS (SELECT 1 FROM handover_tickets t WHERE t.shipment_id = s.id AND t.response_status = 'pending' AND t.department_id IN ('dept_ke_toan', 'dept_scvp') AND t.created_at < '${moc24h}')
+    OR (EXISTS (SELECT 1 FROM handover_tickets t WHERE t.shipment_id = s.id AND t.response_status = 'pending' AND t.department_id = '${DEPT_GS}') AND ${SQL_GS_QUA_HAN})))`;
+};
+
 // GET /?tu=&den= — danh sách phiếu trong khoảng ngày (mặc định 90 ngày; tối đa 5000 dòng — lọc / sắp trên tiêu đề cột ở máy, bảng không phân trang server).
 giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"), async (c) => {
   const tu = c.req.query("tu") || new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10);
@@ -377,7 +390,7 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
             (SELECT group_concat(l.ma_goc, ' ') FROM phieu_lien_ket l WHERE l.shipment_id = s.id) AS ma_lien_ket,
             (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh,
             t.response_status AS xac_nhan_tt, t.ma_xac_nhan, t.responded_by AS xac_nhan_boi, t.responded_at AS xac_nhan_luc, t.response_note AS xac_nhan_ghi_chu,
-            ${TRANG_THAI_TONG} AS trang_thai
+            ${TRANG_THAI_TONG} AS trang_thai, CASE WHEN ${sqlQuaHanGn()} THEN 1 ELSE 0 END AS qua_han
        FROM shipments s
        LEFT JOIN brands b ON b.id = s.brand_id
        LEFT JOIN users u ON u.id = s.goods_received_by
@@ -413,7 +426,10 @@ giaoNhan.get("/canh-bao", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "
        (SELECT COUNT(*) FROM shipments s WHERE s.phuong_an = 'gs_khu_vuc' AND s.gs_day = 0${M}) AS gs_chua_day,
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type IN ('giao_nhan', 'appsheet') AND s.created_at >= ?${M}) AS hom_nay,
        (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'BH-%'${M}) AS dang_ve_bh,
-       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'TRA-%'${M}) AS dang_ve_tra`
+       (SELECT COUNT(*) FROM shipments s WHERE s.source_type = 'external_system' AND COALESCE(s.luu_tru, 0) = 0 AND s.box_status = 'pending' AND s.order_code LIKE 'TRA-%'${M}) AS dang_ve_tra,
+       -- 16/12/2026: nhánh "Tất cả phiếu" — đang tồn (chưa Xong / chưa bị từ chối) + tồn quá hạn SLA
+       (SELECT COUNT(*) FROM shipments s WHERE ${TINH} AND (${TRANG_THAI_TONG}) IN ('loi', 'cho_day', 'thieu_ma', 'cho_xac_nhan')${M}) AS ton,
+       (SELECT COUNT(*) FROM shipments s WHERE ${sqlQuaHanGn()}${M}) AS ton_qua_han`
   ).bind(moc24h, new Date(Date.now() - 8 * 3600_000).toISOString(), homNay).first<Record<string, number>>();
   const ketNoi = await c.env.DB.prepare(
     "SELECT code, name, last_outbound_ok_at, last_outbound_err, last_outbound_err_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
@@ -605,7 +621,7 @@ giaoNhan.get("/:id/anh/:attId", requirePermission("giao_nhan:xem", "giao_nhan:nh
 giaoNhan.get("/:id", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nhan:xac_nhan_ke_toan", "giao_nhan:xac_nhan_scvp"), async (c) => {
   const id = c.req.param("id");
   const s = await c.env.DB.prepare(
-    `SELECT s.*, b.name AS brand_name, p.name AS partner_name, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email, ${TRANG_THAI_TONG} AS trang_thai
+    `SELECT s.*, b.name AS brand_name, p.name AS partner_name, u.name AS nguoi_nhan, u.email AS nguoi_nhan_email, ${TRANG_THAI_TONG} AS trang_thai, CASE WHEN ${sqlQuaHanGn()} THEN 1 ELSE 0 END AS qua_han
        FROM shipments s LEFT JOIN brands b ON b.id = s.brand_id LEFT JOIN partners p ON p.id = s.partner_id LEFT JOIN users u ON u.id = s.goods_received_by
       WHERE s.id = ? AND s.source_type IN ('giao_nhan', 'appsheet')`
   ).bind(id).first();

@@ -23,7 +23,10 @@ thieuHang.get("/", requirePermission(...XEM), async (c) => {
   }
   const tatCa = c.req.query("tat_ca") === "1";
   const { results } = await c.env.DB.prepare(
-    `SELECT * FROM thieu_hang WHERE loai IN ('TLK', 'THB', 'NTH') ${tatCa ? "" : "AND (dang_mo = 1 OR nhan_luc >= ?)"} ORDER BY dang_mo DESC, COALESCE(ngay_tao_goc, '') DESC LIMIT 5000`
+    // 16/12/2026: qua_han = app Đặt LK đã ghi vi phạm SLA còn mở (Kho tiếp nhận thiếu / Mua hàng đặt hàng) cho phiếu đang mở; han_sla = hạn của bước đó.
+    `SELECT th.*, (SELECT q.han FROM qua_han_goc q WHERE q.ma = th.ma AND q.buoc IN ('kho_thieu', 'mua_hang_dat') ORDER BY q.han LIMIT 1) AS han_sla,
+            CASE WHEN th.dang_mo = 1 AND EXISTS (SELECT 1 FROM qua_han_goc q WHERE q.ma = th.ma AND q.buoc IN ('kho_thieu', 'mua_hang_dat')) THEN 1 ELSE 0 END AS qua_han
+       FROM thieu_hang th WHERE loai IN ('TLK', 'THB', 'NTH') ${tatCa ? "" : "AND (dang_mo = 1 OR nhan_luc >= ?)"} ORDER BY dang_mo DESC, COALESCE(ngay_tao_goc, '') DESC LIMIT 5000`
   ).bind(...(tatCa ? [] : [new Date(Date.now() - 90 * 86400_000).toISOString()])).all();
   return c.json({ phieu: results, keo });
 });
@@ -35,10 +38,11 @@ thieuHang.get("/dem", requirePermission(...XEM), async (c) => {
     `SELECT SUM(trang_thai = 'Cho kho xu ly') AS cho_kho,
             SUM(trang_thai IN (SELECT value FROM json_each(?)) ) AS cho_hang,
             SUM(COALESCE(eo_ve_du, '') NOT IN ('', '[]', 'null')) AS eo_ve,
-            SUM(loai = 'NTH') AS nth
+            SUM(loai = 'NTH') AS nth, COUNT(*) AS ton,
+            SUM(EXISTS (SELECT 1 FROM qua_han_goc q WHERE q.ma = thieu_hang.ma AND q.buoc IN ('kho_thieu', 'mua_hang_dat'))) AS ton_qua_han
        FROM thieu_hang WHERE dang_mo = 1 AND loai IN ('TLK', 'THB', 'NTH')${m.sql}`
-  ).bind(JSON.stringify(CHO_HANG), ...m.binds).first<{ cho_kho: number | null; cho_hang: number | null; eo_ve: number | null; nth: number | null }>();
-  return c.json({ th_cho_kho: r?.cho_kho ?? 0, th_cho_hang: r?.cho_hang ?? 0, th_eo_ve: r?.eo_ve ?? 0, th_nth: r?.nth ?? 0 });
+  ).bind(JSON.stringify(CHO_HANG), ...m.binds).first<{ cho_kho: number | null; cho_hang: number | null; eo_ve: number | null; nth: number | null; ton: number | null; ton_qua_han: number | null }>();
+  return c.json({ th_ton: r?.ton ?? 0, th_ton_qua_han: r?.ton_qua_han ?? 0, th_cho_kho: r?.cho_kho ?? 0, th_cho_hang: r?.cho_hang ?? 0, th_eo_ve: r?.eo_ve ?? 0, th_nth: r?.nth ?? 0 });
 });
 
 // GET /keo — kết quả kéo đối chiếu gần nhất (màn Kết nối hệ thống); POST /keo — kéo ngay (Quản trị viên).
@@ -53,10 +57,10 @@ thieuHang.get("/:loai/:ma", requirePermission(...XEM), async (c) => {
     c.env, "linhkien", "GET", `/thieu-hang/${loai}/${encodeURIComponent(ma)}`);
   if (r.ok) {
     await luuBanTin(c.env, [r.data.item], "keo");
-    const ban = await c.env.DB.prepare("SELECT * FROM thieu_hang WHERE loai = ? AND ma = ?").bind(loai, ma).first();
+    const ban = await c.env.DB.prepare(`SELECT th.*, CASE WHEN th.dang_mo = 1 AND EXISTS (SELECT 1 FROM qua_han_goc q WHERE q.ma = th.ma AND q.buoc IN ('kho_thieu', 'mua_hang_dat')) THEN 1 ELSE 0 END AS qua_han FROM thieu_hang th WHERE loai = ? AND ma = ?`).bind(loai, ma).first();
     return c.json({ phieu: ban ?? r.data.item, log: r.data.log, nth: r.data.nth ?? null, nguon: "he_goc" });
   }
-  const ban = await c.env.DB.prepare("SELECT * FROM thieu_hang WHERE loai = ? AND ma = ?").bind(loai, ma).first();
+  const ban = await c.env.DB.prepare(`SELECT th.*, CASE WHEN th.dang_mo = 1 AND EXISTS (SELECT 1 FROM qua_han_goc q WHERE q.ma = th.ma AND q.buoc IN ('kho_thieu', 'mua_hang_dat')) THEN 1 ELSE 0 END AS qua_han FROM thieu_hang th WHERE loai = ? AND ma = ?`).bind(loai, ma).first();
   if (!ban) return c.json({ error: r.status === 404 ? "Không tìm thấy phiếu" : `Không lấy được từ app Đặt LK: ${r.thongBao}` }, r.status === 404 ? 404 : 502);
   return c.json({ phieu: ban, log: [], nguon: "ban_sao", loi: r.thongBao });
 });

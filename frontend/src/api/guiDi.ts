@@ -19,6 +19,8 @@ export type DonGui = {
   mien: string | null;
   /** 15/12/2026 (migration 0009): Kho đã in phiếu — đồng bộ 2 chiều với app Bảo hành / app Đặt LK */
   kho_da_in?: number | null; kho_in_luc?: string | null; kho_in_boi?: string | null;
+  /** 16/12/2026: 1 = chờ gửi quá SLA hệ gốc (PXK: vi phạm kho_xuat app Đặt LK; TR-: quá 8h) — backend sqlQuaHanGui */
+  qua_han?: number;
 };
 /** 15/12/2026: nhãn trạng thái hiển thị — tách "Chờ gửi" thành Chờ kho in / Kho đã in (như app đổi trả, linh kiện) */
 export function nhanTrangThaiGui(d: Pick<DonGui, "trang_thai" | "kho_da_in">): [string, "ok" | "cam" | "red" | "" | "xanh"] {
@@ -50,7 +52,7 @@ export const gioCho = (d: Pick<DonGui, "info_received_at">) => (Date.now() - new
 export const apiGuiDi = {
   ds: (tu: string) => request<{ don: DonGui[]; tu: string; sla_gio: number }>(`/api/gui-di?tu=${encodeURIComponent(tu)}`),
   daIn: (ids: string[], da_in: boolean) => request<{ ket_qua: { id: string; order_code?: string; ok: boolean; loi?: string }[]; ok: number; loi: number }>("/api/gui-di/da-in", { method: "POST", body: JSON.stringify({ ids, da_in }) }),
-  dem: () => request<{ cho_gui: number; cho_gui_qua_8h: number; cho_in: number; da_in: number; da_gui: number; kenh_im: { code: string; name: string; last_inbound_ok_at: string | null }[] }>("/api/gui-di/dem"),
+  dem: () => request<{ gd_ton: number; gd_ton_qua_han: number; cho_gui: number; cho_gui_qua_8h: number; cho_in: number; da_in: number; da_gui: number; kenh_im: { code: string; name: string; last_inbound_ok_at: string | null }[] }>("/api/gui-di/dem"),
   chiTiet: (id: string) => request<{ don: DonGui; items: { id: string; item_name: string; quantity: number; unit: string | null; note: string | null }[]; events: SuKienGui[];
     attachments: { id: string; drive_view_url: string | null; file_name: string | null; created_at: string }[]; sla_gio: number }>(`/api/gui-di/${encodeURIComponent(id)}`),
   hanhDong: (id: string, action: HanhDongGui, opt: { tracking_code?: string; photos?: string[]; note?: string } = {}) =>

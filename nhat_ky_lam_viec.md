@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-16 — (chưa phát hành) Menu "Tất cả" chia nhánh theo SLA hệ gốc + luồng mốc gọn + giữ bộ lọc khi quay lại
+
+**Yêu cầu nguyên văn:** (kèm ảnh menu "Tra cứu › Tất cả phiếu") "danh sách tất cả chia nhỏ thành nhánh: 1. đơn đang tồn, tồn quá hạn, đã xong, đã hủy...." → chốt "Cả 3 menu", quá hạn "kéo về từ các mốc sla của từng hệ thống gốc", nhánh huỷ = "Bị từ chối + Tiêu huỷ"; trước đó: "1. thu gọn: đang bị trống hẳn bên trên, quá hạn thì tô màu vàng vào dấu tích (v) bỏ chữ đúng hạn, quá hạn bên dưới. 2. Khi back lại, filter bị lỗi reset không lưu filter người dùng đang chọn".
+
+**Đã làm:**
+- **Quá hạn theo SLA hệ gốc:** app Đặt LK thêm `GET /api/khovan-partner/kho-action/vi-pham/dang-mo` (vi phạm SLA còn mở của bước Kho / Mua hàng / GS + cấu hình `sla_buoc`). khovan `lib/quaHanGoc.ts keoQuaHanGoc` kéo cùng lượt 30 phút với Thiếu hàng, thay toàn bộ bảng mới `qua_han_goc` (migration 0010); kéo lỗi giữ bản cũ. Bước không có hệ gốc: Kế toán / SCVP = 24h; phiếu TR- (app Bảo hành chưa có API SLA) = 8h như cũ.
+- **Menu:** Giao nhận "Tra cứu": Đang tồn · Tồn quá hạn · Đã xong · Bị từ chối · Tiêu huỷ · Tất cả phiếu. Gửi đi: "Quá 8h chưa gửi" → "Quá hạn chưa gửi"; Tra cứu: Đang tồn · Đã kết thúc · Đã huỷ · Tất cả. Thiếu hàng: "Đang mở" → "Đang tồn" + Tồn quá hạn; Tra cứu: Đã xong · Đã huỷ · Tất cả. Số đếm mới: `ton`, `ton_qua_han` (`/giao-nhan/canh-bao`), `gd_ton`, `gd_ton_qua_han` (`/gui-di/dem`), `th_ton`, `th_ton_qua_han` (`/thieu-hang/dem`) — cùng điều kiện với lọc danh sách, phạm vi miền tài khoản. 3 bảng thêm cột "Quá hạn SLA".
+- **Luồng mốc:** bỏ chữ "Đúng hạn / x lỗi / Đang xử lý" dưới mốc; mốc quá hạn SLA tô vàng (`MocLuong.tre`); nhãn trạng thái nằm cùng hàng bên trái luồng (hết dải trống phía trên) — áp cho Giao nhận, Gửi đi, Thiếu hàng (TLK/THB + NTH), Đơn hàng.
+- **Giữ bộ lọc:** `BangDemo` giữ bộ lọc cột + sắp xếp trong sessionStorage theo bảng + mục menu (bỏ `?xem=`); `useKhoangNhanh` giữ Nay/Qua/Tuần/Tất cả theo trang + mục menu. Đóng tab trình duyệt = về mặc định.
+
+**Kiểm thử (local 1366×768, dữ liệu thử đã xoá sau khi kiểm):** SQL endpoint mới chạy trên D1 local app Đặt LK; menu Đang tồn 13 = 13 dòng, Tồn quá hạn 10 (Kế toán / SCVP > 24h); Gửi đi quá hạn: TR- > 8h + PXK có vi phạm `kho_xuat` (đếm theo miền MB = 2, khớp danh sách lọc miền); Thiếu hàng Tồn quá hạn = TLK có vi phạm `kho_thieu`; Đã xong / Đã huỷ tách đúng. Tấm chi tiết: không còn chữ dưới mốc, mốc quá hạn vàng, thẻ luồng 85px. Chọn "Tuần" + sắp theo Mã phiếu → mở tấm → ⤢ toàn màn → Back: vẫn "Tuần", vẫn sắp ▲, 3/3 dòng. Console sạch; typecheck backend khovan + app Đặt LK + frontend qua.
+
+**Việc còn dở:** phát hành (app Đặt LK trước để có endpoint, rồi khovan v1.056 + migration 0010); THB chưa có bước SLA bên app Đặt LK nên không bao giờ "quá hạn"; app Bảo hành chưa có API SLA (TR- vẫn 8h giờ đồng hồ).
+
 ## 2026-12-16 — v1.055: Bảng kín tới đáy màn + thu gọn tối đa giao diện
 
 **Yêu cầu nguyên văn:** (kèm 2 ảnh v1.054) "1. sao bottom vẫn bị ghim, bên dưới trống rất nhiều. 2. thu gọn toàn bộ giao diện UI hiện thị lại tối đa, tối giản diện tích".

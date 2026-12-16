@@ -7,6 +7,7 @@ import { sqlMien } from "../lib/mien";
 import { mocMoLai } from "../lib/moLai";
 import { goiHeGoc } from "../lib/heGoc";
 import { ghiCoIn } from "../lib/coIn";
+import { SQL_PXK_QUA_HAN } from "../lib/quaHanGoc";
 
 // GĐ2 "Kho gửi hàng đi" (10/12/2026, KE_HOACH_GD2.md). Hàng đợi = đơn hệ gốc TỰ ĐẨY sang (chốt G1, không làm API kéo mới):
 //   TR-               app Bảo hành  — phiếu trả bảo hành: Đóng gói · Gửi (mã vận đơn) · Kết thúc không gửi · Kho xác nhận hộ
@@ -36,6 +37,12 @@ export const TRANG_THAI_GUI = `CASE
   WHEN s.box_status = 'handed_over' THEN 'da_gui'
   WHEN s.box_status = 'cancelled' THEN 'da_huy'
   ELSE 'khac' END`;
+// 16/12/2026 (menu "Tất cả" chia nhánh — quá hạn theo SLA hệ gốc): đơn CHỜ GỬI đã quá hạn
+//   phiếu xuất app Đặt LK (PXK/PMH/PCN/PTL) → app Đặt LK đã ghi vi phạm bước kho_xuat (qua_han_goc)
+//   phiếu TR- app Bảo hành → app Bảo hành chưa có API SLA → giữ mốc SLA_GUI_GIO (8h) tính từ lúc hệ gốc báo
+export const sqlQuaHanGui = () => `(s.box_status = 'pending' AND (
+  (s.order_code LIKE 'TR-%' AND s.info_received_at < '${new Date(Date.now() - SLA_GUI_GIO * 3600_000).toISOString()}')
+  OR (s.order_code NOT LIKE 'TR-%' AND ${SQL_PXK_QUA_HAN})))`;
 const COT = `s.id, s.order_code, s.export_slip_code, s.sender_name, s.sender_info, s.tracking_code, s.note, s.box_status,
   s.info_received_at, s.updated_at, s.mien, es.name AS he_goc, es.code AS he_goc_code,
   (SELECT COUNT(*) FROM attachments a WHERE a.shipment_id = s.id) AS so_anh, s.kho_da_in, s.kho_in_luc, s.kho_in_boi`;
@@ -45,7 +52,7 @@ guiDi.get("/", requirePermission(...QUYEN), async (c) => {
   const tu = c.req.query("tu") || new Date(Date.now() - 90 * 86400_000).toISOString().slice(0, 10);
   const { results } = await c.env.DB.prepare(
     `WITH x AS (SELECT s.*, ${HANH_DONG} AS hd FROM shipments s WHERE ${LA_GUI_DI} AND (s.box_status = 'pending' OR s.info_received_at >= ?))
-     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai
+     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai, CASE WHEN ${sqlQuaHanGui()} THEN 1 ELSE 0 END AS qua_han
        FROM x s LEFT JOIN external_systems es ON es.id = s.external_system_id
       ORDER BY s.info_received_at DESC LIMIT 5000`
   ).bind(tu).all();
@@ -60,18 +67,20 @@ guiDi.get("/dem", requirePermission(...QUYEN), async (c) => {
   const row = await c.env.DB.prepare(
     `SELECT COUNT(*) AS cho_gui, SUM(CASE WHEN s.info_received_at < ? THEN 1 ELSE 0 END) AS cho_gui_qua_8h,
             SUM(CASE WHEN COALESCE(s.kho_da_in, 0) = 0 THEN 1 ELSE 0 END) AS cho_in, SUM(CASE WHEN s.kho_da_in = 1 THEN 1 ELSE 0 END) AS da_in,
+            SUM(CASE WHEN ${sqlQuaHanGui()} THEN 1 ELSE 0 END) AS ton_qua_han,
             (SELECT COUNT(*) FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'handed_over'
                AND NOT ((',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,kho_da_ket_thuc,*' OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,ket_thuc_khong_gui,*'
                      OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,hang_tru_kho,*' OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,danh_dau_ket_thuc,*'
                      OR (',' || COALESCE(${HANH_DONG}, '') || ',') GLOB '*,ktv_da_nhan,*')${m.sql}) AS da_gui
        FROM shipments s WHERE ${LA_GUI_DI} AND s.box_status = 'pending'${m.sql}`
-  ).bind(mocSla, ...m.binds, ...m.binds).first<{ cho_gui: number; cho_gui_qua_8h: number | null; cho_in: number | null; da_in: number | null; da_gui: number | null }>();
+  ).bind(mocSla, ...m.binds, ...m.binds).first<{ cho_gui: number; cho_gui_qua_8h: number | null; cho_in: number | null; da_in: number | null; da_gui: number | null; ton_qua_han: number | null }>();
   const ht = await c.env.DB.prepare(
     "SELECT code, name, last_inbound_ok_at FROM external_systems WHERE code IN ('suachua', 'linh_kien_app') AND active = 1"
   ).all<{ code: string; name: string; last_inbound_ok_at: string | null }>();
   const moc24h = new Date(Date.now() - 24 * 3600_000).toISOString();
   const kenhIm = ht.results.filter((h) => !h.last_inbound_ok_at || h.last_inbound_ok_at < moc24h);
-  return c.json({ cho_gui: row?.cho_gui ?? 0, cho_gui_qua_8h: row?.cho_gui_qua_8h ?? 0, cho_in: row?.cho_in ?? 0, da_in: row?.da_in ?? 0, da_gui: row?.da_gui ?? 0, kenh_im: kenhIm });
+  return c.json({ cho_gui: row?.cho_gui ?? 0, cho_gui_qua_8h: row?.cho_gui_qua_8h ?? 0,
+    gd_ton: (row?.cho_gui ?? 0) + (row?.da_gui ?? 0), gd_ton_qua_han: row?.ton_qua_han ?? 0, cho_in: row?.cho_in ?? 0, da_in: row?.da_in ?? 0, da_gui: row?.da_gui ?? 0, kenh_im: kenhIm });
 });
 
 // POST /da-in { ids[], da_in } — 15/12/2026: Kho đánh dấu "Đã in phiếu" / "Chưa in" (chọn nhiều). Đồng bộ 2 chiều: báo hệ gốc TRƯỚC
@@ -105,7 +114,7 @@ guiDi.get("/:id", requirePermission(...QUYEN), async (c) => {
   const id = c.req.param("id");
   const don = await c.env.DB.prepare(
     `WITH x AS (SELECT s.*, ${HANH_DONG} AS hd FROM shipments s WHERE s.id = ? AND ${LA_GUI_DI})
-     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai FROM x s LEFT JOIN external_systems es ON es.id = s.external_system_id`
+     SELECT ${COT}, s.hd AS hanh_dong, ${TRANG_THAI_GUI} AS trang_thai, CASE WHEN ${sqlQuaHanGui()} THEN 1 ELSE 0 END AS qua_han FROM x s LEFT JOIN external_systems es ON es.id = s.external_system_id`
   ).bind(id).first();
   if (!don) return c.json({ error: "Không tìm thấy đơn gửi đi" }, 404);
   const [items, events, attachments] = await Promise.all([

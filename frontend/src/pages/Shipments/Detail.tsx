@@ -364,7 +364,7 @@ export default function ShipmentDetail({ id: idProp }: { id?: string } = {}) {
       {error && <div className="note" style={{ marginBottom: 12, background: "var(--coral-100,#ffe7e5)", color: "var(--coral-600,#d70015)" }}>{error}</div>}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleUpload(f); }} />
 
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${BADGE_DON[shipment.box_status] ?? ""}`}>{STATUS_LABEL[shipment.box_status]}</span>
           <span className="muted" style={{ fontSize: 12.5 }}>{isManual ? "Nhận tại bến xe / shipper" : "Từ hệ thống ngoài"}</span></div>
         <LuongMoc ds={moc} />

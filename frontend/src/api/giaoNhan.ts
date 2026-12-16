@@ -55,6 +55,8 @@ export type PhieuDong = {
   ly_do_tieu_huy: string | null; nguoi_nhan: string | null; nguoi_nhan_email: string | null; ma_lien_ket: string | null; so_anh: number;
   xac_nhan_tt: string | null; ma_xac_nhan: string | null; xac_nhan_boi: string | null; xac_nhan_luc: string | null; xac_nhan_ghi_chu: string | null;
   trang_thai: TrangThaiPhieu;
+  /** 16/12/2026: 1 = đang chờ bên nhận đã quá SLA (GS: vi phạm SLA app Đặt LK; Kế toán / SCVP: quá 24h) — backend sqlQuaHanGn */
+  qua_han?: number;
   /** 15/12/2026: mã yêu cầu (case SC… / mã Lada), nhiều mã nối ", " — cùng cột "Mã truy vấn" của AppSheet */
   inquiry_code?: string | null;
   /** 15/12/2026: phương án "GS khu vực xác nhận" — GS được giao, gs_day 0 = chưa đẩy được sang app Đặt LK */
@@ -74,6 +76,8 @@ export type SuaPhieu = Partial<{
 }>;
 
 export type CanhBao = {
+  /** 16/12/2026: nhánh "Tất cả phiếu" — đang tồn, tồn quá hạn SLA */
+  ton?: number; ton_qua_han?: number;
   thieu_ma: number; cho_day: number; loi: number; cho_ke_toan: number; cho_scvp: number; cho_qua_24h: number; hom_nay: number;
   /** 15/12/2026: GS khu vực — đang chờ, chờ quá 8 giờ (giờ thực; SLA chính thức 8h làm việc tính bên app Đặt LK), chưa đẩy được */
   cho_gs?: number; cho_gs_qua_8h?: number; gs_chua_day?: number;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { apiThieuHang, CHO_HANG, coEoVe, LOAI_THIEU, moTaEoVe, nhanTT, type PhieuThieu } from "../../api/thieuHang";
+import { apiThieuHang, CHO_HANG, coEoVe, LOAI_THIEU, moTaEoVe, nhanTT, TT_HUY_THIEU, type PhieuThieu } from "../../api/thieuHang";
 import { useThanhTren, useToast } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
@@ -19,7 +19,11 @@ export const LOC_THIEU: Record<string, { l: string; f: (r: PhieuThieu) => boolea
   nth: { l: "KTV báo nhận thiếu", f: (r) => !!r.dang_mo && r.loai === "NTH" },
   eo_ve: { l: "EO báo đã về", f: (r) => !!r.dang_mo && coEoVe(r) },
   cho_hang: { l: "Đang chờ hàng", f: (r) => !!r.dang_mo && CHO_HANG.includes(r.trang_thai) },
-  dang_mo: { l: "Đang mở", f: (r) => !!r.dang_mo },
+  dang_mo: { l: "Đang tồn", f: (r) => !!r.dang_mo },
+  // 16/12/2026: nhánh menu — quá hạn = vi phạm SLA còn mở của app Đặt LK (cùng số đếm th_ton_qua_han)
+  ton_qua_han: { l: "Tồn quá hạn SLA", f: (r) => !!r.dang_mo && !!r.qua_han },
+  xong: { l: "Đã xong", f: (r) => !r.dang_mo && !TT_HUY_THIEU.includes(r.trang_thai) },
+  da_huy: { l: "Đã huỷ", f: (r) => !r.dang_mo && TT_HUY_THIEU.includes(r.trang_thai) },
 };
 const ngayChuoi = (s?: string | null) => (s ? s.slice(0, 10) : "");
 
@@ -54,6 +58,8 @@ export default function DanhSach() {
     { k: "ma", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.ma, r: (r) => <MaCopy ma={r.ma} /> },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => nhanTT(r.trang_thai)[0],
       r: (r) => { const [l, c] = nhanTT(r.trang_thai); return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : ""}`}>{l}</span>; } },
+    { k: "qua_han", l: "Quá hạn SLA", t: "set", v: (r) => (r.dang_mo && r.qua_han ? "Quá hạn" : ""),
+      r: (r) => (r.dang_mo && r.qua_han ? <span className="badge b-err" title={r.han_sla ? `Hạn SLA app Đặt LK: ${r.han_sla}` : "App Đặt LK đã ghi quá hạn SLA"}>Quá hạn</span> : "") },
     { k: "loai", l: "Loại", t: "set", v: (r) => LOAI_THIEU[r.loai] ?? r.loai },
     { k: "ma_lk", l: "Mã LK", t: "text", v: (r) => r.ma_lk ?? "", r: (r) => <MaCopy ma={r.ma_lk} dam={false} hien={r.ma_lk ?? ""} /> },
     { k: "ten_lk", l: "Tên linh kiện", t: "text", m: "sub", v: (r) => r.ten_lk ?? "", r: (r) => <span className="o-gon" title={r.ten_lk ?? ""}>{r.ten_lk ?? ""}</span> },

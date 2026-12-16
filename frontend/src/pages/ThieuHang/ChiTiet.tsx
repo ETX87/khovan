@@ -81,9 +81,9 @@ export default function ChiTiet({ khoa }: { khoa?: string } = {}) {
   const evKt = lanDau("Da ket thuc");
   const moc: MocLuong[] = [
     { k: "1", l: "Báo thiếu", tt: "done", ngay: ngan(p.ngay_tao_goc ?? undefined), tip: `${p.ktv_ten ?? p.ktv_email ?? ""} · ${p.ngay_tao_goc ?? ""}` },
-    { k: "2", l: tuChoi && !evTn ? "Kho tiếp nhận (bỏ qua)" : "Kho tiếp nhận", tt: daTiepNhan ? "done" : "cur", ngay: ngan(evTn?.ngay_xu_ly),
+    { k: "2", l: tuChoi && !evTn ? "Kho tiếp nhận (bỏ qua)" : "Kho tiếp nhận", tt: daTiepNhan ? "done" : "cur", tre: !daTiepNhan && !!p.qua_han, ngay: ngan(evTn?.ngay_xu_ly),
       tip: evTn ? `${evTn.nguoi_ten ?? evTn.nguoi_xu_ly ?? ""} · ${evTn.ngay_xu_ly}${evTn.ghi_chu ? ` — ${evTn.ghi_chu}` : ""}` : "Đang chờ Kho tiếp nhận / xử lý" },
-    { k: "3", l: evMh ? "Chờ hàng · Mua hàng" : "Chờ hàng", tt: CHO_HANG.includes(tt) ? "cur" : ve || tuChoi ? "done" : "", ngay: ngan(evMh?.ngay_xu_ly),
+    { k: "3", l: evMh ? "Chờ hàng · Mua hàng" : "Chờ hàng", tt: CHO_HANG.includes(tt) ? "cur" : ve || tuChoi ? "done" : "", tre: CHO_HANG.includes(tt) && !!p.qua_han, ngay: ngan(evMh?.ngay_xu_ly),
       tip: p.ngay_du_kien ? `Dự kiến có hàng ${p.ngay_du_kien}${p.ma_eo ? ` · EO ${p.ma_eo}` : ""}` : "Chưa có ngày dự kiến" },
     { k: "4", l: tuChoi ? ttL : "Hàng đã về", tt: ve || tuChoi ? "done" : "", ngay: ngan(evKl?.ngay_xu_ly), loi: tuChoi ? 1 : 0,
       tip: evKl ? `${nhanTT(evKl.trang_thai)[0]} · ${evKl.nguoi_ten ?? evKl.nguoi_xu_ly ?? ""} · ${evKl.ngay_xu_ly}${evKl.ghi_chu ? ` — ${evKl.ghi_chu}` : ""}` : "Kho xác nhận hàng đã về (hoặc từ chối)" },
@@ -115,7 +115,7 @@ export default function ChiTiet({ khoa }: { khoa?: string } = {}) {
   return (
     <div className="gd-p">
       {q.data.nguon === "ban_sao" && <div className="note" style={{ marginBottom: 10 }}>⚠ Không lấy được bản mới nhất từ app Đặt LK ({q.data.loi}) — đang hiện bản sao trên khovan, chưa thao tác được.</div>}
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>
           {coEoVe(p) && p.dang_mo ? <span className="badge b-ok" title={moTaEoVe(p.eo_ve_du)}>EO báo đã về</span> : null}
           </div>
@@ -257,7 +257,7 @@ function ChiTietNthView({ p, log, nth, banSao }: { p: PhieuThieu; log: LogThieu[
   return (
     <div className="gd-p">
       {banSao && <div className="note" style={{ marginBottom: 10 }}>⚠ Không lấy được bản mới nhất từ app Đặt LK ({banSao}) — đang hiện bản sao, chưa thao tác được.</div>}
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ttC === "red" ? "b-err" : ""}`}>{ttL}</span>
           </div>
         <LuongMoc ds={moc} />

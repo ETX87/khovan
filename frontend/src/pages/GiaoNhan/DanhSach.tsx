@@ -33,6 +33,12 @@ const LOC: Record<string, { l: string; f: (r: PhieuDong) => boolean }> = {
   // 15/12/2026: GS khu vực xác nhận trên app Đặt LK (cùng điều kiện số đếm cho_gs — mọi phiếu, không giới hạn ngày dùng thật vì chỉ có trên khovan)
   cho_gs: { l: "Chờ GS khu vực xác nhận", f: (r) => r.phuong_an === "gs_khu_vuc" && r.xac_nhan_tt === "pending" },
   // 15/12/2026: 2 thẻ Tổng quan "Nhận hôm nay", "Chờ xác nhận > 24h" mở đúng danh sách của mình
+  // 16/12/2026: nhánh "Tất cả phiếu" (chủ hệ thống: "đơn đang tồn, tồn quá hạn, đã xong, đã hủy") — cùng điều kiện số đếm ton / ton_qua_han của GET /canh-bao
+  ton: { l: "Phiếu đang tồn", f: (r) => tinhViec(r) && ["loi", "cho_day", "thieu_ma", "cho_xac_nhan"].includes(r.trang_thai) },
+  ton_qua_han: { l: "Phiếu tồn quá hạn SLA", f: (r) => !!r.qua_han },
+  xong: { l: "Phiếu đã xong", f: (r) => r.trang_thai === "xong" && r.phuong_an !== "tieu_huy" },
+  tu_choi: { l: "Phiếu bị từ chối", f: (r) => r.trang_thai === "tu_choi" },
+  tieu_huy: { l: "Phiếu tiêu huỷ", f: (r) => r.phuong_an === "tieu_huy" },
   hom_nay: { l: "Nhận hôm nay", f: (r) => r.created_at >= mocHomNay() },
   cho_qua_24h: { l: "Chờ Kế toán / SCVP xác nhận quá 24h", f: (r) => tinhViec(r) && (r.phuong_an === "ke_toan_nhap_kho" || r.phuong_an === "scvp")
     && r.xac_nhan_tt === "pending" && Date.now() - new Date(r.created_at).getTime() > 24 * 3600_000 },
@@ -80,6 +86,7 @@ export default function DanhSach() {
       x: (r) => { const t = ngayVNIso(r.created_at); return t ? `${t.slice(5, 7)}/${t.slice(0, 4)}` : ""; } },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => TRANG_THAI_NHAN[r.trang_thai]?.[0] ?? r.trang_thai,
       r: (r) => { const [l, c] = TRANG_THAI_NHAN[r.trang_thai] ?? [r.trang_thai, ""]; return <span className={`badge b-${c === "ok" ? "ok" : c === "red" ? "err" : "warn"}`}>{l}</span>; } },
+    { k: "qua_han", l: "Quá hạn SLA", t: "set", v: (r) => (r.qua_han ? "Quá hạn" : ""), r: (r) => (r.qua_han ? <span className="badge b-err" title={r.phuong_an === "gs_khu_vuc" ? "App Đặt LK đã ghi quá hạn SLA bước GS xác nhận" : "Chờ Kế toán / SCVP quá 24 giờ"}>Quá hạn</span> : "") },
     { k: "phuong_an", l: "Phương án", t: "set", v: (r) => (r.phuong_an ? PHUONG_AN_NHAN[r.phuong_an] : "") },
     { k: "loai_doi_tuong", l: "Đối tượng", t: "set", v: (r) => DOI_TUONG_NHAN[r.loai_doi_tuong ?? ""] ?? "" },
     { k: "sender_name", l: "Người gửi", t: "text", m: "sub", v: (r) => r.sender_name ?? "" },

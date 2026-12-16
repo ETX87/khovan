@@ -100,6 +100,11 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - Số menu / thẻ Tổng quan = cùng nguồn + phạm vi miền với danh sách. Thông báo đẩy "Thiếu hàng mới" cho Kho cùng miền (phiếu tạo trong 24 giờ). Kéo đối chiếu 30 phút; kênh đẩy bỏ sót → báo Quản trị viên + hiện ở Kết nối hệ thống.
 - KTV báo nhận thiếu (NTH, 15/12/2026): menu riêng; chi tiết có bảng dòng hàng; Kho Xác nhận thiếu (sửa SL thực nhận từng dòng + chọn Gửi bù / Hoàn tiền) hoặc Từ chối (ghi chú bắt buộc). Bước Kế toán vẫn trên app Đặt LK.
 
+### 4.9 Nhánh menu "Tất cả" theo tình trạng (chốt 16/12/2026)
+- Giao nhận, Gửi đi, Thiếu hàng: mục Tra cứu chia Đang tồn / Tồn quá hạn / Đã xong / Bị từ chối – Tiêu huỷ (Giao nhận) hoặc Đã huỷ (Gửi đi, Thiếu hàng) / Tất cả; số đếm cạnh Đang tồn, Tồn quá hạn.
+- "Quá hạn" lấy theo SLA của hệ gốc (app Đặt LK); bước không có SLA hệ gốc dùng mốc khovan (Kế toán / SCVP 24h, phiếu trả BH 8h). Bảng có cột "Quá hạn SLA"; luồng mốc chi tiết tô vàng mốc quá hạn, không ghi chữ dưới mốc.
+- Bộ lọc / sắp xếp / khoảng ngày người dùng đang chọn được giữ khi mở chi tiết rồi quay lại (trong phiên trình duyệt).
+
 ### 4.7 Thông báo đẩy theo vai trò (chốt 14/12/2026)
 - Mỗi người tự bật trên từng máy ở tấm **Tài khoản** (Bật thông báo / Gửi thử / Tắt trên máy này); sau đăng nhập nhắc 1 lần nếu máy chưa bật ("Để sau" = không nhắc lại trên máy đó). Vai trò Xem báo cáo không được nhắc.
 - Báo tức thì từng phiếu, bấm thông báo mở đúng màn: phiếu chờ gửi mới / hàng sắp về (Kho + Điều vận cùng miền), phiếu chờ Kế toán / SCVP (đúng vai, cùng miền), phiếu của mình lỗi / chưa đẩy được sau 3 lần / bị từ chối (người Kho nhận hàng), kết nối hệ gốc lỗi (Quản trị viên). Cùng mã phiếu thì thông báo mới thay thông báo cũ.

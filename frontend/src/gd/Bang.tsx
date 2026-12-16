@@ -11,6 +11,7 @@ import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type
 import { createPortal } from "react-dom";
 import { gocGd, KhungCtx, TamTruot, useChiemTb, useMayTinh, useTimKiem, useToast } from "./ThanhTren";
 import { exportRowsToXlsx } from "../lib/exportXlsx";
+import { useLocation } from "react-router-dom";
 
 export type KieuCot = "text" | "set" | "num" | "date";
 export interface CotBang<R> {
@@ -78,8 +79,22 @@ export function BangDemo<R>({ id, cot, dong, tieuDe = "Danh sách", khoa = (r: a
   const mayTinh = useMayTinh();
   const slot = useChiemTb(`${id}${uid}`, lenTren && mayTinh);
   const toast = useToast();
-  const [F, setF] = useState<Loc>(() => docLS<{ ten: string; F: Loc; mac?: boolean }[]>(`bang-luu:${id}`, []).find((x) => x.mac)?.F ?? locMacDinh ?? {});
-  const [S, setS] = useState<{ k: string | null; d: 1 | -1 }>({ k: null, d: 1 });
+  // 16/12/2026 (chủ hệ thống: "Khi back lại, filter bị lỗi reset không lưu filter người dùng đang chọn"): bộ lọc + sắp xếp đang chọn giữ trong
+  // sessionStorage theo bảng + mục menu (?loc=…, bỏ ?xem= của tấm xem nhanh) → mở chi tiết rồi quay lại vẫn còn. Đóng tab = về mặc định
+  // (bộ lọc lưu "mặc định" / locMacDinh). Đổi mục menu → nạp bộ lọc riêng của mục đó.
+  const vt = useLocation();
+  const khoaTam = useMemo(() => { const u = new URLSearchParams(vt.search); u.delete("xem"); u.sort(); return `bang-tam:${id}:${vt.pathname}?${u}`; }, [id, vt.pathname, vt.search]);
+  const docTam = (k: string): { F?: Loc; S?: { k: string | null; d: 1 | -1 } } | null => { try { return JSON.parse(sessionStorage.getItem(k) ?? "null"); } catch { return null; } };
+  const locMd = () => docLS<{ ten: string; F: Loc; mac?: boolean }[]>(`bang-luu:${id}`, []).find((x) => x.mac)?.F ?? locMacDinh ?? {};
+  const [F, setF] = useState<Loc>(() => docTam(khoaTam)?.F ?? locMd());
+  const [S, setS] = useState<{ k: string | null; d: 1 | -1 }>(() => docTam(khoaTam)?.S ?? { k: null, d: 1 });
+  const khoaDang = useRef(khoaTam);
+  useEffect(() => {
+    if (khoaDang.current === khoaTam) { try { sessionStorage.setItem(khoaTam, JSON.stringify({ F, S })); } catch { /* đầy bộ nhớ: bỏ qua */ } return; }
+    khoaDang.current = khoaTam;
+    const t = docTam(khoaTam); setF(t?.F ?? locMd()); setS(t?.S ?? { k: null, d: 1 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [khoaTam, F, S]);
   // v0.184: cot moi them sau lan nguoi dung luu "Cot ▾" (khong co trong danh sach cot da biet luc luu) -> theo mac dinh (an neu nam trong anMacDinh)
   const [an, setAn] = useState<string[]>(() => {
     const luu = localStorage.getItem(`bang-cot:${id}`); if (!luu) return anMacDinh;

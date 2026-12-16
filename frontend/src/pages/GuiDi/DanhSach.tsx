@@ -25,6 +25,10 @@ export const LOC_GUI: Record<string, { l: string; f: (r: DonGui, sla: number) =>
   qua_8h: { l: "Quá 8h chưa gửi", f: (r, sla) => r.trang_thai === "cho_gui" && gioCho(r) > sla },
   da_gui: { l: "Đã gửi — chờ người nhận", f: (r) => r.trang_thai === "da_gui" },
   ket_thuc: { l: "Đã kết thúc", f: (r) => r.trang_thai === "ket_thuc" },
+  // 16/12/2026: nhánh menu — cùng điều kiện số đếm gd_ton / gd_ton_qua_han của GET /dem
+  ton: { l: "Đang tồn (chờ gửi + chờ nhận)", f: (r) => r.trang_thai === "cho_gui" || r.trang_thai === "da_gui" },
+  ton_qua_han: { l: "Quá hạn chưa gửi (SLA hệ gốc)", f: (r) => !!r.qua_han },
+  da_huy: { l: "Đã huỷ", f: (r) => r.trang_thai === "da_huy" },
 };
 
 /**
@@ -62,6 +66,7 @@ export default function DanhSach() {
     { k: "order_code", l: "Mã phiếu", t: "text", m: "title", v: (r) => r.order_code, r: (r) => <MaCopy ma={r.order_code} /> },
     { k: "trang_thai", l: "Trạng thái", t: "set", m: "badge", v: (r) => nhanTrangThaiGui(r)[0],
       r: (r) => { const [l, c] = nhanTrangThaiGui(r); return <span className={`badge ${c === "ok" ? "b-ok" : c === "cam" ? "b-warn" : c === "red" ? "b-err" : c === "xanh" ? "b-info" : ""}`}>{l}</span>; } },
+    { k: "qua_han", l: "Quá hạn SLA", t: "set", v: (r) => (r.qua_han ? "Quá hạn" : ""), r: (r) => (r.qua_han ? <span className="badge b-err" title={laTraBH(r) ? `Phiếu trả BH: chờ gửi quá ${sla} giờ` : "App Đặt LK đã ghi quá hạn SLA bước Kho xuất hàng"}>Quá hạn</span> : "") },
     { k: "in_phieu", l: "In phiếu", t: "set", v: (r) => (r.trang_thai === "cho_gui" ? (r.kho_da_in ? "Đã in" : "Chưa in") : "") },
     { k: "luong", l: "Luồng", t: "set", v: (r) => luongGui(r) },
     { k: "sender_name", l: "Người nhận / ghi chú hệ gốc", t: "text", m: "sub", v: (r) => r.sender_name ?? "" },
@@ -107,7 +112,7 @@ export default function DanhSach() {
       {ds.isLoading ? <div className="empty">Đang tải…</div> : ds.isError ? <div className="note">{(ds.error as Error).message}</div> : (
         <BangDemo id="gui-di-ds" cot={cot} dong={dong} tieuDe="Gửi đi" khoa={(r) => r.id} soDongTrang={[20, 50, 100, 200]}
           bam={(r, rs) => xn.moXem(r.id, rs.map((x) => x.id))} dangXem={xn.xem} tenFile="gui-di" chon={choGui.length ? chon : undefined} onChon={choGui.length ? setChon : undefined} anMacDinh={["so_anh", "note", "he_goc", "kho_xuat"]} locMacDinh={locMienMacDinh(user?.mien)}
-          trong={loc === "cho_gui" || loc === "qua_8h" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"}
+          trong={loc === "cho_gui" || loc === "qua_8h" || loc === "ton_qua_han" ? "Không có phiếu nào chờ gửi" : "Chưa có phiếu nào trong khoảng này"}
           congCu={loc ? <span className="chip">Đang lọc: {LOC_GUI[loc]?.l ?? loc}<button onClick={() => { sp.delete("loc"); setSp(sp); }} aria-label="Bỏ lọc">×</button></span> : undefined}
           mDong={{ id: (r) => r.order_code, ten: (r) => tenNguoi(r.sender_name), ngay: (r) => ngayNgan(r.info_received_at),
             mau: (r) => (r.trang_thai === "cho_gui" && gioCho(r) > sla ? "red" : nhanTrangThaiGui(r)[1] ?? ""),

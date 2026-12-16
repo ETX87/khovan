@@ -85,20 +85,20 @@ export function DaiLuong({ tieuDe = "Theo giai đoạn", defs, dem, loi, chon, o
   );
 }
 
-export interface MocLuong { k: string; l: string; tt: "done" | "cur" | ""; ngay?: string; loi?: number; tip?: string }
+/** tre (16/12/2026): bước quá hạn SLA → chấm tô vàng (thay chữ "Đúng hạn / quá hạn" dưới mốc — chủ hệ thống: "quá hạn thì tô màu vàng vào dấu tích") */
+export interface MocLuong { k: string; l: string; tt: "done" | "cur" | ""; ngay?: string; loi?: number; tip?: string; tre?: boolean }
 /** luong chi tiet (demo flowPO): moc da qua xanh la (✓ + ngay), dang xu ly cam (Han ...), chua toi xam; cham do = so loi */
 /** v0.185: onChon -> bam moc = loc danh sach ben duoi theo giai doan (chon = moc dang loc, bam lai = bo loc) */
 export function LuongMoc({ ds, chon, onChon }: { ds: MocLuong[]; chon?: string | null; onChon?: (k: string | null) => void }) {
   return (
     <div className="flow">
       {ds.map((m, i) => (
-        <div key={m.k} className={`st ${m.tt}${onChon ? " bam" : ""}${chon === m.k ? " loc" : ""}`} title={onChon ? `${m.tip ?? ""}
+        <div key={m.k} className={`st ${m.tt}${m.tre ? " tre" : ""}${onChon ? " bam" : ""}${chon === m.k ? " loc" : ""}`} title={onChon ? `${m.tip ?? ""}
 Bấm để ${chon === m.k ? "bỏ lọc" : "lọc danh sách bên dưới theo bước này"}` : m.tip}
           onClick={onChon ? () => onChon(chon === m.k ? null : m.k) : undefined} role={onChon ? "button" : undefined} aria-pressed={onChon ? chon === m.k : undefined}>
           <div className="dot">{m.tt === "done" ? "✓" : i + 1}{(m.loi ?? 0) > 0 && <span className="ex">{m.loi}</span>}</div>
           <div className="k">{m.k}</div><div className="nm">{m.k} · {m.l}</div>
           <div className="dl tnum">{m.tt === "done" ? m.ngay : m.tt === "cur" && m.ngay ? `Hạn ${m.ngay}` : ""}</div>
-          {m.tt && <span className={`tg ${m.loi ? "late" : m.tt === "cur" ? "wait" : "ok"}`}>{m.loi ? `${m.loi} lỗi` : m.tt === "cur" ? "Đang xử lý" : "Đúng hạn"}</span>}
         </div>
       ))}
     </div>

@@ -398,3 +398,17 @@ body:has(.rsheet.open) .the-noi,body:has(.sheet.open) .the-noi{display:none}
   .gd .luong-gon .fhead{margin-bottom:2px}
   .gd .luong-gon .fhead h3{display:none}
 }
+
+/* 16/12/2026 (chủ hệ thống: "thu gọn: đang bị trống hẳn bên trên, quá hạn thì tô màu vàng vào dấu tích (v) bỏ chữ đúng hạn, quá hạn bên dưới")
+   Thẻ luồng mốc: nhãn trạng thái nằm CÙNG HÀNG bên trái luồng (không còn dải trống phía trên); bỏ chữ dưới mốc; mốc quá hạn = chấm vàng. */
+.gd .luong-gon{display:flex;align-items:center;gap:12px}
+.gd .luong-gon .fhead{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0;max-width:150px}
+.gd .luong-gon .fhead h3{display:none}
+.gd .luong-gon .fhead .muted{font-size:11px!important;line-height:1.25}
+.gd .luong-gon .flow{flex:1;min-width:0}
+.gd-p .flow .st.tre .dot{background:#ffcc00;border-color:#ffcc00;color:#5c4400}
+.gd-p .flow .st.tre .nm{color:#8a6500}
+@media (max-width:979px){
+  .gd .luong-gon{flex-direction:column;align-items:stretch;gap:6px}
+  .gd .luong-gon .fhead{flex-direction:row;flex-wrap:wrap;max-width:none}
+}

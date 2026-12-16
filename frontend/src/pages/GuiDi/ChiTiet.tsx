@@ -75,7 +75,8 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
     { k: "2", l: evDg ? "Đóng gói" : daQuaGui ? "Đóng gói (bỏ qua)" : "Đóng gói", tt: evDg ? "done" : "", ngay: tg(evDg?.created_at),
       tip: evDg ? `${nguoi(evDg)} · ${gioVN(evDg.created_at)}` : "Không bắt buộc — lưu ảnh đóng gói khi gửi" },
     { k: "3", l: khongGui ? "Không gửi" : "Gửi", tt: daQuaGui ? "done" : "cur", ngay: tg(evGui?.created_at ?? (daQuaGui ? evHeGoc?.created_at : undefined)),
-      loi: !daQuaGui && gioCho(d) > sla ? 1 : 0,
+      // 16/12/2026: quá hạn → chấm vàng. TR- (app Bảo hành chưa có SLA): mốc ${sla}h; phiếu xuất app Đặt LK: vi phạm SLA kho_xuat (chỉ biết khi còn chờ)
+      tre: !daQuaGui ? (tr ? gioCho(d) > sla : !!d.qua_han) : !!tr && !!evGui && (Date.parse(evGui.created_at) - Date.parse(d.info_received_at)) / 3600_000 > sla,
       tip: daQuaGui ? `${evGui ? `${TEN_HD[JSON.parse(evGui.data ?? "{}").action] ?? ""} · ${nguoi(evGui)}` : "Hệ gốc báo đã gửi"}${d.tracking_code ? ` · MVĐ ${d.tracking_code}` : ""}`
         : `Đang chờ Kho gửi — đã chờ ${Math.round(gioCho(d))} giờ (SLA ${sla}h)` },
     { k: "4", l: "Kết thúc", tt: d.trang_thai === "ket_thuc" ? "done" : d.trang_thai === "da_gui" ? "cur" : "", ngay: tg(evKt?.created_at),
@@ -138,9 +139,9 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
 
   return (
     <div className="gd-p">
-      <div className="card" style={{ marginBottom: 14 }}>
+      <div className="card luong-gon" style={{ marginBottom: 12 }}>
         <div className="fhead"><h3>Tiến trình</h3><span className={`badge ${ttC === "ok" ? "b-ok" : ttC === "cam" ? "b-warn" : ""}`}>{ttL}</span>
-          {d.trang_thai === "cho_gui" && gioCho(d) > sla && <span className="badge b-err">Quá {sla}h chưa gửi</span>}
+          {d.trang_thai === "cho_gui" && (tr ? gioCho(d) > sla : !!d.qua_han) && <span className="badge b-err" title={tr ? `Chờ gửi quá ${sla} giờ` : "App Đặt LK đã ghi quá hạn SLA bước Kho xuất hàng"}>Quá hạn</span>}
 </div>
         <LuongMoc ds={moc} />
       </div>

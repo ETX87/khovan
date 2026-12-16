@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 /**
  * LỌC NHANH KHOẢNG NGÀY (15/12/2026 — chủ hệ thống: "thêm nút filter nhanh 'Hôm nay/Hôm qua/Tuần này' bỏ 90 ngày, 1 năm đi").
@@ -25,8 +26,15 @@ export function mocKhoang(k: Khoang): { tu: string; den: string | null } {
 }
 
 export function useKhoangNhanh(coLocViec: boolean) {
-  const [khoang, setKhoang] = useState<Khoang>(coLocViec ? "all" : "tuan_nay");
-  useEffect(() => { setKhoang(coLocViec ? "all" : "tuan_nay"); }, [coLocViec]);
+  // 16/12/2026 (chủ hệ thống: "Khi back lại, filter bị lỗi reset"): khoảng đang chọn giữ trong sessionStorage theo trang + mục menu (?loc=),
+  // quay lại từ chi tiết vẫn còn; chưa chọn lần nào thì theo mặc định (có ?loc= → "Tất cả", không → "Tuần này").
+  const vt = useLocation();
+  const khoa = `khoang:${vt.pathname}?${new URLSearchParams(vt.search).get("loc") ?? ""}`;
+  const doc = (): Khoang => { const v = sessionStorage.getItem(khoa) as Khoang | null; return v && NHAN.some(([k]) => k === v) ? v : coLocViec ? "all" : "tuan_nay"; };
+  const [st, setSt] = useState<{ khoa: string; k: Khoang }>(() => ({ khoa, k: doc() }));
+  const khoang = st.khoa === khoa ? st.k : doc();
+  useEffect(() => { if (st.khoa !== khoa) setSt({ khoa, k: doc() }); }); // đổi mục menu → nạp khoảng của mục đó
+  const setKhoang = (k: Khoang) => { sessionStorage.setItem(khoa, k); setSt({ khoa, k }); };
   const { tu, den } = mocKhoang(khoang);
   const trong = (iso: string | null | undefined) => khoang === "all" || (!!iso && iso >= tu && (!den || iso < den));
   const seg = (

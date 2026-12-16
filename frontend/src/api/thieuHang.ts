@@ -7,7 +7,11 @@ export type PhieuThieu = {
   khu_vuc_ma: string | null; mien: string | null; ma_su_co: string | null; ma_don_goc: string | null; trang_thai: string; dang_mo: number;
   ngay_du_kien: string | null; ma_eo: string | null; eo_ve_du: string | null; ly_do: string | null; ghi_chu: string | null; nguoi_xu_ly: string | null;
   work_url: string | null; ngay_tao_goc: string | null; cap_nhat_goc: string | null; doc_luc: string; nhan_luc: string; nguon: string;
+  /** 16/12/2026: 1 = app Đặt LK đã ghi quá hạn SLA (Kho tiếp nhận thiếu / Mua hàng đặt hàng) còn mở; han_sla = hạn bước đó (giờ VN) */
+  qua_han?: number; han_sla?: string | null;
 };
+/** 16/12/2026: trạng thái tính là "Đã huỷ" (còn lại khi đóng = "Đã xong") */
+export const TT_HUY_THIEU = ["Da huy bo", "Da huy", "Khong con ben he goc"];
 export type LogThieu = { trang_thai: string; nguoi_xu_ly: string | null; nguoi_ten: string | null; ngay_xu_ly: string; ghi_chu: string | null };
 export type KetQuaKeo = { luc: string; nguon: string; xet: number; sua: number; them: number; dong: number; bo_sot: number; loi: string[] };
 
