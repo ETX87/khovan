@@ -4,13 +4,15 @@
 
 ---
 
-## 2026-12-17 — (chưa phát hành) Người gửi "Chưa xác định" + bên nhận bắt chọn lại
+## 2026-12-17 — v1.059: Người gửi "Chưa xác định" + bên nhận bắt chọn lại
 
 **Yêu cầu nguyên văn:** "trong danh sách chọn KTV thêm lựa chọn "Chưa xác định" => vì nhiều thùng hàng về không xác định được người gửi. khi Admin BH hoặc nv sửa chữa, kế toán xác nhận sẽ bắt phải chọn lại xem thùng hàng của ai gửi khi xử lý" → chốt Admin BH "Tự lấy KTV từ thùng", Kế toán / SCVP chọn "KTV / Đối tác / Khách lẻ", GS khu vực "Không cho chọn".
 
 **Đã làm:** migration 0012 `nguoi_gui_chua_xd`. Nhận hàng: lựa chọn đầu ô KTV "Chưa xác định — chưa rõ ai gửi" (khoá nút GS khu vực, tự tích "Chưa có mã thùng" khi Giao Admin BH, tick thùng → tự về KTV của thùng). Backend tạo phiếu chặn GS khu vực / thùng kèm theo. Chi tiết: "Người gửi hàng" hiện cam "Chưa xác định — bên nhận chọn người gửi khi xác nhận"; tấm Xác nhận của Kế toán / SCVP có mục bắt buộc "Thùng hàng của ai gửi?" (`components/ChonNguoiGui.tsx`); backend `xac-nhan` bắt `nguoi_gui`, cập nhật người gửi + ghi nhật ký. Xác nhận hàng loạt bỏ qua phiếu chưa rõ người gửi (báo từng mã). Gắn mã thùng phiếu không có mã KTV: ô tìm theo mã thùng / mã vận đơn / tên KTV; backend lấy KTV của thùng (hỏi app Bảo hành trước khi báo tiếp nhận). Sửa phiếu chọn người gửi thật → bỏ cờ; còn chưa rõ thì không cho chuyển GS khu vực.
 
 **Kiểm thử (local):** API — GS khu vực + chưa xác định → 422; Kế toán xác nhận không chọn người gửi → 422 `CHUA_XD_NGUOI_GUI`; chọn KTV thiếu mã → 422; chọn Khách lẻ → xong, người gửi đúng, cờ 0, nhật ký `xac_dinh_nguoi_gui`; Giao Admin BH chưa xác định → phiếu thiếu mã thùng; Sửa phiếu sang GS bị chặn, chọn người gửi thật bỏ cờ. Giao diện — Nhận hàng có lựa chọn + nút GS khu vực khoá + tự tích "Chưa có mã thùng"; Kế toán mở phiếu → tấm Xác nhận có "Thùng hàng của ai gửi?", chọn KTV → phiếu "Xong" đúng KTV. Chưa thử gắn mã thùng thật (cần app Bảo hành — tránh báo tiếp nhận thùng thật từ máy local). Dữ liệu thử đã xoá. Typecheck backend + frontend qua.
+
+**Lên bản thật 17/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.059** (tag `v1.059`, Worker `f87b1c4b`, migration 0012 lên D1 thật); `/health` = 1.059, production phục vụ đúng file build.
 
 ## 2026-12-16 — v1.058: kéo SLA + bắt buộc giải trình tồn / quá SLA, ghi ngược về hệ gốc
 
