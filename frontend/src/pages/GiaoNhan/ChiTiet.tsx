@@ -14,6 +14,7 @@ import { MaCopy, MaHeGoc, NutCopy } from "../../components/MaCopy";
 import { TamSuaPhieu } from "./SuaPhieu";
 import { docMaYc } from "../../components/TheMaYeuCau";
 import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
+import { ChonNguoiGui, loiNguoiGui, type NguoiGuiChon } from "../../components/ChonNguoiGui";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
@@ -53,6 +54,9 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   const [xn, setXn] = useState<null | "xac_nhan" | "tu_choi">(null);
   const [maXn, setMaXn] = useState("");
   const [ghiChu, setGhiChu] = useState("");
+  // 17/12/2026: người gửi chọn lúc xác nhận (phiếu "Chưa xác định") + ô tìm mã thùng khi gắn mã (phiếu chưa có mã KTV)
+  const [nguoiGui, setNguoiGui] = useState<NguoiGuiChon>({ loai_doi_tuong: "ktv", sender_name: "" });
+  const [timThung, setTimThung] = useState("");
   const [sua, setSua] = useState(false);
   const [xemAnh, setXemAnh] = useState<string | null>(null);
   const [anhLoi, setAnhLoi] = useState<Record<string, boolean>>({});
@@ -93,7 +97,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   if (toiXn) { chinh = { label: "Xác nhận", onClick: () => setXn("xac_nhan") }; phu.push({ label: "Từ chối", onClick: () => setXn("tu_choi"), nguyHiem: true }); }
   else if (laKho && lkCan) chinh = { label: lkCan.trang_thai_day === "loi_nghiep_vu" ? `Bổ sung ${lkCan.ma_goc}` : `Đẩy lại ${lkCan.ma_goc}`, onClick: () => { setBoSung(lkCan); setLyDo(""); setSl(String(lkCan.sl_thuc_nhan ?? "")); } };
   else if (laKho && p.thieu_ma_thung) chinh = { label: "Gắn mã thùng", onClick: async () => {
-    if (!p.sender_ma) { setGanMa([]); return; }
+    if (!p.sender_ma) { setTimThung(""); setGanMa([]); return; } // chưa có mã KTV (vd "Chưa xác định") → tìm theo mã thùng / mã vận đơn
     try { const kq = await apiGiaoNhan.viecCuaKtv(p.sender_ma); setGanMa(kq.thung); } catch (e) { toast((e as Error).message); }
   } };
   // 15/12/2026: sửa phiếu trong 48 giờ (Kho / Điều vận cùng miền phiếu + Admin mọi lúc) — backend quyết định quyền, giao diện chỉ hiện nút khi được sửa.
@@ -113,13 +117,23 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   async function ganThung(t: ThungBH) {
     try {
       const kq = await apiGiaoNhan.ganMa(id, [{ he: "suachua", ma_goc: t.id, mo_ta: `${t.ten_ktv ?? t.nguoi_tao} · ${t.so_don} đơn / ${t.so_lk} LK` }]);
-      toast(kq.lien_ket[0]?.trang_thai_day === "da_day" ? `Đã gắn ${t.id} và báo app Bảo hành` : kq.lien_ket[0]?.loi_cuoi ?? "Đã gắn mã");
+      toast((kq.lien_ket[0]?.trang_thai_day === "da_day" ? `Đã gắn ${t.id} và báo app Bảo hành` : kq.lien_ket[0]?.loi_cuoi ?? "Đã gắn mã")
+        + (kq.ktv_tu_thung ? ` · người gửi: ${kq.ktv_tu_thung.ten}` : p?.nguoi_gui_chua_xd ? " · chưa lấy được KTV của thùng — sửa người gửi ở Sửa phiếu" : ""));
       setGanMa(null); lamMoi();
     } catch (e) { toast((e as Error).message); }
   }
+  async function timThungGan() {
+    const qq = timThung.trim();
+    if (qq.length < 2) { toast("Nhập mã thùng BH- / mã vận đơn (ít nhất 2 ký tự)"); return; }
+    try { const kq = await apiGiaoNhan.traCuu(qq); setGanMa(kq.thung); if (!kq.thung.length) toast(kq.loi.suachua ?? "Không thấy thùng BH- nào đang gửi khớp mã này"); }
+    catch (e) { toast((e as Error).message); }
+  }
+  const canChonNguoiGui = xn === "xac_nhan" && !!p?.nguoi_gui_chua_xd;
   async function xacNhan() {
     if (!xn) return;
-    try { await apiGiaoNhan.xacNhan(id, { ket_qua: xn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChu.trim() || undefined }); toast("Đã ghi"); setXn(null); lamMoi(); }
+    if (canChonNguoiGui) { const l = loiNguoiGui(nguoiGui); if (l) { toast(l); return; } }
+    try { await apiGiaoNhan.xacNhan(id, { ket_qua: xn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChu.trim() || undefined,
+      nguoi_gui: canChonNguoiGui ? nguoiGui : undefined }); toast("Đã ghi"); setXn(null); lamMoi(); }
     catch (e) { toast((e as Error).message); }
   }
 
@@ -160,7 +174,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
             ["Trạng thái", ttL, ttC === "red" ? "red" : ttC === "ok" ? "grn" : "cam"],
             ["Phương án xử lý", p.phuong_an ? PHUONG_AN_NHAN[p.phuong_an] : "—"],
             ["Đối tượng gửi hàng", p.loai_doi_tuong ? DOI_TUONG_NHAN[p.loai_doi_tuong] : "—"],
-            ["Người gửi hàng", p.sender_name ?? "—"],
+            ["Người gửi hàng", p.nguoi_gui_chua_xd ? "Chưa xác định — bên nhận chọn người gửi khi xác nhận" : p.sender_name ?? "—", p.nguoi_gui_chua_xd ? "cam" : undefined],
             ...(p.loai_doi_tuong === "ktv" || p.sender_ma ? [["Mã KTV", p.sender_ma ? <MaCopy ma={p.sender_ma} dam={false} /> : "—"] as [string, ReactNode]] : []),
             ...(p.loai_doi_tuong === "doi_tac" || p.partner_name ? [["Đối tác", p.partner_name ?? "Chưa chọn đối tác", p.partner_name ? undefined : "cam"] as [string, string, string?]] : []),
             ...(p.sender_email ? [["Email người gửi", String(p.sender_email)] as [string, string]] : []),
@@ -260,11 +274,19 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
       )}
       {ganMa && (
         <TamTruot tieuDe="Gắn mã thùng BH-" onClose={() => setGanMa(null)}>
-          {!p.sender_ma && <div className="note">Phiếu chưa có mã KTV — liên hệ KTV tạo thùng trên app Bảo hành rồi quay lại.</div>}
+          {!p.sender_ma && <>
+            <div className="note" style={{ marginBottom: 8 }}>{p.nguoi_gui_chua_xd
+              ? "Người gửi chưa xác định — tìm thùng theo mã thùng BH- / mã vận đơn / tên KTV; gắn xong hệ thống tự lấy KTV của thùng làm người gửi."
+              : "Phiếu chưa có mã KTV — tìm thùng theo mã thùng BH- / mã vận đơn (hoặc liên hệ KTV tạo thùng trên app Bảo hành rồi quay lại)."}</div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+              <input className="inp" style={{ flex: 1 }} value={timThung} placeholder="BH-… / mã vận đơn / tên KTV" onChange={(e) => setTimThung(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") timThungGan(); }} />
+              <button className="btn sm" onClick={timThungGan}>Tìm</button>
+            </div></>}
           {p.sender_ma && !ganMa.length && <div className="muted">KTV {p.sender_name} chưa có thùng nào đang gửi về Kho trên app Bảo hành.</div>}
           {ganMa.map((t) => (
             <div key={t.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-              <span style={{ flex: 1 }}><b>{t.id}</b><div className="muted" style={{ fontSize: 12.5 }}>{t.so_don} đơn / {t.so_lk} LK · gửi {t.ngay_gui?.slice(0, 16)}</div></span>
+              <span style={{ flex: 1 }}><b>{t.id}</b><div className="muted" style={{ fontSize: 12.5 }}>{!p.sender_ma && (t.ten_ktv ?? t.nguoi_tao) ? `${t.ten_ktv ?? t.nguoi_tao} · ` : ""}{t.so_don} đơn / {t.so_lk} LK · gửi {t.ngay_gui?.slice(0, 16)}</div></span>
               <button className="btn sm pri" onClick={() => ganThung(t)}>Gắn</button>
             </div>
           ))}
@@ -272,6 +294,9 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
       )}
       {xn && (
         <TamTruot tieuDe={xn === "xac_nhan" ? "Xác nhận đã nhận" : "Từ chối"} onClose={() => setXn(null)} nutOk={xn === "xac_nhan" ? "Xác nhận" : "Từ chối"} okCls={xn === "xac_nhan" ? "pri" : "warn"} onOk={xacNhan}>
+          {canChonNguoiGui && <><span className="fl">Thùng hàng của ai gửi? <span className="req">*</span></span>
+            <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Kho nhận khi chưa rõ người gửi — chọn đúng người gửi mới xác nhận được.</div>
+            <div style={{ marginBottom: 10 }}><ChonNguoiGui value={nguoiGui} onChange={setNguoiGui} /></div></>}
           {xn === "xac_nhan" && p.phuong_an === "ke_toan_nhap_kho" && <><span className="fl">Mã phiếu nhập kho / mã PO <span className="req">*</span></span>
             <input className="inp" value={maXn} placeholder="PNK… / 3TDO-…" onChange={(e) => setMaXn(e.target.value)} style={{ marginBottom: 10 }} /></>}
           <span className="fl">{xn === "tu_choi" ? <>Lý do <span className="req">*</span></> : "Ghi chú"}</span>

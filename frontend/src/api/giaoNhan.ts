@@ -55,6 +55,8 @@ export type PhieuDong = {
   ly_do_tieu_huy: string | null; nguoi_nhan: string | null; nguoi_nhan_email: string | null; ma_lien_ket: string | null; so_anh: number;
   xac_nhan_tt: string | null; ma_xac_nhan: string | null; xac_nhan_boi: string | null; xac_nhan_luc: string | null; xac_nhan_ghi_chu: string | null;
   trang_thai: TrangThaiPhieu;
+  /** 17/12/2026: 1 = Kho nhận khi chưa rõ người gửi (sender_name "Chưa xác định") — Kế toán / SCVP chọn khi xác nhận, gắn mã thùng tự lấy KTV */
+  nguoi_gui_chua_xd?: number;
   /** 16/12/2026: 1 = đang chờ bên nhận đã quá SLA (GS: vi phạm SLA app Đặt LK; Kế toán / SCVP: quá 24h) — backend sqlQuaHanGn */
   qua_han?: number;
   /** 15/12/2026: mã yêu cầu (case SC… / mã Lada), nhiều mã nối ", " — cùng cột "Mã truy vấn" của AppSheet */
@@ -97,6 +99,8 @@ export type TaoPhieu = {
   goods_type: "may" | "linh_kien"; item_condition: "cu" | "moi" | "xac"; brand_id: string; so_thung: number; phuong_an: PhuongAn;
   theo_doi_xac?: boolean; carrier_name?: string; tracking_code?: string; shipping_cost?: number; po_eo_code?: string; note?: string;
   mien?: "MB" | "MN"; ly_do_tieu_huy?: string; thieu_ma_thung?: boolean; lien_ket: LienKetGui[]; ma_yeu_cau?: MaYc[]; gs?: GsGiao;
+  /** 17/12/2026: người gửi "Chưa xác định" */
+  chua_xac_dinh?: boolean;
 };
 
 const qs = (o: Record<string, string | undefined | null>) => {
@@ -126,8 +130,9 @@ export const apiGiaoNhan = {
   dayLai: (id: string, lkId: string, b: { ly_do_cham?: string; ly_do_cham_id?: number; sl_thuc_nhan?: number }) =>
     request<{ success: boolean; lien_ket: LienKet }>(`/api/giao-nhan/${id}/lien-ket/${lkId}/day-lai`, { method: "POST", body: JSON.stringify(b) }),
   ganMa: (id: string, lien_ket: LienKetGui[]) =>
-    request<{ success: boolean; lien_ket: LienKet[] }>(`/api/giao-nhan/${id}/gan-ma`, { method: "POST", body: JSON.stringify({ lien_ket }) }),
-  xacNhan: (id: string, b: { ket_qua: "xac_nhan" | "tu_choi"; ma_xac_nhan?: string; ghi_chu?: string }) =>
+    request<{ success: boolean; lien_ket: LienKet[]; ktv_tu_thung?: { ma: string | null; ten: string } | null }>(`/api/giao-nhan/${id}/gan-ma`, { method: "POST", body: JSON.stringify({ lien_ket }) }),
+  xacNhan: (id: string, b: { ket_qua: "xac_nhan" | "tu_choi"; ma_xac_nhan?: string; ghi_chu?: string;
+    nguoi_gui?: { loai_doi_tuong: "ktv" | "doi_tac" | "khach_le"; sender_name: string; sender_ma?: string; partner_id?: string } }) =>
     request<{ success: boolean }>(`/api/giao-nhan/${id}/xac-nhan`, { method: "POST", body: JSON.stringify(b) }),
   taiAnh: (shipmentId: string, file: File) => {
     const fd = new FormData();

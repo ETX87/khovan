@@ -128,6 +128,8 @@ export default function DanhSach() {
     if (moXn === "tu_choi" && !ghiChuXn.trim()) { toast("Nhập lý do từ chối"); return; }
     let ok = 0; const loi: string[] = [];
     for (const r of daChon) {
+      // 17/12/2026: phiếu người gửi "Chưa xác định" phải mở từng phiếu chọn người gửi — không xác nhận hàng loạt
+      if (moXn === "xac_nhan" && r.nguoi_gui_chua_xd) { loi.push(`${r.order_code}: chưa xác định người gửi — mở phiếu để chọn`); continue; }
       try { await apiGiaoNhan.xacNhan(r.id, { ket_qua: moXn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChuXn.trim() || undefined }); ok++; }
       catch (e) { loi.push(`${r.order_code}: ${(e as Error).message}`); }
     }
@@ -160,6 +162,8 @@ export default function DanhSach() {
       {moXn && (
         <TamTruot tieuDe={`${moXn === "xac_nhan" ? "Xác nhận" : "Từ chối"} ${daChon.length} phiếu`} onClose={() => setMoXn(null)}
           nutOk={moXn === "xac_nhan" ? "Xác nhận" : "Từ chối"} okCls={moXn === "xac_nhan" ? "pri" : "warn"} onOk={xacNhanLoat}>
+          {moXn === "xac_nhan" && daChon.some((r) => r.nguoi_gui_chua_xd) && <div className="note" style={{ marginBottom: 10 }}>
+            {daChon.filter((r) => r.nguoi_gui_chua_xd).length} phiếu người gửi "Chưa xác định" sẽ bỏ qua — mở từng phiếu để chọn người gửi rồi xác nhận.</div>}
           {moXn === "xac_nhan" && <><span className="fl">Mã phiếu nhập kho / mã PO{daChon.some((r) => r.phuong_an === "ke_toan_nhap_kho") ? <span className="req"> *</span> : ""}</span>
             <input className="inp" value={maXn} placeholder="PNK… / 3TDO-…" onChange={(e) => setMaXn(e.target.value)} style={{ marginBottom: 10 }} /></>}
           <span className="fl">{moXn === "tu_choi" ? <>Lý do <span className="req">*</span></> : "Ghi chú"}</span>

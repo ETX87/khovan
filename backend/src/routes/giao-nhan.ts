@@ -170,7 +170,12 @@ const taoSchema = z.object({
   lien_ket: z.array(lienKetSchema).max(50).default([]),
   ma_yeu_cau: maYcSchema.optional(),
   gs: gsSchema.optional(),
+  /** 17/12/2026: người gửi "Chưa xác định" (migration 0012) */
+  chua_xac_dinh: z.boolean().optional(),
 });
+
+/** 17/12/2026: tên hiển thị khi chưa rõ người gửi */
+export const TEN_CHUA_XD = "Chưa xác định";
 
 async function kiemTrung(db: D1Database, maGoc: string[], boQuaShipment?: string) {
   if (!maGoc.length) return null;
@@ -218,7 +223,7 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
 
   const coBH = b.lien_ket.some((l) => l.he === "suachua");
   const coTra = b.lien_ket.some((l) => l.he === "linhkien");
-  if (b.phuong_an === "admin_bh" && !coBH && !b.thieu_ma_thung) {
+  if (b.phuong_an === "admin_bh" && !coBH && !b.thieu_ma_thung && !b.chua_xac_dinh) {
     return c.json({ error: "Hàng bảo hành: chọn thùng của KTV, hoặc tích \"Chưa có mã thùng\" để tạo phiếu thủ công" }, 422);
   }
   if (b.phuong_an === "tra_hang" && !coTra) return c.json({ error: "Hàng trả: chọn ít nhất 1 thùng TRA-" }, 422);
@@ -226,6 +231,12 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
   if (b.phuong_an !== "tra_hang" && coTra) return c.json({ error: "Thùng TRA- chỉ dùng với phương án Trả hàng" }, 422);
   if (b.phuong_an === "tieu_huy" && !b.ly_do_tieu_huy?.trim()) return c.json({ error: "Tiêu huỷ: bắt buộc nhập lý do" }, 422);
   if (b.phuong_an === "gs_khu_vuc" && !b.gs) return c.json({ error: "GS khu vực xác nhận: chọn khu vực / GS" }, 422);
+  // 17/12/2026 — người gửi "Chưa xác định": không dùng với GS khu vực (cần KTV / khu vực để giao đúng GS — chốt "Không cho chọn"),
+  // không đi kèm thùng BH- / TRA- (đã chọn thùng thì KTV đã rõ). Giao Admin BH → thành phiếu "chưa có mã thùng", gắn mã sau sẽ tự lấy KTV của thùng.
+  const chuaXd = !!b.chua_xac_dinh;
+  if (chuaXd && b.phuong_an === "gs_khu_vuc") return c.json({ error: "GS khu vực xác nhận cần biết KTV gửi — chọn KTV (không dùng \"Chưa xác định\")" }, 422);
+  if (chuaXd && b.lien_ket.length) return c.json({ error: "Đã chọn thùng BH- / TRA- thì KTV đã rõ — bỏ \"Chưa xác định\"" }, 422);
+  if (chuaXd) { b.loai_doi_tuong = "ktv"; b.sender_name = TEN_CHUA_XD; b.sender_ma = undefined; b.sender_email = undefined; b.partner_id = undefined; }
 
   const trung = await kiemTrung(c.env.DB, b.lien_ket.map((l) => l.ma_goc.trim().toUpperCase()));
   if (trung) return c.json({ error: `Mã ${trung.ma_goc} đã được nhận ở phiếu ${trung.order_code}` }, 409);
@@ -240,8 +251,8 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
        loai_doi_tuong, so_thung, phuong_an, theo_doi_xac, mien, thieu_ma_thung, ly_do_tieu_huy,
        carrier_name, tracking_code, shipping_cost, po_eo_code, note,
        info_received_at, goods_received_at, goods_received_by, box_status, created_at, updated_at, inquiry_code, raw_payload,
-       gs_khu_vuc_ma, gs_khu_vuc_ten, gs_email, gs_ten, gs_day
-     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+       gs_khu_vuc_ma, gs_khu_vuc_ten, gs_email, gs_ten, gs_day, nguoi_gui_chua_xd
+     ) VALUES (?, ?, 'giao_nhan', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     id, maPhieu, b.sender_name.trim(), b.sender_ma ?? null, b.sender_email?.toLowerCase() ?? null, b.partner_id ?? null, b.brand_id,
     b.goods_type, b.item_condition, b.loai_doi_tuong, b.so_thung, b.phuong_an, b.theo_doi_xac ? 1 : 0, b.mien ?? user.mien ?? null,
@@ -250,7 +261,8 @@ giaoNhan.post("/", requirePermission("giao_nhan:nhan"), async (c) => {
     chuoiMaYc(b.ma_yeu_cau ?? []), b.ma_yeu_cau?.length ? JSON.stringify({ ma_yeu_cau: b.ma_yeu_cau }) : null,
     ...(b.phuong_an === "gs_khu_vuc" && b.gs
       ? [b.gs.khu_vuc_ma?.trim() || null, b.gs.khu_vuc_ten?.trim() || null, b.gs.email_gs?.trim().toLowerCase() || null, b.gs.gs_ten?.trim() || null, 0]
-      : [null, null, null, null, null])
+      : [null, null, null, null, null]),
+    chuaXd ? 1 : 0
   ).run();
 
   const dept = DEPT_THEO_PA[b.phuong_an];
@@ -307,6 +319,16 @@ giaoNhan.post("/:id/gan-ma", requirePermission("giao_nhan:nhan"), async (c) => {
   if (b.lien_ket.some((l) => l.he !== "suachua")) return c.json({ error: "Chỉ gắn mã thùng BH-" }, 422);
   const trung = await kiemTrung(c.env.DB, b.lien_ket.map((l) => l.ma_goc.trim().toUpperCase()), id);
   if (trung) return c.json({ error: `Mã ${trung.ma_goc} đã được nhận ở phiếu ${trung.order_code}` }, 409);
+  // 17/12/2026 (chốt "Tự lấy KTV từ thùng"): phiếu người gửi "Chưa xác định" → lấy KTV của thùng BH- sắp gắn. Hỏi app Bảo hành TRƯỚC khi báo
+  // tiếp nhận (báo xong thùng rời danh sách "đang gửi").
+  const maDau = b.lien_ket[0].ma_goc.trim().toUpperCase();
+  let ktvTuThung: { ma: string | null; ten: string } | null = null;
+  if ((s as ShipmentRow & { nguoi_gui_chua_xd?: number }).nguoi_gui_chua_xd) {
+    const kq = await dsThungDangGui(c.env, { q: maDau });
+    const t = kq.ok ? kq.data.thung.find((x) => x.id.toUpperCase() === maDau) : undefined;
+    const ten = t?.ten_ktv?.trim() || t?.ma_ktv || null;
+    if (t && ten) ktvTuThung = { ma: t.ma_ktv ?? null, ten };
+  }
   const lks = await themLienKet(c.env.DB, id, b.lien_ket);
   const actor = { email: user.email, ten: user.name ?? user.email };
   const ketQua: LienKetRow[] = [];
@@ -314,7 +336,16 @@ giaoNhan.post("/:id/gan-ma", requirePermission("giao_nhan:nhan"), async (c) => {
   await c.env.DB.prepare("UPDATE shipments SET thieu_ma_thung = 0, updated_at = ? WHERE id = ?").bind(new Date().toISOString(), id).run();
   await c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'gan_ma_thung', ?, ?, ?)")
     .bind(nanoid(), id, user.id, JSON.stringify({ ma: lks.map((l) => l.ma_goc) }), new Date().toISOString()).run();
-  return c.json({ success: true, lien_ket: ketQua });
+  if (ktvTuThung) {
+    const luc = new Date().toISOString();
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE shipments SET loai_doi_tuong = 'ktv', sender_name = ?, sender_ma = ?, nguoi_gui_chua_xd = 0, updated_at = ? WHERE id = ?")
+        .bind(ktvTuThung.ten, ktvTuThung.ma, luc, id),
+      c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'xac_dinh_nguoi_gui', ?, ?, ?)")
+        .bind(nanoid(), id, user.id, JSON.stringify({ nguon: "gan_ma_thung", thung: maDau, loai_doi_tuong: "ktv", sender_name: ktvTuThung.ten, sender_ma: ktvTuThung.ma }), luc),
+    ]);
+  }
+  return c.json({ success: true, lien_ket: ketQua, ktv_tu_thung: ktvTuThung });
 });
 
 // POST /:id/xac-nhan — Kế toán (nhập kho) / KTV SCVP xác nhận hoặc từ chối trên khovan (chốt Q7).
@@ -322,13 +353,27 @@ const xacNhanSchema = z.object({
   ket_qua: z.enum(["xac_nhan", "tu_choi"]),
   ma_xac_nhan: z.string().max(300).optional(),
   ghi_chu: z.string().max(1000).optional(),
+  /** 17/12/2026: phiếu người gửi "Chưa xác định" → Kế toán / SCVP bắt buộc chọn người gửi khi Xác nhận (chốt "KTV / Đối tác / Khách lẻ") */
+  nguoi_gui: z.object({
+    loai_doi_tuong: z.enum(["ktv", "doi_tac", "khach_le"]),
+    sender_name: z.string().min(1).max(200),
+    sender_ma: z.string().max(100).optional(),
+    partner_id: z.string().optional(),
+  }).optional(),
 });
 giaoNhan.post("/:id/xac-nhan", async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const b = xacNhanSchema.parse(await c.req.json().catch(() => ({})));
-  const s = await c.env.DB.prepare("SELECT phuong_an FROM shipments WHERE id = ?").bind(id).first<{ phuong_an: string | null }>();
+  const s = await c.env.DB.prepare("SELECT phuong_an, nguoi_gui_chua_xd, sender_name FROM shipments WHERE id = ?").bind(id)
+    .first<{ phuong_an: string | null; nguoi_gui_chua_xd: number; sender_name: string | null }>();
   if (!s) return c.json({ error: "Không tìm thấy phiếu" }, 404);
+  const ng = b.ket_qua === "xac_nhan" && s.nguoi_gui_chua_xd ? b.nguoi_gui : undefined;
+  if (b.ket_qua === "xac_nhan" && s.nguoi_gui_chua_xd) {
+    if (!ng) return c.json({ error: "Phiếu chưa xác định người gửi — chọn KTV / Đối tác / Khách lẻ đã gửi thùng hàng này rồi mới xác nhận", ma: "CHUA_XD_NGUOI_GUI" }, 422);
+    if (ng.loai_doi_tuong === "ktv" && !ng.sender_ma?.trim()) return c.json({ error: "Chọn KTV trong danh sách" }, 422);
+    if (ng.sender_name.trim() === TEN_CHUA_XD) return c.json({ error: "Chọn người gửi cụ thể" }, 422);
+  }
   const quyen = s.phuong_an === "ke_toan_nhap_kho" ? "giao_nhan:xac_nhan_ke_toan" : s.phuong_an === "scvp" ? "giao_nhan:xac_nhan_scvp" : null;
   if (!quyen) return c.json({ error: "Phiếu này không chờ xác nhận trên khovan" }, 409);
   if (!user.permissions.includes("*") && !user.permissions.includes(quyen)) return c.json({ error: "Không có quyền xác nhận phiếu này" }, 403);
@@ -348,6 +393,15 @@ giaoNhan.post("/:id/xac-nhan", async (c) => {
   if (!r.meta.changes) return c.json({ error: "Phiếu đã được xác nhận / từ chối trước đó" }, 409);
   await c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'ticket_response', ?, ?, ?)")
     .bind(nanoid(), id, user.id, JSON.stringify(b), now).run();
+  if (ng) {
+    const ten = ng.sender_name.trim(), ma = ng.loai_doi_tuong === "ktv" ? ng.sender_ma!.trim() : null, pid = ng.loai_doi_tuong === "doi_tac" ? ng.partner_id || null : null;
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE shipments SET loai_doi_tuong = ?, sender_name = ?, sender_ma = ?, partner_id = ?, nguoi_gui_chua_xd = 0, updated_at = ? WHERE id = ?")
+        .bind(ng.loai_doi_tuong, ten, ma, pid, now, id),
+      c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'xac_dinh_nguoi_gui', ?, ?, ?)")
+        .bind(nanoid(), id, user.id, JSON.stringify({ nguon: s.phuong_an === "scvp" ? "scvp_xac_nhan" : "ke_toan_xac_nhan", loai_doi_tuong: ng.loai_doi_tuong, sender_name: ten, sender_ma: ma }), now),
+    ]);
+  }
   if (b.ket_qua === "tu_choi") {
     chayNen(c.executionCtx, baoNguoiNhanPhieu(c.env, id, `${s.phuong_an === "scvp" ? "SCVP" : "Kế toán"} từ chối phiếu`, `${user.name ?? user.email}: ${b.ghi_chu?.trim() ?? ""}`, "tu-choi"));
   }
@@ -387,7 +441,7 @@ giaoNhan.get("/", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_nha
   const { results } = await c.env.DB.prepare(
     `SELECT s.id, s.order_code, s.source_type, s.appsheet_id, s.created_at, s.loai_doi_tuong, s.sender_name, s.sender_ma, s.goods_type, s.item_condition,
             b.name AS brand_name, s.so_thung, s.phuong_an, s.theo_doi_xac, s.mien, s.carrier_name, s.tracking_code, s.shipping_cost, s.note,
-            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, s.gs_khu_vuc_ten, s.gs_ten, s.gs_email, s.gs_day,
+            s.thieu_ma_thung, s.ly_do_tieu_huy, s.inquiry_code, s.gs_khu_vuc_ten, s.gs_ten, s.gs_email, s.gs_day, s.nguoi_gui_chua_xd,
             -- 15/12/2026 nhóm "Người nhận": phiếu AppSheet không có goods_received_by → lấy "Người tạo" AppSheet (raw_payload.nguoi_tao), ra tên tài khoản khovan nếu trùng email
             COALESCE(u.name, (SELECT u2.name FROM users u2 WHERE lower(u2.email) = lower(json_extract(s.raw_payload, '$.nguoi_tao')) LIMIT 1)) AS nguoi_nhan,
             COALESCE(u.email, CASE WHEN s.source_type = 'appsheet' THEN NULLIF(lower(trim(json_extract(s.raw_payload, '$.nguoi_tao'))), '') END) AS nguoi_nhan_email,
@@ -544,6 +598,10 @@ giaoNhan.patch("/:id", requirePermission("giao_nhan:nhan"), async (c) => {
       sets.push("gs_khu_vuc_ma = ?", "gs_khu_vuc_ten = ?", "gs_email = ?", "gs_ten = ?", "gs_day = 0"); vals.push(moi.ma, moi.ten, moi.email, moi.gsTen);
     }
   }
+  // 17/12/2026: người gửi "Chưa xác định" — Kho sửa sang người gửi thật thì bỏ cờ; còn chưa rõ thì không cho chuyển GS khu vực.
+  const conChuaXd = !!s.nguoi_gui_chua_xd && !(doi.sender_name && String(doi.sender_name[1] ?? "").trim() && String(doi.sender_name[1]).trim() !== TEN_CHUA_XD);
+  if (s.nguoi_gui_chua_xd && !conChuaXd) { sets.push("nguoi_gui_chua_xd = 0"); doi.nguoi_gui_chua_xd = [1, 0]; }
+  if (conChuaXd && b.phuong_an === "gs_khu_vuc") return c.json({ error: "Phiếu chưa xác định người gửi — chọn KTV trước khi chuyển GS khu vực" }, 422);
   if (b.phuong_an === "gs_khu_vuc" && s.phuong_an !== "gs_khu_vuc" && !b.gs && !s.gs_khu_vuc_ma && !s.gs_email) {
     return c.json({ error: "GS khu vực xác nhận: chọn khu vực / GS" }, 422);
   }

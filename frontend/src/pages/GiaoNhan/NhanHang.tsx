@@ -30,6 +30,10 @@ const SEG_DT: [DoiTuong, string][] = [["ktv", "KTV"], ["doi_tac", "Đối tác"]
 const PA_TAY: PhuongAn[] = ["admin_bh", "ke_toan_nhap_kho", "scvp", "gs_khu_vuc", "tieu_huy"];
 
 type ChonBH = { t: ThungBH; lyDoCham: string; suCo: string };
+// 17/12/2026 (chủ hệ thống: "trong danh sách chọn KTV thêm lựa chọn 'Chưa xác định' => vì nhiều thùng hàng về không xác định được người gửi"):
+// giá trị đặc biệt trong ô KTV. Không dùng với GS khu vực / thùng đã chọn; Giao Admin BH = phiếu "chưa có mã thùng" (gắn mã sau tự lấy KTV);
+// Kế toán / SCVP bắt buộc chọn người gửi lúc xác nhận.
+const CHUA_XD = "__chua_xd__";
 type ChonTra = { d: DongTra; sl: number; lyDoId: string };
 
 export default function NhanHang() {
@@ -72,8 +76,10 @@ export default function NhanHang() {
   const [xong, setXong] = useState<null | { id: string; order_code: string; lien_ket: LienKet[]; loiAnh: string | null }>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const ktvOpts = useMemo(() => (senders.data?.senders ?? []).filter((s) => s.source === "ktv_sync" && s.active && s.external_ref)
-    .map((s) => ({ value: s.external_ref!, label: `${s.name} (${s.external_ref})` })), [senders.data]);
+  const ktvOpts = useMemo(() => [{ value: CHUA_XD, label: "Chưa xác định — chưa rõ ai gửi" },
+    ...(senders.data?.senders ?? []).filter((s) => s.source === "ktv_sync" && s.active && s.external_ref)
+      .map((s) => ({ value: s.external_ref!, label: `${s.name} (${s.external_ref})` }))], [senders.data]);
+  const chuaXd = doiTuong === "ktv" && ktvMa === CHUA_XD;
   const brandOpts = useMemo(() => (brands.data?.brands ?? []).filter((b) => b.active).map((b) => ({ value: b.id, label: b.name })), [brands.data]);
   useEffect(() => { if (!brandId && brandOpts.length) setBrandId(brandOpts.find((b) => b.label.toLowerCase() === "karofi")?.value ?? brandOpts[0].value); }, [brandOpts, brandId]);
 
@@ -113,6 +119,7 @@ export default function NhanHang() {
   // Chọn KTV → tải mọi thùng BH đang gửi + dòng TRA chờ Kho của KTV đó (chốt Q5)
   useEffect(() => {
     if (doiTuong !== "ktv" || !ktvMa) return;
+    if (ktvMa === CHUA_XD) { setTenGui("Chưa xác định"); setChonBH({}); setChonTra({}); setThieuMa(true); if (paTay === "gs_khu_vuc") setPaTay("admin_bh"); return; }
     let huy = false;
     apiGiaoNhan.viecCuaKtv(ktvMa).then((kq) => { if (!huy) setKetQua((cu) => gop(cu, kq)); }).catch((e) => toast((e as Error).message));
     const s = ktvOpts.find((o) => o.value === ktvMa);
@@ -121,10 +128,12 @@ export default function NhanHang() {
   }, [ktvMa, doiTuong]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function tickBH(t: ThungBH, bat: boolean) {
+    if (bat && ktvMa === CHUA_XD) datKtv(t.ma_ktv, t.ten_ktv); // tick thùng → KTV của thùng đã rõ
     setChonBH((cu) => { const m = { ...cu }; if (bat) m[t.id] = m[t.id] ?? { t, lyDoCham: "", suCo: "" }; else delete m[t.id]; return m; });
     if (bat) setThieuMa(false);
   }
   function tickTra(d: DongTra, bat: boolean) {
+    if (bat && ktvMa === CHUA_XD) datKtv(d.ma_ktv, d.ten_ktv);
     setChonTra((cu) => { const m = { ...cu }; if (bat) m[d.ma_thung_tra] = m[d.ma_thung_tra] ?? { d, sl: d.so_luong_thuc_xuat ?? d.so_luong_de_xuat, lyDoId: "" }; else delete m[d.ma_thung_tra]; return m; });
   }
 
@@ -162,6 +171,7 @@ export default function NhanHang() {
     if (!anh.length) return "Chụp / chọn ít nhất 1 ảnh kiện hàng";
     if (phuongAn === "admin_bh" && !coBH && !thieuMa) return "Hàng bảo hành: tick thùng của KTV, hoặc tích \"Chưa có mã thùng\"";
     if (phuongAn === "tieu_huy" && !lyDoHuy.trim()) return "Tiêu huỷ: nhập lý do";
+    if (phuongAn === "gs_khu_vuc" && chuaXd) return "GS khu vực xác nhận cần biết KTV gửi — chọn KTV (không dùng \"Chưa xác định\")";
     if (phuongAn === "gs_khu_vuc" && !gs?.khu_vuc_ma && !gs?.email_gs) return "GS khu vực xác nhận: chọn khu vực / GS";
     for (const c of Object.values(chonBH)) if (c.t.qua_han && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
     for (const c of Object.values(chonTra)) if (c.d.qua_han && !c.lyDoId) return `Thùng ${c.d.ma_thung_tra} quá hạn — chọn lý do chậm`;
@@ -184,7 +194,7 @@ export default function NhanHang() {
         })),
       ];
       const kq = await apiGiaoNhan.tao({
-        loai_doi_tuong: doiTuong, sender_name: tenGui.trim(), sender_ma: doiTuong === "ktv" ? ktvMa || undefined : undefined,
+        loai_doi_tuong: doiTuong, sender_name: tenGui.trim(), sender_ma: doiTuong === "ktv" && !chuaXd ? ktvMa || undefined : undefined, chua_xac_dinh: chuaXd || undefined,
         partner_id: doiTuong === "doi_tac" ? partnerId || undefined : undefined, goods_type: hang, item_condition: tinhTrang, brand_id: brandId,
         so_thung: soThung, phuong_an: phuongAn, theo_doi_xac: theoDoiXac, carrier_name: dvvc || undefined, tracking_code: maVc.trim() || undefined,
         shipping_cost: chiPhi ? Number(chiPhi) : undefined, po_eo_code: maPo.trim() || undefined, note: ghiChu.trim() || undefined,
@@ -235,7 +245,9 @@ export default function NhanHang() {
         <div className="fg">
           {doiTuong === "ktv" && <div className="w2"><span className="fl">KTV <span className="req">*</span></span>
             <SearchableSelect options={ktvOpts} value={ktvMa} onChange={setKtvMa} placeholder="Tìm tên / mã KTV" />
-            <span className="muted" style={{ fontSize: 12 }}>Chọn KTV → hiện các thùng BH- / TRA- KTV đó đang gửi về Kho để chọn.</span></div>}
+            <span className="muted" style={{ fontSize: 12 }}>{chuaXd
+              ? "Chưa rõ ai gửi: Kế toán / SCVP sẽ phải chọn người gửi khi xác nhận; giao Admin BH thì gắn mã thùng sau sẽ tự lấy KTV của thùng. Không dùng được với GS khu vực."
+              : "Chọn KTV → hiện các thùng BH- / TRA- KTV đó đang gửi về Kho để chọn."}</span></div>}
           {doiTuong === "doi_tac" && <div><span className="fl">Đối tác (danh mục)</span>
             <ChonDoiTac value={partnerId} onChange={(v, ten) => { setPartnerId(v); if (ten) setTenGui(ten); }} /></div>}
           {doiTuong !== "ktv" && <div className={doiTuong === "doi_tac" ? "" : "w2"}><span className="fl">Tên người gửi <span className="req">*</span></span>
@@ -287,7 +299,8 @@ export default function NhanHang() {
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="fhead"><h3>4 · Thông tin kiện hàng</h3><div className="sp" /><span className="badge b-info">{tenPA}</span></div>
         {!coBH && !coTra && <div style={{ marginBottom: 12 }}><span className="fl">Phương án xử lý</span>
-          <div className="seg luoi" style={{ flexWrap: "wrap" }}>{PA_TAY.map((k) => <button key={k} className={paTay === k ? "on" : ""} onClick={() => setPaTay(k)}>{PHUONG_AN_NHAN[k]}</button>)}</div>
+          <div className="seg luoi" style={{ flexWrap: "wrap" }}>{PA_TAY.map((k) => <button key={k} className={paTay === k ? "on" : ""} disabled={chuaXd && k === "gs_khu_vuc"}
+            title={chuaXd && k === "gs_khu_vuc" ? "Cần biết KTV gửi — không dùng với người gửi \"Chưa xác định\"" : undefined} onClick={() => setPaTay(k)}>{PHUONG_AN_NHAN[k]}</button>)}</div>
           {paTay === "admin_bh" && <label style={{ display: "flex", gap: 8, marginTop: 10, fontSize: 13 }}>
             <input type="checkbox" checked={thieuMa} onChange={(e) => setThieuMa(e.target.checked)} />
             Chưa có mã thùng — tạo phiếu thủ công, gắn mã thùng sau (KTV chưa tạo thùng trên app Bảo hành)</label>}
