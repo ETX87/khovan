@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-17 — (chưa phát hành, trên v1.059): sửa màn Giải trình + bước 2 không bắt giải trình + nhận thùng đã tự huỷ
+## 2026-12-17 — v1.060: sửa màn Giải trình + bước 2 không bắt giải trình + nhận thùng đã tự huỷ
 
 **Yêu cầu nguyên văn** (chủ hệ thống, chuyển từ phiên khác): "1. SLA đổi trả bị sai rồi? sao không kéo SLA thực tế từ các hệ thống về => phân tích lại mốc và các xử lý từ các hệ gốc  2. Ấn vào 1 nội dung cần giải trình, nó hiện trống không" → (cho đọc D1 thật) chốt "Không bắt Kho khi hàng chưa về", "Không ai giải trình", lý do chậm "Bỏ luôn". Thêm: "hiện tại, thùng bảo hành quá 10 ngày hình như đang tự bị hủy, check xem có logic này không? nếu có thì vẫn cho phép khi nhận thùng, chọn ktv, danh sách thùng hiện sẽ thêm 1 nút "hiện thêm các thùng đã bị hủy do không gửi hàng gần đây" (trong 2 tháng gần nhất)".
 
@@ -14,7 +14,9 @@
 
 **Kiểm thử:** typecheck 2 hệ; local khovan: bấm BH- / DDH- → tấm Chi tiết việc, TR- → màn Gửi đi, không còn "Không tìm thấy phiếu", console sạch; câu SQL thùng tự huỷ chạy thử trên D1 thật (chỉ đọc). Chưa thử chạy local app Bảo hành cùng khovan (nút hiện thùng huỷ + nhận thùng huỷ chỉ kiểm bằng typecheck + SQL).
 
-**Việc còn dở:** phát hành app Bảo hành rồi khovan (chờ cho phép); quét mã một thùng đã tự huỷ ở ô tra cứu chưa hiện (chỉ qua chọn KTV, đúng phạm vi yêu cầu).
+**Lên bản thật 17/12/2026 (chủ hệ thống "Phát hành"):** app Bảo hành **v1.241** (commit `306ca31`, Worker `16ef1264`, bản thật phục vụ "1.241") → khovan **v1.060** (tag `v1.060`, commit `fb6510e` 10:57, Worker `d4fd99f5`, không migration, production phục vụ đúng file build, `/health` = 1.060). Bước 2 rời danh sách giải trình ở lượt kéo SLA 30 phút kế tiếp.
+
+**Việc còn dở:** thử thật nút hiện + nhận thùng đã tự huỷ; quét mã một thùng đã tự huỷ ở ô tra cứu chưa hiện (chỉ qua chọn KTV, đúng phạm vi yêu cầu).
 
 ---
 
