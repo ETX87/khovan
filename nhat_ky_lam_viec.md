@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-17 — (chưa phát hành, trên v1.059): sửa màn Giải trình + bước 2 không bắt giải trình + nhận thùng đã tự huỷ
+
+**Yêu cầu nguyên văn** (chủ hệ thống, chuyển từ phiên khác): "1. SLA đổi trả bị sai rồi? sao không kéo SLA thực tế từ các hệ thống về => phân tích lại mốc và các xử lý từ các hệ gốc  2. Ấn vào 1 nội dung cần giải trình, nó hiện trống không" → (cho đọc D1 thật) chốt "Không bắt Kho khi hàng chưa về", "Không ai giải trình", lý do chậm "Bỏ luôn". Thêm: "hiện tại, thùng bảo hành quá 10 ngày hình như đang tự bị hủy, check xem có logic này không? nếu có thì vẫn cho phép khi nhận thùng, chọn ktv, danh sách thùng hiện sẽ thêm 1 nút "hiện thêm các thùng đã bị hủy do không gửi hàng gần đây" (trong 2 tháng gần nhất)".
+
+**Phân tích (đọc D1 thật app Bảo hành + khovan, không ghi):** khovan KHÔNG tự tính SLA — 5 thùng BH-000999 / 001693 / 001700 / 001711 / 001712 lấy nguyên từ app Bảo hành: KTV bấm "Xác nhận đã gửi xe" 07–08/12, tới nay vẫn "đang gửi", hạn = gửi + 56h làm việc (vd BH-000999 07/12 10:48 → 15/12 15:48, khớp khung giờ T2–T6 8h, T7 4h). "Tồn CEO 39" là 39 vi phạm `th_kho` (thùng trả TRA- chưa về) app Đặt LK đã hết hạn giải trình — trùng số với 39 việc "Chờ tôi" (Quản trị viên thấy cả việc Kế toán / SCVP). Lỗi 2: dòng thùng BH- khớp đơn hệ gốc báo trước cùng mã (không phải phiếu giao nhận) → mở `/giao-nhan/:id` → "Không tìm thấy phiếu". App Bảo hành có tự huỷ thùng đang gửi quá 10 ngày lịch Kho chưa nhận (v1.202); 27 thùng tự huỷ trong 60 ngày, 9 đã được KTV gửi lại bằng thùng khác.
+
+**Đã làm:** app Bảo hành (`a9e50f4`, `71942d6`): bước 2 `giai_trinh: "khong"`, `canLyDoCham()`, cờ `bat_ly_do`, `kem_huy` + `mo_lai_huy`. khovan: Nhận hàng chỉ bắt lý do chậm theo `bat_ly_do`; nút "Hiện thêm các thùng đã bị huỷ…" (badge "Đã tự huỷ dd/mm", khoá thùng đã gửi lại), tiếp nhận gửi `mo_lai_huy`, mã lỗi `DA_GUI_LAI`; màn Giải trình bấm dòng → chi tiết đúng màn hoặc tấm "Chi tiết việc".
+
+**Kiểm thử:** typecheck 2 hệ; local khovan: bấm BH- / DDH- → tấm Chi tiết việc, TR- → màn Gửi đi, không còn "Không tìm thấy phiếu", console sạch; câu SQL thùng tự huỷ chạy thử trên D1 thật (chỉ đọc). Chưa thử chạy local app Bảo hành cùng khovan (nút hiện thùng huỷ + nhận thùng huỷ chỉ kiểm bằng typecheck + SQL).
+
+**Việc còn dở:** phát hành app Bảo hành rồi khovan (chờ cho phép); quét mã một thùng đã tự huỷ ở ô tra cứu chưa hiện (chỉ qua chọn KTV, đúng phạm vi yêu cầu).
+
+---
+
 ## 2026-12-17 — v1.059: Người gửi "Chưa xác định" + bên nhận bắt chọn lại
 
 **Yêu cầu nguyên văn:** "trong danh sách chọn KTV thêm lựa chọn "Chưa xác định" => vì nhiều thùng hàng về không xác định được người gửi. khi Admin BH hoặc nv sửa chữa, kế toán xác nhận sẽ bắt phải chọn lại xem thùng hàng của ai gửi khi xử lý" → chốt Admin BH "Tự lấy KTV từ thùng", Kế toán / SCVP chọn "KTV / Đối tác / Khách lẻ", GS khu vực "Không cho chọn".

@@ -75,7 +75,8 @@ giaoNhan.get("/tra-cuu", requirePermission("giao_nhan:nhan"), async (c) => {
 giaoNhan.get("/viec-cua-ktv", requirePermission("giao_nhan:nhan"), async (c) => {
   const ktv = (c.req.query("ktv") || "").trim();
   if (!ktv) return c.json({ error: "Thiếu mã KTV" }, 400);
-  const [bh, tra] = await Promise.all([dsThungDangGui(c.env, { ktv }), dsTraChoKho(c.env, { ktv })]);
+  // 17/12/2026: kem_huy=1 → thêm thùng app Bảo hành tự huỷ vì không có hàng về kho trong 2 tháng (nút "Hiện thêm…" ở màn Nhận hàng)
+  const [bh, tra] = await Promise.all([dsThungDangGui(c.env, { ktv, kemHuy: c.req.query("kem_huy") === "1" }), dsTraChoKho(c.env, { ktv })]);
   return c.json({
     thung: bh.ok ? bh.data.thung : [],
     tra_hang: tra.ok ? tra.data.tra_hang : [],

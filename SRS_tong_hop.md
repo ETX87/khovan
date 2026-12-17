@@ -112,6 +112,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 - SLA lấy nguyên của hệ gốc (app Đặt LK: vi phạm `sla_buoc`; app Bảo hành: SLA từng bước, giờ làm việc); bước riêng của khovan (Kế toán / SCVP) = 24h.
 - Ai giải trình: **Kho** (Kho tiếp nhận thiếu hàng, Kho xuất hàng, Kho xác nhận trả hàng; bước 2 / 10 / 11B app Bảo hành), **Kế toán**, **SCVP**; GS giải trình trên app Đặt LK (khovan chỉ hiện trạng thái).
 - Màn `/giai-trinh`: Chờ tôi giải trình (số đỏ) · Chờ giải trình · Tồn CEO · Đã giải trình — còn tồn · Lịch sử · Tất cả; bảng Excel, tick nhiều việc cùng hệ → giải trình hàng loạt. Màn chi tiết Giao nhận / Gửi đi / Thiếu hàng / Đơn hàng hiện dải "Quá SLA" + nút Giải trình.
+- Bước 2 app Bảo hành "Vận chuyển về Kho" chỉ theo dõi (chốt 17/12/2026: không ai giải trình, không bắt lý do chậm khi nhận). Bấm 1 dòng: mở chi tiết nếu có trên khovan, không thì tấm "Chi tiết việc".
 - Bắt buộc: lý do, lỗi thuộc về, nội dung ≥ 5 ký tự; app Bảo hành bắt buộc bằng chứng (chữ hoặc ảnh) khi không phải "Lỗi của tôi"; ảnh ≤ 5.
 - Quá SLA chưa giải trình → thao tác tiếp của vai trò đó bị chặn, tấm giải trình tự mở; giải trình xong thao tác tự chạy lại.
 - Giải trình ghi ngược về hệ gốc (báo cáo vi phạm / Tồn CEO bên đó vẫn là 1 nguồn).

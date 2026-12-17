@@ -18,6 +18,9 @@ import { ChonDoiTac } from "../../components/ChonDoiTac";
 import { LyDoTieuHuy } from "../../components/LyDoTieuHuy";
 import { ChonGsKhuVuc } from "../../components/ChonGsKhuVuc";
 import { MaHeGoc } from "../../components/MaCopy";
+
+// 17/12/2026: app Bảo hành quyết có bắt lý do chậm (bat_ly_do); bước 2 "Vận chuyển về Kho" hiện không ai giải trình → không bắt. Bản cũ chưa gửi cờ → theo qua_han.
+const batLyDo = (t: ThungBH) => t.bat_ly_do ?? t.qua_han;
 import { TheMaYeuCau } from "../../components/TheMaYeuCau";
 
 /**
@@ -116,6 +119,13 @@ export default function NhanHang() {
     if (maKtv) setKtvMa(maKtv);
     if (ten) setTenGui(ten);
   }
+  // 17/12/2026: nút "Hiện thêm các thùng đã bị huỷ do không gửi hàng gần đây" — tải lại kèm thùng app Bảo hành tự huỷ (≤ 2 tháng)
+  const [kemHuy, setKemHuy] = useState(false);
+  useEffect(() => { setKemHuy(false); }, [ktvMa]);
+  useEffect(() => {
+    if (!kemHuy || doiTuong !== "ktv" || !ktvMa || ktvMa === CHUA_XD) return;
+    apiGiaoNhan.viecCuaKtv(ktvMa, true).then((kq) => setKetQua((cu) => gop(cu, kq))).catch((e) => toast((e as Error).message));
+  }, [kemHuy]); // eslint-disable-line react-hooks/exhaustive-deps
   // Chọn KTV → tải mọi thùng BH đang gửi + dòng TRA chờ Kho của KTV đó (chốt Q5)
   useEffect(() => {
     if (doiTuong !== "ktv" || !ktvMa) return;
@@ -173,7 +183,7 @@ export default function NhanHang() {
     if (phuongAn === "tieu_huy" && !lyDoHuy.trim()) return "Tiêu huỷ: nhập lý do";
     if (phuongAn === "gs_khu_vuc" && chuaXd) return "GS khu vực xác nhận cần biết KTV gửi — chọn KTV (không dùng \"Chưa xác định\")";
     if (phuongAn === "gs_khu_vuc" && !gs?.khu_vuc_ma && !gs?.email_gs) return "GS khu vực xác nhận: chọn khu vực / GS";
-    for (const c of Object.values(chonBH)) if (c.t.qua_han && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
+    for (const c of Object.values(chonBH)) if (batLyDo(c.t) && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
     for (const c of Object.values(chonTra)) if (c.d.qua_han && !c.lyDoId) return `Thùng ${c.d.ma_thung_tra} quá hạn — chọn lý do chậm`;
     return null;
   }
@@ -260,22 +270,31 @@ export default function NhanHang() {
         <div className="card" style={{ marginBottom: 14 }}>
           <div className="fhead"><h3>3 · Thùng đang chờ Kho nhận</h3><div className="sp" /><span className="badge">{soLienKet} đã chọn</span></div>
           {!ketQua.thung.length && !ketQua.tra_hang.length && <div className="muted" style={{ fontSize: 13 }}>Không có thùng BH / TRA nào đang chờ Kho{ktvMa ? " của KTV này" : ""}.</div>}
-          {ketQua.thung.map((t) => { const c = chonBH[t.id]; return (
-            <div key={t.id} style={{ borderTop: "1px solid var(--line)", padding: "9px 0" }}>
-              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
-                <input type="checkbox" checked={!!c} onChange={(e) => tickBH(t, e.target.checked)} style={{ marginTop: 3 }} />
-                <span style={{ flex: 1 }}><b>{t.id}</b> <span className="badge b-info">Bảo hành</span>{t.qua_han && <span className="badge b-err" style={{ marginLeft: 4 }}>Quá SLA</span>}
+          {ketQua.thung.filter((t) => kemHuy || !t.da_huy).map((t) => { const c = chonBH[t.id]; const khoa = !!t.gui_lai_bang; return (
+            <div key={t.id} style={{ borderTop: "1px solid var(--line)", padding: "9px 0", ...(t.da_huy ? { opacity: khoa ? 0.6 : 1 } : {}) }}>
+              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: khoa ? "not-allowed" : "pointer" }}>
+                <input type="checkbox" checked={!!c} disabled={khoa} onChange={(e) => tickBH(t, e.target.checked)} style={{ marginTop: 3 }} />
+                <span style={{ flex: 1 }}><b>{t.id}</b> <span className="badge b-info">Bảo hành</span>{t.qua_han && !t.da_huy && <span className="badge b-err" style={{ marginLeft: 4 }}>Quá SLA</span>}
+                  {!!t.da_huy && <span className="badge b-warn" style={{ marginLeft: 4 }} title="App Bảo hành tự huỷ vì quá 10 ngày Kho chưa nhận — nhận thùng này sẽ mở lại thùng rồi tiếp nhận">
+                    Đã tự huỷ {t.huy_luc ? t.huy_luc.slice(8, 10) + "/" + t.huy_luc.slice(5, 7) : ""} · không có hàng về kho</span>}
+                  {khoa && <span className="badge b-err" style={{ marginLeft: 4 }}>KTV đã gửi lại bằng {t.gui_lai_bang} — nhận thùng đó</span>}
                   {t.kho_tc_lan > 0 && <span className="badge b-warn" style={{ marginLeft: 4 }}>Từng bị từ chối {t.kho_tc_lan} lần</span>}
                   <div className="muted" style={{ fontSize: 12.5 }}>{t.ten_ktv ?? t.nguoi_tao} · {t.so_don} đơn / {t.so_lk} LK · gửi {t.ngay_gui?.slice(0, 16)}
                     {t.don_vi_van_chuyen ? ` · ${t.don_vi_van_chuyen}` : ""}{t.ma_van_don ? ` · ${t.ma_van_don}` : ""}{t.mien ? ` · ${t.mien}` : ""}</div></span>
               </label>
               {c && <div className="fg" style={{ marginTop: 8, paddingLeft: 26 }}>
-                {t.qua_han && <div className="w2"><span className="fl">Lý do chậm <span className="req">*</span></span>
+                {t.qua_han && <div className="w2"><span className="fl">{batLyDo(t) ? <>Lý do chậm <span className="req">*</span></> : "Lý do chậm (nếu có)"}</span>
                   <input className="inp" value={c.lyDoCham} onChange={(e) => setChonBH((m) => ({ ...m, [t.id]: { ...c, lyDoCham: e.target.value } }))} /></div>}
                 <div className={t.qua_han ? "" : "w2"}><span className="fl">Báo sự cố (nếu có)</span>
                   <input className="inp" value={c.suCo} placeholder="Móp, ướt, thiếu…" onChange={(e) => setChonBH((m) => ({ ...m, [t.id]: { ...c, suCo: e.target.value } }))} /></div>
               </div>}
             </div>); })}
+          {doiTuong === "ktv" && ktvMa && ktvMa !== CHUA_XD && (
+            <div style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+              <button type="button" className="lnk" onClick={() => setKemHuy((v) => !v)}>
+                {kemHuy ? "▴ Ẩn các thùng đã bị huỷ" : "▾ Hiện thêm các thùng đã bị huỷ do không gửi hàng gần đây (2 tháng gần nhất)"}</button>
+              {kemHuy && !ketQua.thung.some((t) => t.da_huy) && <span className="muted" style={{ fontSize: 12.5, marginLeft: 8 }}>Không có thùng nào của KTV này bị tự huỷ trong 2 tháng.</span>}
+            </div>)}
           {ketQua.tra_hang.map((d) => { const c = chonTra[d.ma_thung_tra]; return (
             <div key={d.ma_thung_tra} style={{ borderTop: "1px solid var(--line)", padding: "9px 0" }}>
               <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}>

@@ -32,6 +32,10 @@ export const DVVC = ["Đối tác", "VT post", "Giao trực tiếp", "Xe khách"
 export type ThungBH = {
   id: string; nguoi_tao: string; mien: string | null; ngay_gui: string; hinh_thuc_gui: string | null; don_vi_van_chuyen: string | null;
   ma_van_don: string | null; ma_ktv: string | null; ten_ktv: string | null; so_don: number; so_lk: number; qua_han: boolean; kho_tc_lan: number;
+  /** 17/12/2026: app Bảo hành có bắt lý do chậm không (bước 2 hiện không ai giải trình → false); bản cũ không gửi → theo qua_han */
+  bat_ly_do?: boolean;
+  /** 17/12/2026: thùng app Bảo hành tự huỷ vì không có hàng về kho (≤ 2 tháng) — nhận sẽ mở lại thùng; gui_lai_bang ≠ null → KTV đã gửi lại bằng thùng khác, không nhận */
+  da_huy?: number; huy_luc?: string | null; gui_lai_bang?: string | null;
 };
 export type DongTra = {
   id: string; ma_thung_tra: string; nguoi_tao: string; ma_lk: string; ten_lk_snapshot: string; so_luong_de_xuat: number;
@@ -124,7 +128,7 @@ export const apiGiaoNhan = {
   sua: (id: string, b: SuaPhieu) => request<{ success: boolean; doi: Record<string, [unknown, unknown]> }>(`/api/giao-nhan/${id}`, { method: "PATCH", body: JSON.stringify(b) }),
   goAnh: (id: string, attId: string) => request<{ success: boolean }>(`/api/giao-nhan/${id}/anh/${attId}`, { method: "DELETE" }),
   traCuu: (q: string) => request<KetQuaTra>(`/api/giao-nhan/tra-cuu${qs({ q })}`),
-  viecCuaKtv: (ktv: string) => request<KetQuaTra>(`/api/giao-nhan/viec-cua-ktv${qs({ ktv })}`),
+  viecCuaKtv: (ktv: string, kemHuy = false) => request<KetQuaTra>(`/api/giao-nhan/viec-cua-ktv${qs({ ktv, kem_huy: kemHuy ? "1" : undefined })}`),
   lyDoChamLk: () => request<{ ly_do: { id: number; ten_ly_do: string }[]; loi: string | null }>("/api/giao-nhan/ly-do-cham-lk"),
   tao: (b: TaoPhieu) => request<{ success: boolean; id: string; order_code: string; lien_ket: LienKet[] }>("/api/giao-nhan", { method: "POST", body: JSON.stringify(b) }),
   dayLai: (id: string, lkId: string, b: { ly_do_cham?: string; ly_do_cham_id?: number; sl_thuc_nhan?: number }) =>

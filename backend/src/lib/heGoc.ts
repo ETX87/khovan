@@ -97,6 +97,8 @@ export function moTaLoi(maLoi: string, data?: Record<string, unknown> | null): s
       return "Không tìm thấy mã này ở hệ gốc";
     case "UNKNOWN_ACTOR":
       return `Tài khoản của bạn chưa là Kho đang hoạt động ở hệ gốc${data?.detail ? ` — ${data.detail}` : ""}`;
+    case "DA_GUI_LAI":
+      return String(data?.detail ?? "Đơn trong thùng đã được KTV gửi lại bằng thùng khác — nhận thùng mới");
     case "FORBIDDEN_ROLE":
       return "Tài khoản của bạn ở hệ gốc chưa có quyền Kho";
     case "SO_LUONG_KHONG_HOP_LE":
@@ -115,7 +117,9 @@ export function moTaLoi(maLoi: string, data?: Record<string, unknown> | null): s
 export type ThungBH = {
   id: string; nguoi_tao: string; nguoi_tao_ho: string | null; mien: string | null; ngay_gui: string; hinh_thuc_gui: string | null;
   don_vi_van_chuyen: string | null; ma_van_don: string | null; ma_ktv: string | null; ten_ktv: string | null; so_don: number; so_lk: number;
-  qua_han: boolean; kho_tc_lan: number;
+  qua_han: boolean; kho_tc_lan: number; bat_ly_do?: boolean;
+  /** 17/12/2026: thùng app Bảo hành tự huỷ vì "Không có hàng về kho" (≤ 60 ngày) — chỉ có khi gọi kem_huy; gui_lai_bang = thùng KTV đã gửi lại cùng đơn */
+  da_huy?: number; huy_luc?: string | null; gui_lai_bang?: string | null;
 };
 export type DongTra = {
   id: string; ma_thung_tra: string; nguoi_tao: string; ma_lk: string; ten_lk_snapshot: string; so_luong_de_xuat: number;
@@ -124,8 +128,9 @@ export type DongTra = {
   ma_xuat_kho?: string | null; ma_yeu_cau_su_co?: string | null;
 };
 
-export function dsThungDangGui(env: Env, p: { q?: string; ktv?: string; mien?: string | null }) {
+export function dsThungDangGui(env: Env, p: { q?: string; ktv?: string; mien?: string | null; kemHuy?: boolean }) {
   const qs = new URLSearchParams();
+  if (p.kemHuy) qs.set("kem_huy", "1");
   if (p.q) qs.set("q", p.q);
   if (p.ktv) qs.set("ktv", p.ktv);
   if (p.mien) qs.set("mien", p.mien);
@@ -155,6 +160,8 @@ export function tiepNhanThung(env: Env, maThung: string, p: { email: string; ten
     actor_label: p.ten,
     ly_do_cham: p.lyDoCham || undefined,
     bao_su_co: p.suCo || undefined,
+    // 17/12/2026: thùng bị app Bảo hành tự huỷ (không có hàng về kho, ≤ 60 ngày) → mở lại rồi tiếp nhận; thùng đang gửi bình thường bỏ qua cờ này
+    mo_lai_huy: true,
   });
 }
 

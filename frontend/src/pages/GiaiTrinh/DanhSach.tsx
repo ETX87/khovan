@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { apiGiaiTrinh, TEN_AI, TEN_HE, TT_GT, type LichSuGt, type ViecGt } from "../../api/giaiTrinh";
-import { useThanhTren, useToast } from "../../gd/ThanhTren";
+import { useThanhTren, useToast, TamTruot } from "../../gd/ThanhTren";
 import { BangDemo, type CotBang } from "../../gd/Bang";
 import { ThanhViec } from "../../components/ThanhViec";
-import { MaHeGoc } from "../../components/MaCopy";
+import { MaHeGoc, linkHeGoc } from "../../components/MaCopy";
+import { TheHop } from "../../gd/Khoi";
 import { TamGiaiTrinh, gioQua } from "../../components/GiaiTrinh";
 import { gioVN } from "../GiaoNhan/DanhSach";
 import { useAuth } from "../../context/AuthContext";
@@ -37,6 +38,7 @@ export default function DanhSach() {
   const ls = useQuery({ queryKey: ["giai-trinh", "lich-su"], queryFn: apiGiaiTrinh.lichSu, enabled: lichSu });
   const [chon, setChon] = useState<Set<string | number>>(new Set());
   const [mo, setMo] = useState<ViecGt[] | null>(null);
+  const [xem, setXem] = useState<ViecGt | null>(null);
 
   const tatCa = q.data?.viec ?? [];
   const dong = useMemo(() => (LOC_GT[loc] ? tatCa.filter(LOC_GT[loc].f) : tatCa), [tatCa, loc]);
@@ -79,10 +81,14 @@ export default function DanhSach() {
     if (new Set(daChon.map((v) => v.he)).size > 1) return toast("Chỉ giải trình hàng loạt các việc cùng 1 hệ — lọc cột Hệ trước");
     setMo(daChon);
   }
+  // 17/12/2026 (chủ hệ thống: "Ấn vào 1 nội dung cần giải trình, nó hiện trống không"): trước đây mọi mã có đơn khovan cùng mã đều mở
+  // /giao-nhan/:id — thùng BH- đang về chỉ là đơn hệ gốc báo trước (không phải phiếu giao nhận) → "Không tìm thấy phiếu".
+  // Nay: chỉ mở màn chi tiết khi việc đó CÓ màn trên khovan; còn lại (thùng BH- đang về, đơn trả DDH-…) mở tấm "Chi tiết việc".
   const moPhieu = (v: ViecGt) => {
-    if (!v.shipment_id && !v.ma.startsWith("TLK-") && !v.ma.startsWith("THB-")) return v.duoc_gt ? setMo([v]) : undefined;
-    if (v.ma.startsWith("TLK-") || v.ma.startsWith("THB-")) return nav(`/thieu-hang/${v.ma.slice(0, 3)}/${v.ma}`);
-    nav(/^(TR|PXK|PMH|PCN|PTL)-/.test(v.ma) ? `/gui-di/${v.shipment_id}` : `/giao-nhan/${v.shipment_id}`);
+    if (/^(TLK|THB)-/.test(v.ma)) return nav(`/thieu-hang/${v.ma.slice(0, 3)}/${v.ma}`);
+    if (v.shipment_id && /^(TR|PXK|PMH|PCN|PTL)-/.test(v.ma)) return nav(`/gui-di/${v.shipment_id}`);
+    if (v.shipment_id && (v.he === "khovan" || v.buoc === "gs_xac_nhan_may")) return nav(`/giao-nhan/${v.shipment_id}`);
+    setXem(v);
   };
 
   return (
@@ -105,6 +111,26 @@ export default function DanhSach() {
           phu={daChon.length ? [{ label: "Bỏ chọn", onClick: () => setChon(new Set()) }] : []} />
       )}
       {mo && <TamGiaiTrinh ds={mo} onClose={() => setMo(null)} onXong={() => { setMo(null); setChon(new Set()); }} />}
+      {xem && (() => { const l = linkHeGoc(xem.ma); return (
+        <TamTruot tieuDe={<>{xem.ma} · {TEN_HE[xem.he]}</>} onClose={() => setXem(null)} ft={<>
+          <button className="btn" onClick={() => setXem(null)}>Đóng</button><span style={{ flex: 1 }} />
+          {l && <a className="btn" href={l.url} target="_blank" rel="noopener noreferrer">↗ Mở trên {l.he}</a>}
+          {xem.duoc_gt && <button className="btn pri" onClick={() => { setMo([xem]); setXem(null); }}>Giải trình</button>}
+        </>}>
+          <TheHop tieuDe="Việc quá SLA" dong={[
+            ["Mã", <MaHeGoc ma={xem.ma} dam />],
+            ["Bước", `${xem.so_buoc ? `${xem.so_buoc} · ` : ""}${xem.ten_buoc}`],
+            ["Hệ", TEN_HE[xem.he]],
+            ["Ai giải trình", TEN_AI[xem.ai] + (xem.ai === "gs" ? " (trên app Đặt LK)" : "")],
+            ["Vào bước", tgGt(xem.tu) || "—"],
+            ["Hạn SLA", tgGt(xem.han) || "—"],
+            ...(xem.qua_gio != null && xem.qua_gio > 0 ? [["Quá SLA", gioQua(xem.qua_gio), "red"] as [string, string, string]] : []),
+            ["Trạng thái", TT_GT[xem.trang_thai][0], xem.trang_thai === "da" ? "grn" : "red"],
+            ...(xem.han_gt ? [["Hạn giải trình", tgGt(xem.han_gt)] as [string, string]] : []),
+            ...(xem.gt_ly_do ? [["Lý do", xem.gt_ly_do] as [string, string], ["Người · lúc", `${xem.gt_nguoi ?? ""} · ${tgGt(xem.gt_luc)}`] as [string, string]] : []),
+          ]} />
+          <div className="muted" style={{ fontSize: 12.5, marginTop: 10 }}>Việc này chưa có phiếu trên khovan (vd thùng còn trên đường về Kho, đơn trả của app Đặt LK) — xem đầy đủ trên hệ gốc.</div>
+        </TamTruot>); })()}
     </div>
   );
 }
