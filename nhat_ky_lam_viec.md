@@ -4,7 +4,7 @@
 
 ---
 
-## 2026-12-18 — (chưa phát hành) Ảnh Drive bắt "Bạn cần có quyền truy cập"
+## 2026-12-18 — v1.061: Ảnh Drive bắt "Bạn cần có quyền truy cập"
 
 **Yêu cầu nguyên văn:** (kèm ảnh Google Drive "Bạn cần có quyền truy cập") "người dùng đang không xem được ảnh, check bug" → chốt "Ai có link đều xem".
 
@@ -13,6 +13,8 @@
 **Đã làm:** `lib/google.ts` — `uploadFileToDrive` đặt quyền "anyone with link — reader" ngay sau khi tải (`chiaSeCongKhai`, lỗi chỉ ghi log); `chayBuChiaSe` chạy bù ảnh cũ trong cron 5 phút (≤ 40 ảnh / lượt, con trỏ trang ở KV `drive:chia-se-bu`, hết thì dừng).
 
 **Kiểm thử:** typecheck backend. Máy local chưa kết nối Drive → kiểm trên bản thật sau khi phát hành (tiến độ chạy bù + mở link ảnh khi không đăng nhập).
+
+**Lên bản thật 18/12/2026 (chủ hệ thống "Phát hành luôn"):** khovan **v1.061** (tag `v1.061`, Worker `b16bbd78`, không migration); `/health` = 1.061. Chạy bù xong lúc 12:25 giờ VN sau 4 lượt cron: 149 ảnh đặt quyền, 0 lỗi (147 ảnh phiếu + ảnh giải trình). Kiểm không đăng nhập: ảnh cũ nhất (trước đó trả trang đăng nhập Google) và ảnh mới nhất đều trả `200 image/jpeg`.
 
 ---
 
