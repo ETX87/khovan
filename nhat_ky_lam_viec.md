@@ -4,6 +4,18 @@
 
 ---
 
+## 2026-12-18 — (chưa phát hành) Ảnh Drive bắt "Bạn cần có quyền truy cập"
+
+**Yêu cầu nguyên văn:** (kèm ảnh Google Drive "Bạn cần có quyền truy cập") "người dùng đang không xem được ảnh, check bug" → chốt "Ai có link đều xem".
+
+**Nguyên nhân:** ảnh khovan tải lên Drive để riêng tư (chỉ tài khoản Drive hệ thống xem). Màn Giao nhận không lỗi vì khovan đọc hộ, nhưng 4 chỗ đưa thẳng link Drive: nút ảnh chi tiết Gửi đi, chi tiết Đơn hàng, ảnh đóng gói gửi sang app Bảo hành / app Đặt LK, ảnh bằng chứng giải trình gửi sang 2 hệ đó.
+
+**Đã làm:** `lib/google.ts` — `uploadFileToDrive` đặt quyền "anyone with link — reader" ngay sau khi tải (`chiaSeCongKhai`, lỗi chỉ ghi log); `chayBuChiaSe` chạy bù ảnh cũ trong cron 5 phút (≤ 40 ảnh / lượt, con trỏ trang ở KV `drive:chia-se-bu`, hết thì dừng).
+
+**Kiểm thử:** typecheck backend. Máy local chưa kết nối Drive → kiểm trên bản thật sau khi phát hành (tiến độ chạy bù + mở link ảnh khi không đăng nhập).
+
+---
+
 ## 2026-12-17 — v1.060: sửa màn Giải trình + bước 2 không bắt giải trình + nhận thùng đã tự huỷ
 
 **Yêu cầu nguyên văn** (chủ hệ thống, chuyển từ phiên khác): "1. SLA đổi trả bị sai rồi? sao không kéo SLA thực tế từ các hệ thống về => phân tích lại mốc và các xử lý từ các hệ gốc  2. Ấn vào 1 nội dung cần giải trình, nó hiện trống không" → (cho đọc D1 thật) chốt "Không bắt Kho khi hàng chưa về", "Không ai giải trình", lý do chậm "Bỏ luôn". Thêm: "hiện tại, thùng bảo hành quá 10 ngày hình như đang tự bị hủy, check xem có logic này không? nếu có thì vẫn cho phép khi nhận thùng, chọn ktv, danh sách thùng hiện sẽ thêm 1 nút "hiện thêm các thùng đã bị hủy do không gửi hàng gần đây" (trong 2 tháng gần nhất)".

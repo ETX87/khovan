@@ -106,6 +106,7 @@ Quy tắc chung:
 ## 7. Ảnh, báo cáo
 
 - Ảnh thùng hàng upload lên Google Drive qua 1 tài khoản admin uỷ quyền một lần (Cài đặt › Google Drive); refresh token mã hoá lưu D1. **Chưa kết nối Drive thì không tải được ảnh** (phiếu vẫn lưu, báo lỗi ảnh).
+- **Quyền xem ảnh** (18/12/2026, chốt "Ai có link đều xem"): mọi ảnh khovan tải lên (ảnh kiện hàng / đóng gói, ảnh bằng chứng giải trình) đặt quyền "Bất kỳ ai có đường liên kết — Người xem" ngay sau khi tải (`lib/google.ts chiaSeCongKhai`, không cho tìm kiếm công khai) — link ảnh mở thẳng được ở Gửi đi / Đơn hàng và ở app Bảo hành / app Đặt LK. Ảnh cũ (trước đây để riêng tư) chạy bù tự động: cron 5 phút đặt quyền ≤ 40 ảnh / lượt (files.list chỉ trả file do khovan tạo), tiến độ ở KV `drive:chia-se-bu`, hết thì dừng. Màn Giao nhận vẫn xem ảnh qua khovan đọc hộ.
 - Báo cáo tháng: tháng đã qua được chốt cố định vào `monthly_reports` bởi cron `0 0 1 * *` (UTC); tháng hiện tại tính trực tiếp. Gồm: tổng đơn, theo trạng thái, thời gian xử lý TB, theo đối tác / phòng ban / người gửi / loại hàng.
 
 ## 7a. Thiếu hàng từ app Đặt LK (Đợt 2 + Đợt 3, 14/12/2026)

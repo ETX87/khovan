@@ -25,6 +25,7 @@ import gsMayIn from "./routes/gs-may-in";
 import thieuHangRoutes from "./routes/thieu-hang";
 import { keoDoiChieu } from "./lib/thieuHang";
 import { keoQuaHanGoc } from "./lib/quaHanGoc";
+import { chayBuChiaSe } from "./lib/google";
 import { flushPendingWebhooks } from "./lib/webhooks";
 import { computeMonthlyReport } from "./lib/reports";
 import { dayLaiDenHan, doiChieuAdminBH } from "./lib/giaoNhan";
@@ -106,6 +107,7 @@ export default {
       ctx.waitUntil(dayLaiDenHan(env).catch((e) => console.error("[dayLai]", e)));
       ctx.waitUntil(doiChieuAdminBH(env).catch((e) => console.error("[doiChieuAdminBH]", e)));
       ctx.waitUntil(cronGs(env).catch((e) => console.error("[cronGs]", e))); // GS khu vực: đẩy lại + đối chiếu (15/12/2026)
+      ctx.waitUntil(chayBuChiaSe(env).catch((e) => console.error("[chayBuChiaSe]", e))); // 18/12/2026: ảnh Drive cũ → ai có link đều xem (chạy tới hết rồi dừng)
       // Thiếu hàng (Đợt 3, 14/12/2026): kéo đối chiếu với app Đặt LK mỗi 30 phút (phút 0–4 và 30–34 của lượt */5).
       if (new Date(event.scheduledTime).getUTCMinutes() % 30 < 5) {
         ctx.waitUntil(keoDoiChieu(env, "cron").then(() => undefined).catch((e) => console.error("[keoThieuHang]", e)));

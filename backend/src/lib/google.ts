@@ -158,7 +158,45 @@ export async function uploadFileToDrive(
     body,
   });
   if (!res.ok) throw new Error(`Drive upload failed: ${await res.text()}`);
-  return res.json();
+  const up = await res.json<{ id: string; webViewLink: string }>();
+  // 18/12/2026: ảnh khovan để "Bất kỳ ai có đường liên kết — Người xem" (chủ hệ thống chốt "Ai có link đều xem") — link ảnh gửi sang
+  // app Bảo hành / app Đặt LK và nút ảnh Gửi đi / Đơn hàng mở thẳng Drive. Lỗi đặt quyền không làm hỏng lần tải (cron chạy bù sẽ đặt lại).
+  await chiaSeCongKhai(env, up.id, accessToken).catch((e) => console.error("[chiaSeCongKhai]", up.id, e));
+  return up;
+}
+
+/** Đặt quyền "anyone with link — reader" cho 1 file khovan đã tạo (scope drive.file cho phép với file do app tạo). Gọi lặp an toàn. */
+export async function chiaSeCongKhai(env: Env, fileId: string, accessToken?: string): Promise<void> {
+  const token = accessToken ?? (await getDriveAccessToken(env));
+  const res = await fetch(`${DRIVE_FILES_URL}/${encodeURIComponent(fileId)}/permissions?sendNotificationEmail=false&fields=id`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ role: "reader", type: "anyone", allowFileDiscovery: false }),
+  });
+  if (!res.ok) throw new Error(`Drive permission ${res.status}: ${(await res.text()).slice(0, 200)}`);
+}
+
+/**
+ * 18/12/2026 — CHẠY BÙ quyền xem cho ảnh cũ (tải lên khi còn để riêng tư). Mỗi lượt cron 5 phút xử lý 1 trang ≤ 40 ảnh (giới hạn số lệnh gọi ra ngoài của 1 lượt Worker) khovan đã tạo
+ * (files.list với scope drive.file chỉ trả file do app tạo), con trỏ trang lưu KV; hết trang → ghi "xong", không chạy nữa.
+ */
+const KV_BU = "drive:chia-se-bu";
+export async function chayBuChiaSe(env: Env): Promise<void> {
+  const tt = (await env.TOKEN_CACHE.get(KV_BU, "json").catch(() => null)) as { xong?: boolean; trang?: string | null; da?: number; loi?: number } | null;
+  if (tt?.xong) return;
+  const ket = await env.DB.prepare("SELECT refresh_token_enc FROM google_drive_auth WHERE id = 'default'").first<{ refresh_token_enc: string | null }>().catch(() => null);
+  if (!ket?.refresh_token_enc) return; // chưa kết nối Drive
+  const token = await getDriveAccessToken(env);
+  const q = encodeURIComponent("mimeType contains 'image/' and trashed = false");
+  const url = `${DRIVE_FILES_URL}?q=${q}&pageSize=40&fields=nextPageToken,files(id)${tt?.trang ? `&pageToken=${encodeURIComponent(tt.trang)}` : ""}`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) { console.error("[chayBuChiaSe] list", res.status, (await res.text()).slice(0, 200)); return; }
+  const d = await res.json<{ nextPageToken?: string; files?: { id: string }[] }>();
+  let da = tt?.da ?? 0, loi = tt?.loi ?? 0;
+  for (const f of d.files ?? []) {
+    try { await chiaSeCongKhai(env, f.id, token); da++; } catch (e) { loi++; console.error("[chayBuChiaSe]", f.id, e); }
+  }
+  await env.TOKEN_CACHE.put(KV_BU, JSON.stringify({ xong: !d.nextPageToken, trang: d.nextPageToken ?? null, da, loi, luc: new Date().toISOString() }));
 }
 
 /**
