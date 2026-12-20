@@ -12,6 +12,8 @@
 
 **Kiểm thử (local wrangler dev + D1 local):** 14 ca — thiếu khoá 401; ping; khoá SCVP gọi API phòng ban chung 403; danh sách chờ; từ chối thiếu lý do 422; xác nhận (mã chữ thường) 200 + `ma_tham_chieu`; gửi lặp 200 `da_xu_ly_truoc`; gửi ngược kết quả 409 `DA_XU_LY`; phiếu "Chưa xác định" thiếu người gửi 422, đủ → 200 + bỏ cờ; lọc `da_xac_nhan` + `cap_nhat_tu`; tham số sai 400; mã không có 404; link ảnh Drive đúng. D1 thật (chỉ đọc): 48 phiếu SCVP đang chờ từ 08/12 — lần kéo đầu bên Giám đốc sẽ nhận cả số tồn này.
 
+**Lên bản thật 20/12/2026 (chủ hệ thống "Phát hành + tạo khoá"):** khovan **v1.062** (tag `v1.062`, Worker `ee8bf2b2`, không migration). Tạo khoá cho `dept_scvp` (bản gốc ở kho khoá `etx87-khoa` tên `khovan__SCVP_GIAM_DOC_API_KEY`, ghi D1 bằng lệnh UPDATE, không in ra). Kiểm trên bản thật: `/ping` 200 phiên bản 1.062; `/phieu` trả 48 phiếu chờ (phiếu AppSheet "QLKHO-…" từ 08/12); khoá SCVP gọi `/api/v1/department/shipments` → 403 `SAI_CONG`; thiếu khoá → 401. Bản HTML có khoá: `_gui_giam_doc/TAI_LIEU_API_SCVP_Kho_van_3T.html` (không commit).
+
 ---
 
 ## 2026-12-18 — v1.061: Ảnh Drive bắt "Bạn cần có quyền truy cập"
