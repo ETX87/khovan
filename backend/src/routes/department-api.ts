@@ -11,6 +11,12 @@ import { chayNen, baoNguoiNhanPhieu } from "../lib/thongBao";
 // bàn giao được gửi riêng cho mình (luồng 3).
 const departmentApi = new Hono<AppEnv & { Variables: { department: DepartmentRow } }>();
 
+// 20/12/2026: khoá KTV SCVP (cấp cho hệ Giám đốc) chỉ dùng cổng /api/v1/scvp — chặn ở API chung (API này trả mọi đơn).
+departmentApi.use("*", requireDepartmentApiKey, async (c, next) => {
+  if (c.get("department").id === "dept_scvp") return c.json({ error: "Khoá KTV SCVP chỉ dùng cổng /api/v1/scvp", ma: "SAI_CONG" }, 403);
+  await next();
+});
+
 departmentApi.get("/shipments", requireDepartmentApiKey, async (c) => {
   const since = c.req.query("since"); // ISO datetime, lọc theo updated_at >=
   const orderCode = c.req.query("order_code");

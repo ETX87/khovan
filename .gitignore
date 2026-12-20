@@ -11,3 +11,6 @@ Thumbs.db
 # deploy — luôn được sinh lại mới, không commit để tránh diff rác mỗi release.
 backend/public/*
 !backend/public/.gitkeep
+
+# Tài liệu API có khoá thật gửi bên Giám đốc — không commit
+_gui_giam_doc/

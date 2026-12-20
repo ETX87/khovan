@@ -14,6 +14,7 @@ import lookup from "./routes/lookup";
 import inbound from "./routes/inbound";
 import partnerSync from "./routes/partner-sync";
 import departmentApi from "./routes/department-api";
+import scvpApi from "./routes/scvp-api";
 import drive from "./routes/drive";
 import reports from "./routes/reports";
 import giaoNhan from "./routes/giao-nhan";
@@ -70,6 +71,7 @@ app.route("/api/v1/gs-may", gsMayIn); // app Đặt LK: ảnh + kết quả GS k
 app.route("/api/v1/thieu-hang", thieuHangIn); // app Đặt LK đẩy thiếu hàng TLK / THB (14/12/2026)
 app.route("/api/partner/sync", partnerSync); // linh-kien-app đẩy đồng bộ KTV (người gửi)
 app.route("/api/v1/department", departmentApi); // mục 2: phòng ban tự tra cứu (pull)
+app.route("/api/v1/scvp", scvpApi); // cổng SCVP cho hệ Giám đốc kéo phiếu + phản hồi (20/12/2026)
 
 app.onError((err, c) => {
   console.error(err);

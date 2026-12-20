@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cổng API SCVP · Kho vận 3T → Hệ thống Giám đốc</title>
+<style>
+:root{--bg:#f5f5f7;--surface:#fff;--s100:#f5f5f7;--line:#e8e8ed;--ink:#1d1d1f;--ink6:#515154;--ink5:#6e6e73;--ink4:#86868b;
+--blue:#0071e3;--blue1:#e8f1fc;--green:#1d8a3c;--green1:#e2f6e7;--amber:#ff9500;--amber7:#9c4f00;--amber1:#fff1dc;--red:#d70015;--red1:#ffe7e5;
+--violet:#8240a8;--violet1:#f5ebfc;--shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:rgba(246,246,248,.82);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.top b{font-size:17px;letter-spacing:-.02em}
+.top nav{display:flex;gap:4px;overflow-x:auto}
+.top nav a{color:var(--ink6);text-decoration:none;padding:5px 11px;border-radius:980px;font-size:13px;white-space:nowrap}
+.top nav a:hover{background:var(--blue1);color:var(--blue)}
+main{max-width:1080px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:28px;letter-spacing:-.026em;margin:6px 0 4px}
+.sub{color:var(--ink5);margin:0 0 16px}
+.card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;margin:0 0 12px}
+h2{font-size:18px;letter-spacing:-.02em;margin:0 0 10px}
+h3{font-size:15px;margin:16px 0 6px}
+.lab{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink4)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.cell{background:var(--s100);border-radius:14px;padding:10px 12px}
+.cell .val{margin-top:3px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+code{background:rgba(118,118,128,.12);padding:1px 6px;border-radius:6px}
+pre{background:#1d1d1f;color:#f5f5f7;border-radius:14px;padding:12px 14px;overflow-x:auto;margin:6px 0 10px;font-size:12.5px;line-height:1.5}
+pre code{background:none;padding:0;color:inherit}
+.kv{display:flex;align-items:center;gap:8px;background:var(--s100);border-radius:12px;padding:8px 10px;margin:4px 0;word-break:break-all}
+.kv .mono{flex:1}
+.cp{flex:none;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.06);color:var(--ink5);cursor:pointer;font-size:13px}
+.cp:hover{background:rgba(0,0,0,.1)}
+table{width:100%;border-collapse:collapse;font-size:13px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+th{background:var(--s100);text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink6);padding:7px 10px}
+td{padding:7px 10px;border-top:1px solid #f0f0f3;vertical-align:top}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.get{background:var(--green1);color:var(--green)}.post{background:var(--blue1);color:var(--blue)}
+.cho{background:var(--amber1);color:var(--amber7)}.ok{background:var(--green1);color:var(--green)}.no{background:var(--red1);color:var(--red)}
+.note{background:var(--amber1);color:var(--amber7);border-radius:12px;padding:9px 12px;margin:8px 0}
+.warn{background:var(--red1);color:var(--red);border-radius:12px;padding:9px 12px;margin:8px 0}
+/* luồng ngang */
+.flow{display:flex;align-items:flex-start;margin:8px 0 4px;overflow-x:auto;padding:4px 2px}
+.st{flex:1;min-width:120px;text-align:center;position:relative}
+.st:not(:last-child)::after{content:"";position:absolute;top:14px;left:calc(50% + 18px);right:calc(-50% + 18px);height:3px;background:#e3e3e8;border-radius:2px}
+.st.done:not(:last-child)::after{background:#2fb350}
+.dot{width:28px;height:28px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-size:12px;font-weight:700;background:#fff;box-shadow:inset 0 0 0 2px #d1d1d6;color:var(--ink4)}
+.done .dot{background:#2fb350;color:#fff;box-shadow:none}
+.cur .dot{background:var(--amber);color:#fff;box-shadow:0 0 0 5px rgba(255,149,0,.2)}
+.st small{display:block;color:var(--ink5);font-size:12px;line-height:1.35}
+.st b{font-size:12.5px}
+details summary{cursor:pointer;color:var(--blue);font-weight:600;list-style:none;margin-top:6px}
+details summary::-webkit-details-marker{display:none}
+details[open] summary .m{display:none}details:not([open]) summary .t{display:none}
+ul{margin:4px 0 4px 18px;padding:0}li{margin:2px 0}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <b>Cổng API SCVP · Kho vận 3T</b>
+  <nav>
+    <a href="#tong-quan">5W1H</a><a href="#ket-noi">Kết nối & khoá</a><a href="#luong">Luồng</a>
+    <a href="#ping">Ping</a><a href="#ds">Danh sách</a><a href="#ct">Chi tiết</a><a href="#ph">Phản hồi</a>
+    <a href="#du-lieu">Dữ liệu phiếu</a><a href="#loi">Mã lỗi</a><a href="#mau">Code mẫu</a>
+  </nav>
+</div></div>
+<main>
+  <h1>Cổng API nhận phiếu "Giao KTV SCVP"</h1>
+  <p class="sub">Dành cho đội phát triển web của Giám đốc · Hệ thống Kho vận (khovan) · Phiên bản cổng 1 · Cập nhật 20/12/2026</p>
+
+  <section class="card" id="tong-quan">
+    <h2>Tóm tắt 5W1H</h2>
+    <div class="grid">
+      <div class="cell"><div class="lab">Who — Ai</div><div class="val">Hệ thống web của Giám đốc (máy chủ gọi máy chủ). Người thao tác bên đó là NV sửa chữa / Giám đốc. Kho vận và KTV SCVP xem được kết quả trên khovan.</div></div>
+      <div class="cell"><div class="lab">When — Khi nào</div><div class="val">Mỗi lần Kho nhận hàng và chọn phương án <b>"Giao KTV SCVP"</b>, khovan tạo 1 phiếu ở trạng thái <span class="pill cho">cho_xu_ly</span>. Bên Giám đốc kéo phiếu về định kỳ, khuyến nghị 1–5 phút / lần.</div></div>
+      <div class="cell"><div class="lab">Where — Ở đâu</div><div class="val"><code>https://khovan.dichvu3t.workers.dev/api/v1/scvp</code>. Kết quả phản hồi hiện ở khovan › Giao nhận › chi tiết phiếu (tab Thông tin + Nhật ký).</div></div>
+      <div class="cell"><div class="lab">What — Làm gì</div><div class="val">Kéo danh sách phiếu đang chờ (gồm người gửi, hàng, vận chuyển, ảnh Drive), rồi gửi về kết quả <b>xác nhận đã nhận máy</b> hoặc <b>từ chối có lý do</b>. Cổng chỉ trả phiếu SCVP, không trả loại phiếu nào khác.</div></div>
+      <div class="cell"><div class="lab">Why — Tại sao</div><div class="val">Máy Kho giao cho bộ phận sửa chữa phải có người bên nhận xác nhận, có giờ, có người làm. Như vậy không thất lạc máy và đo được SLA (24 giờ). Nếu không có cổng này, NV sửa chữa phải mở thêm khovan để bấm xác nhận.</div></div>
+      <div class="cell"><div class="lab">How — Làm thế nào</div><div class="val">Gửi header <code>X-Api-Key</code> → <code>GET /phieu</code> lấy phiếu chờ → hiện trên web Giám đốc → khi người dùng bấm thì gọi <code>POST /phieu/{ma}/phan-hoi</code>. Các lỗi có mã cụ thể, xem <a href="#loi">bảng mã lỗi</a>.</div></div>
+    </div>
+  </section>
+
+  <section class="card" id="ket-noi">
+    <h2>Kết nối & khoá</h2>
+    <div class="lab">Địa chỉ gốc (Base URL)</div>
+    <div class="kv"><span class="mono" id="base">https://khovan.dichvu3t.workers.dev/api/v1/scvp</span><button class="cp" data-copy="base" title="Sao chép">⧉</button></div>
+    <div class="lab" style="margin-top:8px">Khoá API — gửi ở header <code>X-Api-Key</code></div>
+    <div class="kv"><span class="mono" id="khoa">__KHOA_SCVP__</span><button class="cp" data-copy="khoa" title="Sao chép">⧉</button></div>
+    <div class="warn"><b>Giữ khoá bí mật:</b> chỉ lưu khoá ở máy chủ của web Giám đốc (biến môi trường / kho khoá). Không nhúng khoá vào JavaScript chạy trên trình duyệt, không đưa lên Git. Nếu lộ khoá, báo Kho vận đổi khoá mới. Khoá cũ hết hiệu lực ngay khi đổi.</div>
+    <ul>
+      <li>Mọi yêu cầu và phản hồi đều là JSON UTF-8. Gửi dữ liệu thì kèm <code>Content-Type: application/json</code>.</li>
+      <li>Thời gian theo chuẩn ISO 8601 giờ UTC, ví dụ <code>2026-12-20T02:00:00.000Z</code> (giờ Việt Nam = UTC + 7).</li>
+      <li>Khoá này chỉ dùng được cho cổng <code>/api/v1/scvp</code>. Gọi API khác của khovan sẽ bị trả <code>403</code>.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="luong">
+    <h2>Luồng xử lý</h2>
+    <div class="flow">
+      <div class="st done"><div class="dot">1</div><b>Kho nhận hàng</b><small>khovan · chọn "Giao KTV SCVP"</small></div>
+      <div class="st done"><div class="dot">2</div><b>Phiếu chờ</b><small><span class="pill cho">cho_xu_ly</span></small></div>
+      <div class="st cur"><div class="dot">3</div><b>Web Giám đốc kéo</b><small>GET /phieu (1–5 phút)</small></div>
+      <div class="st"><div class="dot">4</div><b>NV sửa chữa xử lý</b><small>trên web Giám đốc</small></div>
+      <div class="st"><div class="dot">5</div><b>Phản hồi</b><small><span class="pill ok">da_xac_nhan</span> / <span class="pill no">tu_choi</span></small></div>
+    </div>
+    <details>
+      <summary><span class="m">▾ Xem chi tiết</span><span class="t">▴ Thu gọn</span></summary>
+      <ul>
+        <li><b>Hai nơi cùng xác nhận được:</b> KTV SCVP vẫn có nút Xác nhận / Từ chối trên khovan (để dự phòng). Bên nào làm trước thì có hiệu lực. Bên làm sau nhận lỗi <code>409 DA_XU_LY</code>, trong đó có kết quả đã ghi để đồng bộ lại.</li>
+        <li><b>Gửi lặp an toàn:</b> nếu gửi lại cùng một kết quả (ví dụ do mạng chập chờn) thì vẫn nhận <code>200</code> với <code>da_xu_ly_truoc: true</code>, khovan không ghi thêm.</li>
+        <li><b>Đồng bộ thay đổi:</b> gọi <code>GET /phieu?trang_thai=tat_ca&amp;cap_nhat_tu=&lt;mốc lần trước&gt;</code> để lấy cả phiếu đã được xử lý ở khovan (KTV SCVP bấm trên khovan), rồi cập nhật bên mình.</li>
+        <li><b>Khi từ chối:</b> khovan gửi thông báo cho nhân viên Kho đã nhận phiếu để họ xử lý tiếp.</li>
+        <li><b>Phiếu tồn:</b> lần kéo đầu tiên sẽ có cả các phiếu SCVP đang chờ từ 07/12/2026 (hiện khoảng 50 phiếu).</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="card" id="ping">
+    <h2><span class="pill get">GET</span> /ping — kiểm tra khoá</h2>
+<pre><code>curl -H "X-Api-Key: &lt;KHOA&gt;" https://khovan.dichvu3t.workers.dev/api/v1/scvp/ping
+
+200 → {"ok":true,"he_thong":"khovan","cong":"scvp","phien_ban":"1.062","luc":"2026-12-20T14:12:30.731Z"}</code></pre>
+  </section>
+
+  <section class="card" id="ds">
+    <h2><span class="pill get">GET</span> /phieu — danh sách phiếu</h2>
+    <table>
+      <tr><th>Tham số</th><th>Mặc định</th><th>Ý nghĩa</th></tr>
+      <tr><td><code>trang_thai</code></td><td><code>cho_xu_ly</code></td><td><code>cho_xu_ly</code> · <code>da_xac_nhan</code> · <code>tu_choi</code> · <code>tat_ca</code></td></tr>
+      <tr><td><code>cap_nhat_tu</code></td><td>—</td><td>ISO 8601. Chỉ lấy phiếu có <code>cap_nhat_luc</code> ≥ mốc này. Dùng để đồng bộ phần thay đổi</td></tr>
+      <tr><td><code>limit</code></td><td>50</td><td>1–200 phiếu / lần</td></tr>
+      <tr><td><code>offset</code></td><td>0</td><td>Bỏ qua N phiếu đầu (phân trang)</td></tr>
+    </table>
+    <p>Kết quả xếp theo <code>cap_nhat_luc</code> tăng dần, phiếu cũ nhất trước.</p>
+<pre><code>200 → { "tong": 48, "limit": 50, "offset": 0, "phieu": [ &lt;Phiếu&gt;, ... ] }</code></pre>
+  </section>
+
+  <section class="card" id="ct">
+    <h2><span class="pill get">GET</span> /phieu/{ma} — chi tiết 1 phiếu</h2>
+    <p><code>{ma}</code> là mã phiếu (<code>GN-261220-001</code>, không phân biệt hoa thường) hoặc <code>id</code> của phiếu.</p>
+<pre><code>200 → { "phieu": &lt;Phiếu&gt; }      404 → { "error": "...", "ma": "KHONG_TIM_THAY" }</code></pre>
+  </section>
+
+  <section class="card" id="ph">
+    <h2><span class="pill post">POST</span> /phieu/{ma}/phan-hoi — xác nhận / từ chối</h2>
+    <table>
+      <tr><th>Trường</th><th>Bắt buộc</th><th>Ý nghĩa</th></tr>
+      <tr><td><code>ket_qua</code></td><td>Có</td><td><code>xac_nhan</code> (đã nhận máy) hoặc <code>tu_choi</code></td></tr>
+      <tr><td><code>ghi_chu</code></td><td>Có khi từ chối</td><td>Lý do / ghi chú, tối đa 1000 ký tự</td></tr>
+      <tr><td><code>nguoi_xu_ly.ten</code></td><td>Có</td><td>Tên người bấm bên web Giám đốc (khovan ghi vào nhật ký)</td></tr>
+      <tr><td><code>nguoi_xu_ly.email</code></td><td>Không</td><td>Email người bấm</td></tr>
+      <tr><td><code>ma_tham_chieu</code></td><td>Không</td><td>Mã phiếu / mã việc bên web Giám đốc, khovan lưu lại để đối chiếu</td></tr>
+      <tr><td><code>nguoi_gui</code></td><td>Có khi xác nhận phiếu có <code>nguoi_gui.chua_xac_dinh = true</code></td><td><code>{"loai":"ktv|doi_tac|khach_le","ten":"...","ma_ktv":"..."}</code>. Với loại <code>ktv</code> phải có <code>ma_ktv</code></td></tr>
+    </table>
+<pre><code>POST /api/v1/scvp/phieu/GN-261220-001/phan-hoi
+X-Api-Key: &lt;KHOA&gt;
+Content-Type: application/json
+
+{ "ket_qua": "xac_nhan",
+  "nguoi_xu_ly": { "ten": "Trần Văn B", "email": "b@congty.vn" },
+  "ma_tham_chieu": "SC-2026-0099" }
+
+{ "ket_qua": "tu_choi", "ghi_chu": "Thiếu phụ kiện nguồn",
+  "nguoi_xu_ly": { "ten": "Trần Văn B" } }
+
+200 → { "success": true, "da_xu_ly_truoc": false, "phieu": &lt;Phiếu đã cập nhật&gt; }</code></pre>
+  </section>
+
+  <section class="card" id="du-lieu">
+    <h2>Cấu trúc 1 phiếu</h2>
+<pre><code>{
+  "ma_phieu": "GN-261220-001",          // mã phiếu khovan
+  "id": "t_abc123",
+  "trang_thai": "cho_xu_ly",            // cho_xu_ly | da_xac_nhan | tu_choi
+  "kho_giao_luc": "2026-12-20T02:00:00.000Z",
+  "kho_nhan_hang_luc": "2026-12-20T02:00:00.000Z",
+  "khu_vuc": "MB",                      // MB | MN | null
+  "nguoi_nhan_kho": { "ten": "NV Kho", "email": "kho@..." },
+  "nguoi_gui": { "loai": "ktv", "loai_nhan": "KTV", "ten": "Nguyễn Văn A", "ma_ktv": "ktv12",
+                 "email": null, "doi_tac": null, "chua_xac_dinh": false },
+  "hang": { "loai": "may", "loai_nhan": "Máy", "tinh_trang": "cu", "tinh_trang_nhan": "Cũ",
+            "nhan_hang": "Sunhouse", "so_thung": 2 },
+  "van_chuyen": { "don_vi": "Xe khách", "ma_van_don": "VTP123" },
+  "ma_po_eo": null,
+  "ma_yeu_cau": ["SC2612100008"],       // mã case / Lada (nếu Kho nhập)
+  "ghi_chu_kho": "…",
+  "anh": [ { "ten": "kien1.jpg", "loai": "image/jpeg", "luc": "…",
+             "link_xem": "https://drive.google.com/file/d/…/view",
+             "link_anh": "https://drive.google.com/thumbnail?id=…&amp;sz=w1600" } ],
+  "phan_hoi": null,                     // hoặc { ket_qua, ghi_chu, nguoi, luc, ma_tham_chieu }
+  "cap_nhat_luc": "2026-12-20T02:00:00.000Z"
+}</code></pre>
+    <div class="note">Ảnh lưu trên Google Drive, chế độ "ai có đường liên kết đều xem được". <code>link_anh</code> dùng được trực tiếp cho thẻ <code>&lt;img&gt;</code>; <code>link_xem</code> mở trang xem của Drive.</div>
+  </section>
+
+  <section class="card" id="loi">
+    <h2>Mã lỗi</h2>
+    <table>
+      <tr><th>HTTP</th><th><code>ma</code></th><th>Khi nào · cách xử lý</th></tr>
+      <tr><td>401</td><td>—</td><td>Thiếu / sai <code>X-Api-Key</code>. Kiểm tra lại khoá</td></tr>
+      <tr><td>403</td><td><code>SAI_KHOA</code> / <code>SAI_CONG</code></td><td>Khoá không thuộc cổng SCVP, hoặc dùng khoá SCVP gọi API khác</td></tr>
+      <tr><td>400</td><td><code>SAI_THAM_SO</code></td><td>Tham số <code>trang_thai</code> / <code>cap_nhat_tu</code> không hợp lệ</td></tr>
+      <tr><td>404</td><td><code>KHONG_TIM_THAY</code></td><td>Mã phiếu không có, hoặc không phải phiếu SCVP</td></tr>
+      <tr><td>409</td><td><code>DA_XU_LY</code></td><td>Phiếu đã được xử lý với kết quả khác (thường do KTV SCVP đã bấm trên khovan). Lấy kết quả trong <code>phieu</code> trả kèm để cập nhật bên mình, không gửi lại</td></tr>
+      <tr><td>422</td><td><code>SAI_DU_LIEU</code></td><td>Dữ liệu gửi lên sai định dạng (xem <code>chi_tiet</code>)</td></tr>
+      <tr><td>422</td><td><code>THIEU_LY_DO</code></td><td>Từ chối mà không có <code>ghi_chu</code></td></tr>
+      <tr><td>422</td><td><code>CHUA_XD_NGUOI_GUI</code></td><td>Phiếu chưa rõ người gửi: cho người dùng chọn người gửi rồi gửi kèm <code>nguoi_gui</code></td></tr>
+      <tr><td>5xx</td><td>—</td><td>Lỗi tạm thời: thử lại sau 1 phút. Gửi lặp vẫn an toàn</td></tr>
+    </table>
+  </section>
+
+  <section class="card" id="mau">
+    <h2>Code mẫu (Node.js, chạy ở máy chủ)</h2>
+<pre><code>const BASE = "https://khovan.dichvu3t.workers.dev/api/v1/scvp";
+const KEY = process.env.KHOVAN_SCVP_KEY;            // lưu khoá ở biến môi trường
+const h = { "X-Api-Key": KEY, "Content-Type": "application/json" };
+
+// 1) Đồng bộ định kỳ (1–5 phút): lấy mọi phiếu đổi từ mốc lần trước
+async function dongBo(mocLanTruoc) {
+  let offset = 0, moc = mocLanTruoc;
+  for (;;) {
+    const q = new URLSearchParams({ trang_thai: "tat_ca", limit: "200", offset: String(offset) });
+    if (mocLanTruoc) q.set("cap_nhat_tu", mocLanTruoc);
+    const r = await fetch(`${BASE}/phieu?${q}`, { headers: h });
+    if (!r.ok) throw new Error(`khovan ${r.status}`);
+    const { phieu, tong } = await r.json();
+    for (const p of phieu) { /* upsert theo p.ma_phieu */ moc = p.cap_nhat_luc; }
+    offset += phieu.length;
+    if (!phieu.length || offset &gt;= tong) break;
+  }
+  return moc;                                       // lưu lại làm mốc lần sau
+}
+
+// 2) Khi NV sửa chữa bấm trên web Giám đốc
+async function phanHoi(maPhieu, ketQua, nguoi, ghiChu) {
+  const r = await fetch(`${BASE}/phieu/${encodeURIComponent(maPhieu)}/phan-hoi`, {
+    method: "POST", headers: h,
+    body: JSON.stringify({ ket_qua: ketQua, ghi_chu: ghiChu, nguoi_xu_ly: nguoi }),
+  });
+  const d = await r.json();
+  if (r.status === 409) return d.phieu;             // đã xử lý ở khovan → cập nhật theo d.phieu
+  if (!r.ok) throw new Error(d.error);
+  return d.phieu;
+}</code></pre>
+  </section>
+
+  <p class="sub" style="text-align:center">Liên hệ Kho vận 3T khi cần đổi khoá, thêm trường dữ liệu hoặc muốn khovan chủ động đẩy (webhook) sang web Giám đốc.</p>
+</main>
+<script>
+document.querySelectorAll(".cp").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();
+  const t=document.getElementById(b.dataset.copy).textContent.trim();
+  navigator.clipboard.writeText(t).then(()=>{b.textContent="✓";setTimeout(()=>b.textContent="⧉",1200)});}));
+</script>
+</body>
+</html>

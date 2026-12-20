@@ -4,6 +4,16 @@
 
 ---
 
+## 2026-12-20 — v1.062: Cổng API SCVP cho hệ thống Giám đốc
+
+**Yêu cầu nguyên văn:** "các đơn kho gửi nv sửa chữa tiếp nhận, sẽ đẩy đơn sang hệ thống của giám đốc qua api và chờ bên giám đốc tiếp nhận phản hồi. chúng ta cần làm sẵn cổng và key để gửi cho bên giám đốc tiếp nhận, tạo file html thông tin để tôi gửi cho web của giám đốc." → chốt: chỉ phiếu "Giao KTV SCVP"; cả hai nơi xác nhận được, ai trước được; **bên Giám đốc tự kéo** (không webhook); kèm link ảnh Drive.
+
+**Đã làm:** `backend/src/routes/scvp-api.ts` gắn `/api/v1/scvp` (ping, danh sách theo trạng thái + `cap_nhat_tu` + phân trang, chi tiết theo mã không phân biệt hoa thường / id, phản hồi xác nhận / từ chối). Khoá dùng `api_key` của phòng ban `dept_scvp` (trước đó trống); khoá SCVP bị chặn ở `/api/v1/department/*`. Tài liệu `TAI_LIEU_API_SCVP.html` (5W1H, luồng ngang, tham số, cấu trúc phiếu, mã lỗi, code mẫu Node). Không migration, không đổi giao diện.
+
+**Kiểm thử (local wrangler dev + D1 local):** 14 ca — thiếu khoá 401; ping; khoá SCVP gọi API phòng ban chung 403; danh sách chờ; từ chối thiếu lý do 422; xác nhận (mã chữ thường) 200 + `ma_tham_chieu`; gửi lặp 200 `da_xu_ly_truoc`; gửi ngược kết quả 409 `DA_XU_LY`; phiếu "Chưa xác định" thiếu người gửi 422, đủ → 200 + bỏ cờ; lọc `da_xac_nhan` + `cap_nhat_tu`; tham số sai 400; mã không có 404; link ảnh Drive đúng. D1 thật (chỉ đọc): 48 phiếu SCVP đang chờ từ 08/12 — lần kéo đầu bên Giám đốc sẽ nhận cả số tồn này.
+
+---
+
 ## 2026-12-18 — v1.061: Ảnh Drive bắt "Bạn cần có quyền truy cập"
 
 **Yêu cầu nguyên văn:** (kèm ảnh Google Drive "Bạn cần có quyền truy cập") "người dùng đang không xem được ảnh, check bug" → chốt "Ai có link đều xem".
