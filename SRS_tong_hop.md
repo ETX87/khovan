@@ -74,7 +74,7 @@ Khung 3 cột chuẩn 3T (cột icon màu cam · menu phụ có số đếm · t
 
 ### 4.4 Giao nhận tại kho — 1 lần thao tác (GĐ1, thay AppSheet "hàng về kho")
 - Phương án: Giao Admin BH (thùng BH- → app Bảo hành tiếp nhận) · Trả hàng (thùng TRA- → app Đặt LK Kho xác nhận, kèm SL thực nhận) · Giao kế toán nhập kho · Giao KTV SCVP · Tiêu huỷ.
-- Bắt buộc: người gửi, nhãn hàng, số thùng ≥ 1, ≥ 1 ảnh; lý do chậm khi thùng quá SLA; lý do tiêu huỷ; mã PNK / 3TDO khi Kế toán xác nhận; lý do khi từ chối.
+- Bắt buộc: người gửi, nhãn hàng, số thùng ≥ 1, ≥ 1 ảnh (ô số lượng cho xoá / sửa tự do khi gõ, chỉ báo lỗi lúc lưu nếu trống hoặc < 1); lý do chậm khi thùng quá SLA; lý do tiêu huỷ; mã PNK / 3TDO khi Kế toán xác nhận; lý do khi từ chối.
 - Hàng BH mà KTV chưa có thùng: Kho chọn từ danh sách thùng đang có của KTV; không có thì tạo phiếu thủ công trước, bắt buộc gắn mã / đồng bộ ID thùng sau (chốt Q5).
 - Người gửi "Chưa xác định" (chốt 17/12/2026): Kho chọn được khi không rõ ai gửi. Kế toán / SCVP bắt buộc chọn người gửi (KTV / Đối tác / Khách lẻ) khi Xác nhận; Giao Admin BH thì gắn mã thùng sau, hệ thống tự lấy KTV của thùng; không dùng với GS khu vực.
 - App gốc lỗi / không trả lời: phiếu lưu tạm, tự đẩy lại, báo đỏ (chốt Q6). Không nhận trùng 1 mã thùng ở 2 phiếu.

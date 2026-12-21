@@ -22,6 +22,7 @@ import { MaHeGoc } from "../../components/MaCopy";
 // 17/12/2026: app Bảo hành quyết có bắt lý do chậm (bat_ly_do); bước 2 "Vận chuyển về Kho" hiện không ai giải trình → không bắt. Bản cũ chưa gửi cờ → theo qua_han.
 const batLyDo = (t: ThungBH) => t.bat_ly_do ?? t.qua_han;
 import { TheMaYeuCau } from "../../components/TheMaYeuCau";
+import { soNguyenDuong } from "./soNguyen";
 
 /**
  * NHẬN HÀNG — Giao nhận tại kho 1 lần thao tác (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho").
@@ -37,7 +38,7 @@ type ChonBH = { t: ThungBH; lyDoCham: string; suCo: string };
 // giá trị đặc biệt trong ô KTV. Không dùng với GS khu vực / thùng đã chọn; Giao Admin BH = phiếu "chưa có mã thùng" (gắn mã sau tự lấy KTV);
 // Kế toán / SCVP bắt buộc chọn người gửi lúc xác nhận.
 const CHUA_XD = "__chua_xd__";
-type ChonTra = { d: DongTra; sl: number; lyDoId: string };
+type ChonTra = { d: DongTra; sl: string; lyDoId: string };
 
 export default function NhanHang() {
   const { user } = useAuth();
@@ -64,7 +65,7 @@ export default function NhanHang() {
   const [hang, setHang] = useState<"may" | "linh_kien">("linh_kien");
   const [tinhTrang, setTinhTrang] = useState<"cu" | "moi" | "xac">("cu");
   const [brandId, setBrandId] = useState("");
-  const [soThung, setSoThung] = useState(1);
+  const [soThung, setSoThung] = useState("1");
   const [dvvc, setDvvc] = useState("VT post");
   const [maVc, setMaVc] = useState("");
   const [chiPhi, setChiPhi] = useState("");
@@ -144,7 +145,7 @@ export default function NhanHang() {
   }
   function tickTra(d: DongTra, bat: boolean) {
     if (bat && ktvMa === CHUA_XD) datKtv(d.ma_ktv, d.ten_ktv);
-    setChonTra((cu) => { const m = { ...cu }; if (bat) m[d.ma_thung_tra] = m[d.ma_thung_tra] ?? { d, sl: d.so_luong_thuc_xuat ?? d.so_luong_de_xuat, lyDoId: "" }; else delete m[d.ma_thung_tra]; return m; });
+    setChonTra((cu) => { const m = { ...cu }; if (bat) m[d.ma_thung_tra] = m[d.ma_thung_tra] ?? { d, sl: String(d.so_luong_thuc_xuat ?? d.so_luong_de_xuat), lyDoId: "" }; else delete m[d.ma_thung_tra]; return m; });
   }
 
   // 14/12/2026: mở từ thông báo đẩy "Hàng sắp về kho" (/giao-nhan/nhan-hang?ma=BH-…) → điền sẵn mã và tra luôn.
@@ -170,20 +171,21 @@ export default function NhanHang() {
   function lamMoi() {
     if (dangTaiAnh) { toast("Ảnh đang tải lên — chờ xong rồi nhận kiện tiếp"); return; }
     setMa(""); setKetQua(null); setChonBH({}); setChonTra({}); setKtvMa(""); setTenGui(""); setPartnerId(""); setThieuMa(false);
-    setSoThung(1); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setMaYc([]); setGs(null); setXong(null);
+    setSoThung("1"); setMaVc(""); setChiPhi(""); setMaPo(""); setGhiChu(""); setTheoDoiXac(false); setLyDoHuy(""); setAnh([]); setMaYc([]); setGs(null); setXong(null);
     setTimeout(() => inputRef.current?.focus(), 50);
   }
 
   function kiemTra(): string | null {
     if (!tenGui.trim()) return "Chọn / nhập người gửi";
     if (!brandId) return "Chọn nhãn hàng";
-    if (soThung < 1) return "Số thùng phải ≥ 1";
+    if (soNguyenDuong(soThung) == null) return "Số thùng: nhập số nguyên ≥ 1";
     if (!anh.length) return "Chụp / chọn ít nhất 1 ảnh kiện hàng";
     if (phuongAn === "admin_bh" && !coBH && !thieuMa) return "Hàng bảo hành: tick thùng của KTV, hoặc tích \"Chưa có mã thùng\"";
     if (phuongAn === "tieu_huy" && !lyDoHuy.trim()) return "Tiêu huỷ: nhập lý do";
     if (phuongAn === "gs_khu_vuc" && chuaXd) return "GS khu vực xác nhận cần biết KTV gửi — chọn KTV (không dùng \"Chưa xác định\")";
     if (phuongAn === "gs_khu_vuc" && !gs?.khu_vuc_ma && !gs?.email_gs) return "GS khu vực xác nhận: chọn khu vực / GS";
     for (const c of Object.values(chonBH)) if (batLyDo(c.t) && !c.lyDoCham.trim()) return `Thùng ${c.t.id} quá SLA — nhập lý do chậm`;
+    for (const c of Object.values(chonTra)) if (soNguyenDuong(c.sl) == null) return `Thùng ${c.d.ma_thung_tra}: SL thực nhận phải là số nguyên ≥ 1`;
     for (const c of Object.values(chonTra)) if (c.d.qua_han && !c.lyDoId) return `Thùng ${c.d.ma_thung_tra} quá hạn — chọn lý do chậm`;
     return null;
   }
@@ -200,13 +202,13 @@ export default function NhanHang() {
         })),
         ...Object.values(chonTra).map((c): LienKetGui => ({
           he: "linhkien", ma_goc: c.d.ma_thung_tra, mo_ta: `${c.d.ma_lk} ${c.d.ten_lk_snapshot} ×${c.d.so_luong_de_xuat}`,
-          sl_thuc_nhan: c.sl, ly_do_cham_id: c.lyDoId ? Number(c.lyDoId) : undefined,
+          sl_thuc_nhan: soNguyenDuong(c.sl)!, ly_do_cham_id: c.lyDoId ? Number(c.lyDoId) : undefined,
         })),
       ];
       const kq = await apiGiaoNhan.tao({
         loai_doi_tuong: doiTuong, sender_name: tenGui.trim(), sender_ma: doiTuong === "ktv" && !chuaXd ? ktvMa || undefined : undefined, chua_xac_dinh: chuaXd || undefined,
         partner_id: doiTuong === "doi_tac" ? partnerId || undefined : undefined, goods_type: hang, item_condition: tinhTrang, brand_id: brandId,
-        so_thung: soThung, phuong_an: phuongAn, theo_doi_xac: theoDoiXac, carrier_name: dvvc || undefined, tracking_code: maVc.trim() || undefined,
+        so_thung: soNguyenDuong(soThung)!, phuong_an: phuongAn, theo_doi_xac: theoDoiXac, carrier_name: dvvc || undefined, tracking_code: maVc.trim() || undefined,
         shipping_cost: chiPhi ? Number(chiPhi) : undefined, po_eo_code: maPo.trim() || undefined, note: ghiChu.trim() || undefined,
         mien: user?.mien ?? undefined, ly_do_tieu_huy: phuongAn === "tieu_huy" ? lyDoHuy.trim() : undefined,
         thieu_ma_thung: phuongAn === "admin_bh" && !coBH ? true : undefined, lien_ket: lienKet, ma_yeu_cau: maYc.length ? maYc : undefined,
@@ -305,7 +307,7 @@ export default function NhanHang() {
               </label>
               {c && <div className="fg" style={{ marginTop: 8, paddingLeft: 26 }}>
                 <div><span className="fl">SL thực nhận</span>
-                  <input className="inp" type="number" min={1} value={c.sl} onChange={(e) => setChonTra((m) => ({ ...m, [d.ma_thung_tra]: { ...c, sl: Math.max(1, Number(e.target.value) || 1) } }))} /></div>
+                  <input className="inp" type="number" inputMode="numeric" min={1} value={c.sl} onChange={(e) => setChonTra((m) => ({ ...m, [d.ma_thung_tra]: { ...c, sl: e.target.value } }))} /></div>
                 {d.qua_han && <div className="w2"><span className="fl">Lý do chậm <span className="req">*</span></span>
                   <select className="inp" value={c.lyDoId} onChange={(e) => setChonTra((m) => ({ ...m, [d.ma_thung_tra]: { ...c, lyDoId: e.target.value } }))}>
                     <option value="">— Chọn —</option>{(lyDoLk.data?.ly_do ?? []).map((x) => <option key={x.id} value={x.id}>{x.ten_ly_do}</option>)}</select></div>}
@@ -330,7 +332,7 @@ export default function NhanHang() {
           <div><span className="fl">Tình trạng</span><div className="seg">{([["cu", "Cũ"], ["moi", "Mới"], ["xac", "Xác"]] as const).map(([k, l]) =>
             <button key={k} className={tinhTrang === k ? "on" : ""} onClick={() => setTinhTrang(k)}>{l}</button>)}</div></div>
           <div><span className="fl">Nhãn hàng <span className="req">*</span></span><SearchableSelect options={brandOpts} value={brandId} onChange={setBrandId} /></div>
-          <div><span className="fl">Số thùng <span className="req">*</span></span><input className="inp" type="number" min={1} value={soThung} onChange={(e) => setSoThung(Math.max(1, Number(e.target.value) || 1))} /></div>
+          <div><span className="fl">Số thùng <span className="req">*</span></span><input className="inp" type="number" inputMode="numeric" min={1} value={soThung} onChange={(e) => setSoThung(e.target.value)} /></div>
           <div><span className="fl">Đơn vị vận chuyển</span><select className="inp" value={dvvc} onChange={(e) => setDvvc(e.target.value)}>{DVVC.map((x) => <option key={x}>{x}</option>)}</select></div>
           <div><span className="fl">Mã vận chuyển</span>
             <div style={{ display: "flex", gap: 6 }}><input className="inp" style={{ flex: 1, minWidth: 0 }} value={maVc} onChange={(e) => setMaVc(e.target.value)} placeholder="Gõ hoặc bấm 📷 quét" />

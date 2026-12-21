@@ -12,6 +12,7 @@ import { LyDoTieuHuy } from "../../components/LyDoTieuHuy";
 import { ChonGsKhuVuc } from "../../components/ChonGsKhuVuc";
 import { TheMaYeuCau, docMaYc } from "../../components/TheMaYeuCau";
 import { gioVN } from "./DanhSach";
+import { soNguyenDuong } from "./soNguyen";
 
 type P = Record<string, unknown> & {
   id: string; phuong_an: string | null; loai_doi_tuong: string | null; sender_name: string | null; sender_ma: string | null; goods_type: string | null;
@@ -35,7 +36,7 @@ export function TamSuaPhieu({ p, den, coLienKet, choXacNhan, anh, onDong, onXong
   const [f, setF] = useState({
     loai_doi_tuong: (p.loai_doi_tuong ?? "ktv") as "ktv" | "doi_tac" | "khach_le", sender_name: p.sender_name ?? "", sender_ma: p.sender_ma ?? "",
     goods_type: (p.goods_type ?? "linh_kien") as "may" | "linh_kien", item_condition: (p.item_condition ?? "cu") as "cu" | "moi" | "xac",
-    brand_id: (p.brand_id as string) ?? "", so_thung: p.so_thung ?? 1, theo_doi_xac: !!p.theo_doi_xac, carrier_name: p.carrier_name ?? "",
+    brand_id: (p.brand_id as string) ?? "", so_thung: String(p.so_thung ?? 1), theo_doi_xac: !!p.theo_doi_xac, carrier_name: p.carrier_name ?? "",
     tracking_code: p.tracking_code ?? "", partner_id: (p.partner_id as string) ?? "", shipping_cost: p.shipping_cost != null ? String(p.shipping_cost) : "", po_eo_code: (p.po_eo_code as string) ?? "",
     note: p.note ?? "", ly_do_tieu_huy: p.ly_do_tieu_huy ?? "", phuong_an: (p.phuong_an ?? "") as string,
   });
@@ -58,7 +59,9 @@ export function TamSuaPhieu({ p, den, coLienKet, choXacNhan, anh, onDong, onXong
     if (f.goods_type !== p.goods_type) b.goods_type = f.goods_type;
     if (f.item_condition !== p.item_condition) b.item_condition = f.item_condition;
     if (f.brand_id && f.brand_id !== p.brand_id) b.brand_id = f.brand_id;
-    if (f.so_thung !== p.so_thung) { if (f.so_thung < 1) { toast("Số thùng phải ≥ 1"); return; } b.so_thung = f.so_thung; }
+    const soThung = soNguyenDuong(f.so_thung);
+    if (soThung == null) { toast("Số thùng: nhập số nguyên ≥ 1"); return; }
+    if (soThung !== p.so_thung) b.so_thung = soThung;
     if (f.theo_doi_xac !== !!p.theo_doi_xac) b.theo_doi_xac = f.theo_doi_xac;
     if (f.carrier_name !== goc(p.carrier_name)) b.carrier_name = f.carrier_name || null;
     if (f.tracking_code.trim() !== goc(p.tracking_code)) b.tracking_code = f.tracking_code.trim() || null;
@@ -137,7 +140,7 @@ export function TamSuaPhieu({ p, den, coLienKet, choXacNhan, anh, onDong, onXong
         <div><span className="fl">Tình trạng</span><div className="seg">{([["cu", "Cũ"], ["moi", "Mới"], ["xac", "Xác"]] as const).map(([k, l]) =>
           <button type="button" key={k} className={f.item_condition === k ? "on" : ""} onClick={() => dat("item_condition", k)}>{l}</button>)}</div></div>
         <div><span className="fl">Nhãn hàng</span><SearchableSelect options={brandOpts} value={f.brand_id} onChange={(v) => dat("brand_id", v)} /></div>
-        <div><span className="fl">Số thùng</span><input className="inp" type="number" min={1} value={f.so_thung} onChange={(e) => dat("so_thung", Math.max(1, Number(e.target.value) || 1))} /></div>
+        <div><span className="fl">Số thùng</span><input className="inp" type="number" inputMode="numeric" min={1} value={f.so_thung} onChange={(e) => dat("so_thung", e.target.value)} /></div>
         <div><span className="fl">Đơn vị vận chuyển</span><select className="inp" value={f.carrier_name} onChange={(e) => dat("carrier_name", e.target.value)}>
           <option value="">—</option>{DVVC.map((x) => <option key={x}>{x}</option>)}{f.carrier_name && !DVVC.includes(f.carrier_name) && <option>{f.carrier_name}</option>}</select></div>
         <div><span className="fl">Mã vận chuyển</span><input className="inp" value={f.tracking_code} onChange={(e) => dat("tracking_code", e.target.value)} /></div>

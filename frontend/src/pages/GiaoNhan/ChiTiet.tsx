@@ -16,6 +16,7 @@ import { docMaYc } from "../../components/TheMaYeuCau";
 import { DaiGiaiTrinh } from "../../components/GiaiTrinh";
 import { ChonNguoiGui, loiNguoiGui, type NguoiGuiChon } from "../../components/ChonNguoiGui";
 import { useTrongTam, TabChiTiet, DanhSachTruong, KhoiAnhNut, type NutTron } from "../../gd/TamChiTiet";
+import { soNguyenDuong } from "./soNguyen";
 
 const HE_NHAN: Record<string, string> = { suachua: "App Bảo hành", linhkien: "App Đặt LK", eo: "EO Mua hàng" };
 const DAY_NHAN: Record<LienKet["trang_thai_day"], [string, string]> = {
@@ -107,9 +108,10 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
 
   async function dayLai() {
     if (!boSung) return;
+    if (boSung.he !== "suachua" && sl.trim() && soNguyenDuong(sl) == null) { toast("SL thực nhận: nhập số nguyên ≥ 1"); return; }
     try {
       const kq = await apiGiaoNhan.dayLai(id, boSung.id, boSung.he === "suachua"
-        ? { ly_do_cham: lyDo.trim() || undefined } : { ly_do_cham_id: lyDo ? Number(lyDo) : undefined, sl_thuc_nhan: sl ? Number(sl) : undefined });
+        ? { ly_do_cham: lyDo.trim() || undefined } : { ly_do_cham_id: lyDo ? Number(lyDo) : undefined, sl_thuc_nhan: soNguyenDuong(sl) ?? undefined });
       toast(kq.lien_ket.trang_thai_day === "da_day" ? "Đã báo hệ gốc" : kq.lien_ket.loi_cuoi ?? "Chưa đẩy được");
       setBoSung(null); lamMoi();
     } catch (e) { toast((e as Error).message); }
@@ -266,7 +268,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
         <TamTruot tieuDe={`${boSung.ma_goc} — ${boSung.trang_thai_day === "loi_nghiep_vu" ? "bổ sung & đẩy lại" : "đẩy lại"}`} onClose={() => setBoSung(null)} nutOk="Đẩy lại" onOk={dayLai}>
           {boSung.loi_cuoi && <div className="note" style={{ marginBottom: 10 }}>{boSung.loi_cuoi}</div>}
           {boSung.he === "suachua" ? <><span className="fl">Lý do chậm (nếu hệ gốc yêu cầu)</span><input className="inp" value={lyDo} onChange={(e) => setLyDo(e.target.value)} /></> : <>
-            <span className="fl">SL thực nhận</span><input className="inp" type="number" min={1} value={sl} onChange={(e) => setSl(e.target.value)} style={{ marginBottom: 10 }} />
+            <span className="fl">SL thực nhận</span><input className="inp" type="number" inputMode="numeric" min={1} value={sl} onChange={(e) => setSl(e.target.value)} style={{ marginBottom: 10 }} />
             <span className="fl">Lý do chậm (nếu quá hạn)</span>
             <select className="inp" value={lyDo} onChange={(e) => setLyDo(e.target.value)}><option value="">— Không —</option>
               {(lyDoLk.data?.ly_do ?? []).map((x) => <option key={x.id} value={x.id}>{x.ten_ly_do}</option>)}</select></>}

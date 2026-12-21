@@ -4,6 +4,20 @@
 
 ---
 
+## 2026-12-21 — Sửa lỗi ô số thùng / số lượng nhận không xoá được (chưa phát hành)
+
+**Mã việc Mây:** không có — chủ hệ thống xác nhận "việc này là fix lỗi không phải thêm tính năng".
+
+**Yêu cầu nguyên văn:** "sửa lại bù thay đổi sl thùng nhận của kho (hiện tại không sửa được số mà chỉ điền thêm số được rất bất tiện)".
+
+**Nguyên nhân:** ô Số thùng (Nhận hàng, Sửa phiếu) và ô SL thực nhận dòng TRA- (Nhận hàng) ép `Math.max(1, Number(v) || 1)` ngay khi gõ → xoá trắng bị bật lại 1, chỉ gõ thêm chữ số được.
+
+**Đã làm:** 3 ô giữ chuỗi khi gõ (`inputMode="numeric"` cho bàn phím số trên điện thoại); kiểm "số nguyên ≥ 1" lúc bấm lưu bằng `pages/GiaoNhan/soNguyen.ts`: Nhận hàng báo "Số thùng: nhập số nguyên ≥ 1" / "Thùng TRA-…: SL thực nhận phải là số nguyên ≥ 1"; Sửa phiếu báo "Số thùng: nhập số nguyên ≥ 1". Ô SL thực nhận ở "Bổ sung / Đẩy lại" (Chi tiết phiếu) vốn gõ được, thêm kiểm ≥ 1 khi có nhập. Không đổi backend.
+
+**Kiểm thử (preview local, tài khoản thử Kho):** Nhận hàng máy tính: xoá trắng giữ trống, gõ 25 rồi sửa giữa chừng thành 35, lưu khi trống → báo lỗi. Điện thoại 375px: xoá trắng → gõ 12 được. Sửa phiếu: xoá trắng, lưu → báo lỗi; gõ 5 → lưu được (đã trả dữ liệu thử về 2). Dòng TRA- (giả lập phản hồi tra cứu vì máy local không nối app Đặt LK): xoá trắng → gõ 3 được, lưu khi trống → báo lỗi đúng thùng. Typecheck `tsc -b` qua.
+
+---
+
 ## 2026-12-20 — v1.062: Cổng API SCVP cho hệ thống Giám đốc
 
 **Yêu cầu nguyên văn:** "các đơn kho gửi nv sửa chữa tiếp nhận, sẽ đẩy đơn sang hệ thống của giám đốc qua api và chờ bên giám đốc tiếp nhận phản hồi. chúng ta cần làm sẵn cổng và key để gửi cho bên giám đốc tiếp nhận, tạo file html thông tin để tôi gửi cho web của giám đốc." → chốt: chỉ phiếu "Giao KTV SCVP"; cả hai nơi xác nhận được, ai trước được; **bên Giám đốc tự kéo** (không webhook); kèm link ảnh Drive.
