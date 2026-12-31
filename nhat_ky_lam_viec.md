@@ -16,7 +16,9 @@
 
 **Kiểm thử:** local với lô thật — khớp vận đơn, khớp case, khác miền không khớp, mã rác "KHONGCO" không khớp, "Chưa xác định" không tự đóng, AppSheet cũ tự duyệt, chạy lại không ghi trùng nhật ký; xác nhận thay: thiếu cờ / sai vai trò / chưa đủ 60 phút 403, thiếu lý do / từ chối thay / chưa rõ người gửi 422, đã xong 409, hợp lệ 200; giao diện máy tính + điện thoại 375px. Chạy luật thật trên dữ liệu bản thật (chỉ đọc): 294 phiếu → 89 khớp lô (57 vận đơn, 32 case), 182 AppSheet cũ, 23 còn chờ Kho.
 
-**Còn lại:** chờ chủ hệ thống duyệt danh sách rồi đặt secret + phát hành.
+**Lên bản thật 31/12/2026 (chủ hệ thống "Phát hành"):** khovan **v1.064** (tag `v1.064`, Worker `aaffefb0`, không migration), secret `SCTK_API_KEY` đặt bằng `dat-khoa`; `/health` = 1.064. Lượt đồng bộ đầu 08:15: 294 phiếu chờ → 89 khớp lô (57 vận đơn, 32 case), 182 AppSheet cũ tự duyệt, 0 lỗi, còn 23 phiếu chờ Kho; nhật ký phiếu đủ 271 dòng, không trùng. Đã lưu bản chụp 294 ticket trước khi đổi ở máy (`_duyet/`, không commit).
+
+**Còn lại:** Kho xử lý 23 phiếu bằng "Xác nhận thay SCTK"; chưa thử nút này trên bản thật bằng tài khoản Kho thật.
 
 ---
 
