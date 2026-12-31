@@ -119,6 +119,8 @@ export const apiGiaoNhan = {
   chiTiet: (id: string) => request<{ phieu: PhieuDong & Record<string, unknown> & { partner_name: string | null; anh_appsheet: string | null };
     lien_ket: LienKet[]; tickets: { id: string; department_code: string; department_name: string; response_status: string; response_note: string | null;
       responded_at: string | null; responded_by: string | null; ma_xac_nhan: string | null; created_at: string }[];
+    /** Phiếu SCVP: tình trạng đồng bộ app Sửa chữa tại kho + Kho được xác nhận thay chưa (31/12/2026) */
+    sctk: null | { ok_luc: string | null; loi: boolean; thay: { duoc: boolean; tu: string | null; ly_do: string | null } };
     events: { id: string; event_type: string; actor_name: string | null; actor_label: string | null; data: string | null; created_at: string }[];
     attachments: { id: string; drive_view_url: string | null; file_name: string | null; created_at: string }[];
     sua: { duoc: boolean; den: string | null; ly_do: string | null; gio: number } }>(`/api/giao-nhan/${id}`),
@@ -136,6 +138,7 @@ export const apiGiaoNhan = {
   ganMa: (id: string, lien_ket: LienKetGui[]) =>
     request<{ success: boolean; lien_ket: LienKet[]; ktv_tu_thung?: { ma: string | null; ten: string } | null }>(`/api/giao-nhan/${id}/gan-ma`, { method: "POST", body: JSON.stringify({ lien_ket }) }),
   xacNhan: (id: string, b: { ket_qua: "xac_nhan" | "tu_choi"; ma_xac_nhan?: string; ghi_chu?: string;
+    /** Kho xác nhận thay Sửa chữa tại kho (phiếu SCVP không tự đồng bộ được) — ghi_chu = lý do bắt buộc */ thay_sctk?: boolean;
     nguoi_gui?: { loai_doi_tuong: "ktv" | "doi_tac" | "khach_le"; sender_name: string; sender_ma?: string; partner_id?: string } }) =>
     request<{ success: boolean }>(`/api/giao-nhan/${id}/xac-nhan`, { method: "POST", body: JSON.stringify(b) }),
   taiAnh: (shipmentId: string, file: File) => {

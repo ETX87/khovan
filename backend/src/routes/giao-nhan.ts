@@ -10,6 +10,7 @@ import { DEPT_GS, dayYeuCauGs, dsKhuVucGs, huyYeuCauGs } from "../lib/gsKhuVuc";
 import { chayNen, baoChoXacNhan, baoNguoiNhanPhieu } from "../lib/thongBao";
 import { dsViec, loiChan, viecChan } from "../lib/giaiTrinh";
 import { SQL_GS_QUA_HAN } from "../lib/quaHanGoc";
+import { ketQuaSctk, THAY_SAU_PHUT } from "../lib/sctk";
 
 // "Giao nhận hàng tại kho — 1 lần thao tác" (07/12/2026, KE_HOACH_GD0_GD1.md GĐ1; thay AppSheet "hàng về kho", chốt Q2 dừng ngay).
 // Kho quét / chọn người gửi → khovan tra 2 hệ gốc → Kho bấm "Nhận hàng" 1 lần → khovan đẩy đúng nơi:
@@ -361,14 +362,37 @@ const xacNhanSchema = z.object({
     sender_ma: z.string().max(100).optional(),
     partner_id: z.string().optional(),
   }).optional(),
+  /** 31/12/2026: Kho xác nhận thay bên Sửa chữa tại kho khi phiếu SCVP không tự đồng bộ được — bắt buộc lý do (ghi_chu) */
+  thay_sctk: z.boolean().optional(),
 });
+
+/** Kho xác nhận thay SCTK: chỉ phiếu SCVP còn chờ, Kho cùng miền (hoặc Admin), sau THAY_SAU_PHUT phút kể từ lúc giao để đồng bộ tự khớp trước. */
+function quyenThaySctk(user: { permissions: string[]; mien?: string | null }, s: { phuong_an: string | null; mien: string | null }, tk: { response_status: string; created_at: string } | null | undefined) {
+  const tu = tk ? new Date(Date.parse(tk.created_at) + THAY_SAU_PHUT * 60_000).toISOString() : null;
+  const khong = (ly_do: string) => ({ duoc: false, tu, ly_do });
+  if (s.phuong_an !== "scvp" || !tk) return khong("Chỉ dùng cho phiếu Giao KTV SCVP");
+  if (tk.response_status !== "pending") return khong("Phiếu đã được xác nhận / từ chối trước đó");
+  const admin = user.permissions.includes("*");
+  if (!admin && !user.permissions.includes("giao_nhan:nhan")) return khong("Chỉ Kho / Điều vận được xác nhận thay");
+  if (!admin && user.mien && s.mien && user.mien !== s.mien) return khong(`Phiếu thuộc miền ${s.mien} — chỉ Kho miền ${s.mien} được xác nhận thay`);
+  if (Date.now() < Date.parse(tu!)) return khong(`Chờ đồng bộ tự khớp: Kho xác nhận thay được sau ${THAY_SAU_PHUT} phút kể từ lúc giao`);
+  return { duoc: true, tu, ly_do: null as string | null };
+}
 giaoNhan.post("/:id/xac-nhan", async (c) => {
   const user = c.get("user");
   const id = c.req.param("id");
   const b = xacNhanSchema.parse(await c.req.json().catch(() => ({})));
-  const s = await c.env.DB.prepare("SELECT phuong_an, nguoi_gui_chua_xd, sender_name FROM shipments WHERE id = ?").bind(id)
-    .first<{ phuong_an: string | null; nguoi_gui_chua_xd: number; sender_name: string | null }>();
+  const s = await c.env.DB.prepare("SELECT phuong_an, mien, nguoi_gui_chua_xd, sender_name FROM shipments WHERE id = ?").bind(id)
+    .first<{ phuong_an: string | null; mien: string | null; nguoi_gui_chua_xd: number; sender_name: string | null }>();
   if (!s) return c.json({ error: "Không tìm thấy phiếu" }, 404);
+  if (b.thay_sctk) {
+    const tk = await c.env.DB.prepare("SELECT response_status, created_at FROM handover_tickets WHERE shipment_id = ? AND department_id = 'dept_scvp' ORDER BY created_at DESC LIMIT 1")
+      .bind(id).first<{ response_status: string; created_at: string }>();
+    const q = quyenThaySctk(user, s, tk);
+    if (!q.duoc) return c.json({ error: q.ly_do }, tk && tk.response_status !== "pending" ? 409 : 403);
+    if (b.ket_qua !== "xac_nhan") return c.json({ error: "Kho chỉ xác nhận thay, không từ chối thay" }, 422);
+    if ((b.ghi_chu?.trim().length ?? 0) < 5) return c.json({ error: "Nhập lý do xác nhận thay Sửa chữa tại kho (ít nhất 5 ký tự)" }, 422);
+  }
   const ng = b.ket_qua === "xac_nhan" && s.nguoi_gui_chua_xd ? b.nguoi_gui : undefined;
   if (b.ket_qua === "xac_nhan" && s.nguoi_gui_chua_xd) {
     if (!ng) return c.json({ error: "Phiếu chưa xác định người gửi — chọn KTV / Đối tác / Khách lẻ đã gửi thùng hàng này rồi mới xác nhận", ma: "CHUA_XD_NGUOI_GUI" }, 422);
@@ -377,20 +401,21 @@ giaoNhan.post("/:id/xac-nhan", async (c) => {
   }
   const quyen = s.phuong_an === "ke_toan_nhap_kho" ? "giao_nhan:xac_nhan_ke_toan" : s.phuong_an === "scvp" ? "giao_nhan:xac_nhan_scvp" : null;
   if (!quyen) return c.json({ error: "Phiếu này không chờ xác nhận trên khovan" }, 409);
-  if (!user.permissions.includes("*") && !user.permissions.includes(quyen)) return c.json({ error: "Không có quyền xác nhận phiếu này" }, 403);
+  if (!b.thay_sctk && !user.permissions.includes("*") && !user.permissions.includes(quyen)) return c.json({ error: "Không có quyền xác nhận phiếu này" }, 403);
   if (b.ket_qua === "tu_choi" && !b.ghi_chu?.trim()) return c.json({ error: "Từ chối: bắt buộc ghi lý do" }, 422);
   if (b.ket_qua === "xac_nhan" && s.phuong_an === "ke_toan_nhap_kho" && !b.ma_xac_nhan?.trim()) {
     return c.json({ error: "Nhập mã phiếu nhập kho (PNK…) hoặc mã PO (3TDO-…)" }, 422);
   }
   // 16/12/2026: quá SLA 24h mà chưa giải trình → giải trình trước (lib/giaiTrinh.ts)
-  const chan = await viecChan(c.env, user, { shipmentId: id, buoc: [s.phuong_an === "scvp" ? "scvp_xac_nhan" : "kt_xac_nhan"] });
+  // Kho xác nhận thay SCTK: không chặn — giải trình bước này thuộc SCVP, lý do bắt buộc đã ghi vào phiếu.
+  const chan = b.thay_sctk ? null : await viecChan(c.env, user, { shipmentId: id, buoc: [s.phuong_an === "scvp" ? "scvp_xac_nhan" : "kt_xac_nhan"] });
   if (chan) return c.json(loiChan(chan), 409);
   const now = new Date().toISOString();
   const r = await c.env.DB.prepare(
     `UPDATE handover_tickets SET response_status = ?, ma_xac_nhan = ?, response_note = ?, responded_at = ?, responded_by = ?, responded_by_user_id = ?, updated_at = ?
       WHERE shipment_id = ? AND department_id = ? AND response_status = 'pending'`
   ).bind(b.ket_qua === "xac_nhan" ? "acknowledged" : "rejected", b.ma_xac_nhan?.trim() || null, b.ghi_chu?.trim() || null, now,
-    user.name ?? user.email, user.id, now, id, DEPT_THEO_PA[s.phuong_an!]).run();
+    b.thay_sctk ? `${user.name ?? user.email} (Kho xác nhận thay SCTK)` : user.name ?? user.email, user.id, now, id, DEPT_THEO_PA[s.phuong_an!]).run();
   if (!r.meta.changes) return c.json({ error: "Phiếu đã được xác nhận / từ chối trước đó" }, 409);
   await c.env.DB.prepare("INSERT INTO shipment_events (id, shipment_id, event_type, actor_user_id, data, created_at) VALUES (?, ?, 'ticket_response', ?, ?, ?)")
     .bind(nanoid(), id, user.id, JSON.stringify(b), now).run();
@@ -703,8 +728,13 @@ giaoNhan.get("/:id", requirePermission("giao_nhan:xem", "giao_nhan:nhan", "giao_
     c.env.DB.prepare("SELECT * FROM attachments WHERE shipment_id = ? ORDER BY created_at").bind(id).all(),
   ]);
   const q = quyenSua(c.get("user"), s as unknown as PhieuSua);
+  // 31/12/2026: phiếu SCVP — tình trạng đồng bộ Sửa chữa tại kho + Kho được xác nhận thay chưa
+  const pa = s as { phuong_an: string | null; mien: string | null };
+  const tkCuoi = (tk.results as { department_id: string; response_status: string; created_at: string }[]).filter((t) => t.department_id === "dept_scvp").pop();
+  const db = pa.phuong_an === "scvp" ? await ketQuaSctk(c.env).catch(() => null) : null;
+  const sctk = pa.phuong_an === "scvp" ? { ok_luc: db?.ok_luc ?? null, loi: !!db?.loi, thay: quyenThaySctk(c.get("user"), pa, tkCuoi) } : null;
   const coQuyenNhan = c.get("user").permissions.includes("*") || c.get("user").permissions.includes("giao_nhan:nhan");
-  return c.json({ phieu: s, lien_ket: lk.results, tickets: tk.results, events: ev.results, attachments: at.results,
+  return c.json({ phieu: s, lien_ket: lk.results, tickets: tk.results, events: ev.results, attachments: at.results, sctk,
     sua: { duoc: coQuyenNhan && q.duoc, den: q.den, ly_do: q.ly_do ?? null, gio: GIO_SUA } });
 });
 

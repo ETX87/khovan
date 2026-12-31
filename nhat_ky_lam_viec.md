@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-31 — v1.064: Phiếu SCVP tự đồng bộ với Sửa chữa tại kho + Kho xác nhận thay
+
+**Mã việc Mây:** không có — chủ hệ thống xác nhận "đã được giám đốc duyệt, tính là fix lỗi ko cần mã".
+
+**Yêu cầu nguyên văn:** "đã có key thông với bên sctk" → chốt "khovan tự lấy kết quả SCVP"; "ok đồng ý, các đơn cũ từ appsheet cho auto duyệt đã nhận (vì từ hệ thống cũ) - các đơn không tự đồng bộ được cho phép kho xác nhận thay (nhập lý do tại sao xác nhận thay sctk)".
+
+**5W1H:** Who — Kho, KTV SCVP. When — phiếu "Giao KTV SCVP" đang chờ. Where — Giao nhận › chi tiết phiếu (nút "Xác nhận thay SCTK", tab Bên nhận). What — tự xác nhận khi có lô khớp, duyệt phiếu AppSheet cũ, Kho xác nhận thay có lý do. Why — 294 phiếu tồn không ai xác nhận dù bên sửa chữa đã nhận máy. How — cron 15 phút ghép mã vận đơn / mã case; không khớp sau 60 phút thì Kho mở phiếu, nhập lý do.
+
+**Đã làm:** `lib/sctkGhep.ts` (luật ghép), `lib/sctk.ts` (kéo lô, xác nhận, phiếu AppSheet cũ), cron trong `index.ts`, `thay_sctk` ở `POST /api/giao-nhan/:id/xac-nhan`, giao diện `ChiTiet.tsx`, trang hướng dẫn. Không migration. Cần secret `SCTK_API_KEY` (bản gốc đã ở kho khoá).
+
+**Kiểm thử:** local với lô thật — khớp vận đơn, khớp case, khác miền không khớp, mã rác "KHONGCO" không khớp, "Chưa xác định" không tự đóng, AppSheet cũ tự duyệt, chạy lại không ghi trùng nhật ký; xác nhận thay: thiếu cờ / sai vai trò / chưa đủ 60 phút 403, thiếu lý do / từ chối thay / chưa rõ người gửi 422, đã xong 409, hợp lệ 200; giao diện máy tính + điện thoại 375px. Chạy luật thật trên dữ liệu bản thật (chỉ đọc): 294 phiếu → 89 khớp lô (57 vận đơn, 32 case), 182 AppSheet cũ, 23 còn chờ Kho.
+
+**Còn lại:** chờ chủ hệ thống duyệt danh sách rồi đặt secret + phát hành.
+
+---
+
 ## 2026-12-21 — v1.063: Sửa lỗi ô số thùng / số lượng nhận không xoá được
 
 **Mã việc Mây:** không có — chủ hệ thống xác nhận "việc này là fix lỗi không phải thêm tính năng".

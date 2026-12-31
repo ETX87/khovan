@@ -24,6 +24,9 @@ export type Env = {
   VAPID_SUBJECT: string;
   VAPID_SERVER_PUBLIC_KEY?: string;
   VAPID_SERVER_PRIVATE_KEY?: string;
+
+  // 31/12/2026: khoá API lô hàng app Sửa chữa tại kho (secret, chỉ đọc; lib/sctk.ts). Thiếu → tắt đồng bộ, không lỗi.
+  SCTK_API_KEY?: string;
 };
 
 export type SessionUser = {

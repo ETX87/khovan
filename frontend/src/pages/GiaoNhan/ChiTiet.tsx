@@ -53,6 +53,7 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   const [sl, setSl] = useState("");
   const [ganMa, setGanMa] = useState<ThungBH[] | null>(null);
   const [xn, setXn] = useState<null | "xac_nhan" | "tu_choi">(null);
+  const [thay, setThay] = useState(false); // 31/12/2026: Kho xác nhận thay Sửa chữa tại kho
   const [maXn, setMaXn] = useState("");
   const [ghiChu, setGhiChu] = useState("");
   // 17/12/2026: người gửi chọn lúc xác nhận (phiếu "Chưa xác định") + ô tìm mã thùng khi gắn mã (phiếu chưa có mã KTV)
@@ -95,12 +96,18 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   const lkCan = lks.find((l) => l.trang_thai_day === "loi_nghiep_vu" || l.trang_thai_day === "cho_day");
   let chinh: { label: string; onClick: () => void } | null = null;
   const phu: ViecPhu[] = [];
-  if (toiXn) { chinh = { label: "Xác nhận", onClick: () => setXn("xac_nhan") }; phu.push({ label: "Từ chối", onClick: () => setXn("tu_choi"), nguyHiem: true }); }
+  if (toiXn) { chinh = { label: "Xác nhận", onClick: () => { setThay(false); setXn("xac_nhan"); } }; phu.push({ label: "Từ chối", onClick: () => { setThay(false); setXn("tu_choi"); }, nguyHiem: true }); }
   else if (laKho && lkCan) chinh = { label: lkCan.trang_thai_day === "loi_nghiep_vu" ? `Bổ sung ${lkCan.ma_goc}` : `Đẩy lại ${lkCan.ma_goc}`, onClick: () => { setBoSung(lkCan); setLyDo(""); setSl(String(lkCan.sl_thuc_nhan ?? "")); } };
   else if (laKho && p.thieu_ma_thung) chinh = { label: "Gắn mã thùng", onClick: async () => {
     if (!p.sender_ma) { setTimThung(""); setGanMa([]); return; } // chưa có mã KTV (vd "Chưa xác định") → tìm theo mã thùng / mã vận đơn
     try { const kq = await apiGiaoNhan.viecCuaKtv(p.sender_ma); setGanMa(kq.thung); } catch (e) { toast((e as Error).message); }
   } };
+  // 31/12/2026: phiếu SCVP không tự khớp lô Sửa chữa tại kho → Kho xác nhận thay, bắt buộc lý do (backend quyết định được / chưa).
+  const sctk = q.data.sctk;
+  if (sctk?.thay.duoc && !toiXn) {
+    const viec = { label: "Xác nhận thay SCTK", onClick: () => { setThay(true); setGhiChu(""); setXn("xac_nhan"); } };
+    if (chinh) phu.push(viec); else chinh = viec;
+  }
   // 15/12/2026: sửa phiếu trong 48 giờ (Kho / Điều vận cùng miền phiếu + Admin mọi lúc) — backend quyết định quyền, giao diện chỉ hiện nút khi được sửa.
   const suaQ = q.data.sua;
   const conGio = suaQ.den ? Math.max(0, Math.floor((Date.parse(suaQ.den) - Date.now()) / 3600_000)) : 0;
@@ -133,8 +140,9 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
   const canChonNguoiGui = xn === "xac_nhan" && !!p?.nguoi_gui_chua_xd;
   async function xacNhan() {
     if (!xn) return;
+    if (thay && ghiChu.trim().length < 5) { toast("Nhập lý do xác nhận thay (ít nhất 5 ký tự)"); return; }
     if (canChonNguoiGui) { const l = loiNguoiGui(nguoiGui); if (l) { toast(l); return; } }
-    try { await apiGiaoNhan.xacNhan(id, { ket_qua: xn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChu.trim() || undefined,
+    try { await apiGiaoNhan.xacNhan(id, { ket_qua: xn, ma_xac_nhan: maXn.trim() || undefined, ghi_chu: ghiChu.trim() || undefined, thay_sctk: thay || undefined,
       nguoi_gui: canChonNguoiGui ? nguoiGui : undefined }); toast("Đã ghi"); setXn(null); lamMoi(); }
     catch (e) { toast((e as Error).message); }
   }
@@ -215,6 +223,9 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
           ...tickets.map((t): [string, string, string?] => [t.department_name,
             t.response_status === "pending" ? "Chờ xác nhận" : `${t.response_status === "acknowledged" ? "Đã xác nhận" : t.response_status === "rejected" ? "Từ chối" : t.response_status} · ${t.responded_by ?? ""}${t.ma_xac_nhan ? ` · ${t.ma_xac_nhan}` : ""}${t.response_note ? ` — ${t.response_note}` : ""}`,
             t.response_status === "pending" ? "cam" : t.response_status === "rejected" ? "red" : "grn"]),
+          ...(sctk && tk?.response_status === "pending" ? [["Sửa chữa tại kho",
+            `${sctk.ok_luc ? `Đồng bộ lần gần nhất ${gioVN(sctk.ok_luc)} — chưa thấy lô khớp mã vận đơn / mã case` : "Chưa đồng bộ lần nào"}${sctk.loi ? " · lượt vừa rồi bị lỗi, tự thử lại sau 15 phút" : ""}${
+              !sctk.thay.duoc && sctk.thay.tu && Date.parse(sctk.thay.tu) > Date.now() ? ` · Kho xác nhận thay được từ ${gioVN(sctk.thay.tu)}` : ""}`, "cam"] as [string, string, string]] : []),
           ...(!lks.length && !tickets.length && !p.thieu_ma_thung ? [["—", "Không cần bên nhận xác nhận"] as [string, string]] : []),
         ]} />
       )}
@@ -295,14 +306,15 @@ export default function ChiTiet({ id: idProp }: { id?: string } = {}) {
         </TamTruot>
       )}
       {xn && (
-        <TamTruot tieuDe={xn === "xac_nhan" ? "Xác nhận đã nhận" : "Từ chối"} onClose={() => setXn(null)} nutOk={xn === "xac_nhan" ? "Xác nhận" : "Từ chối"} okCls={xn === "xac_nhan" ? "pri" : "warn"} onOk={xacNhan}>
+        <TamTruot tieuDe={thay ? "Xác nhận thay Sửa chữa tại kho" : xn === "xac_nhan" ? "Xác nhận đã nhận" : "Từ chối"} onClose={() => setXn(null)} nutOk={xn === "xac_nhan" ? "Xác nhận" : "Từ chối"} okCls={xn === "xac_nhan" ? "pri" : "warn"} onOk={xacNhan}>
+          {thay && <div className="note" style={{ marginBottom: 10 }}>Phiếu chưa tự khớp với lô nào bên Sửa chữa tại kho. Chỉ xác nhận thay khi chắc chắn bên sửa chữa đã nhận máy — tên bạn và lý do được ghi vào nhật ký phiếu.</div>}
           {canChonNguoiGui && <><span className="fl">Thùng hàng của ai gửi? <span className="req">*</span></span>
             <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Kho nhận khi chưa rõ người gửi — chọn đúng người gửi mới xác nhận được.</div>
             <div style={{ marginBottom: 10 }}><ChonNguoiGui value={nguoiGui} onChange={setNguoiGui} /></div></>}
           {xn === "xac_nhan" && p.phuong_an === "ke_toan_nhap_kho" && <><span className="fl">Mã phiếu nhập kho / mã PO <span className="req">*</span></span>
             <input className="inp" value={maXn} placeholder="PNK… / 3TDO-…" onChange={(e) => setMaXn(e.target.value)} style={{ marginBottom: 10 }} /></>}
-          <span className="fl">{xn === "tu_choi" ? <>Lý do <span className="req">*</span></> : "Ghi chú"}</span>
-          <input className="inp" value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} />
+          <span className="fl">{thay ? <>Lý do xác nhận thay <span className="req">*</span></> : xn === "tu_choi" ? <>Lý do <span className="req">*</span></> : "Ghi chú"}</span>
+          <input className="inp" value={ghiChu} placeholder={thay ? "VD: đã bàn giao tận tay, bên sửa chữa chưa tạo lô" : undefined} onChange={(e) => setGhiChu(e.target.value)} />
         </TamTruot>
       )}
     </div>

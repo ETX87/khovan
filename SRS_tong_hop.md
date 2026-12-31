@@ -15,7 +15,7 @@ Nơi tập trung mọi công việc của Kho vận trên các dự án 3T (ch�
 | Nhân viên Kho | Xem/nhập/nhận đơn, tạo ticket bàn giao, ghi nhận phản hồi phòng ban, chụp ảnh, xem báo cáo |
 | Điều vận | Xem, nhận đơn, tạo ticket bàn giao, xem báo cáo |
 | Kế toán | Xác nhận / từ chối phiếu "Giao kế toán nhập kho" (bắt buộc mã PNK / 3TDO) |
-| KTV SCVP | Xác nhận / từ chối phiếu "Giao KTV SCVP" — trên khovan hoặc trên web Giám đốc qua cổng API `/api/v1/scvp` (chốt 20/12/2026: cả hai, ai trước được; bên Giám đốc tự kéo; kèm link ảnh) |
+| KTV SCVP | Xác nhận / từ chối phiếu "Giao KTV SCVP" — trên khovan hoặc trên web Giám đốc qua cổng API `/api/v1/scvp` (chốt 20/12/2026: cả hai, ai trước được; bên Giám đốc tự kéo; kèm link ảnh). Từ 31/12/2026 phiếu tự xác nhận khi có lô khớp bên app Sửa chữa tại kho; không tự khớp được thì Kho xác nhận thay, bắt buộc lý do; phiếu AppSheet cũ tự duyệt đã nhận |
 | Xem báo cáo | Xem đơn + báo cáo |
 | Chờ duyệt | Không làm được gì cho tới khi admin duyệt |
 | Hệ thống ngoài (API key) | Báo trước đơn, cập nhật / tra trạng thái đơn của chính mình, đồng bộ KTV |

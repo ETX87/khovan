@@ -15,6 +15,7 @@ import inbound from "./routes/inbound";
 import partnerSync from "./routes/partner-sync";
 import departmentApi from "./routes/department-api";
 import scvpApi from "./routes/scvp-api";
+import { dongBoSctk } from "./lib/sctk";
 import drive from "./routes/drive";
 import reports from "./routes/reports";
 import giaoNhan from "./routes/giao-nhan";
@@ -110,6 +111,8 @@ export default {
       ctx.waitUntil(doiChieuAdminBH(env).catch((e) => console.error("[doiChieuAdminBH]", e)));
       ctx.waitUntil(cronGs(env).catch((e) => console.error("[cronGs]", e))); // GS khu vực: đẩy lại + đối chiếu (15/12/2026)
       ctx.waitUntil(chayBuChiaSe(env).catch((e) => console.error("[chayBuChiaSe]", e))); // 18/12/2026: ảnh Drive cũ → ai có link đều xem (chạy tới hết rồi dừng)
+      // 31/12/2026: phiếu SCVP ↔ lô app Sửa chữa tại kho, mỗi 15 phút (lib/sctk.ts).
+      if (new Date(event.scheduledTime).getUTCMinutes() % 15 < 5) ctx.waitUntil(dongBoSctk(env).then(() => undefined).catch((e) => console.error("[sctk]", e)));
       // Thiếu hàng (Đợt 3, 14/12/2026): kéo đối chiếu với app Đặt LK mỗi 30 phút (phút 0–4 và 30–34 của lượt */5).
       if (new Date(event.scheduledTime).getUTCMinutes() % 30 < 5) {
         ctx.waitUntil(keoDoiChieu(env, "cron").then(() => undefined).catch((e) => console.error("[keoThieuHang]", e)));

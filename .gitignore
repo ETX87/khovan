@@ -14,3 +14,6 @@ backend/public/*
 
 # Tài liệu API có khoá thật gửi bên Giám đốc — không commit
 _gui_giam_doc/
+
+# Danh sách dữ liệu thật gửi chủ hệ thống duyệt — không commit
+_duyet/
